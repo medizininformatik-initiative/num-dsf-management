@@ -233,6 +233,22 @@ describe('riskPill', () => {
     });
   });
 
+  it('words CERT_POSSESSION_UNVERIFIED as a calm info sentence in German and English', () => {
+    const finding: RiskFinding = {
+      code: 'CERT_POSSESSION_UNVERIFIED',
+      severity: 'info',
+      weight: 0,
+      params: { cn: 'dsf.ukm.de' },
+    };
+    expect(buildRiskSummary(risk('LOW', [finding]), t())).toBe(
+      'Der Standort hat den Besitz des privaten Schlüssels von Zertifikat dsf.ukm.de noch nicht nachgewiesen.',
+    );
+    useI18n.getState().setLang('en');
+    expect(buildRiskSummary(risk('LOW', [finding]), t())).toBe(
+      'The site has not yet proven it holds the private key of certificate dsf.ukm.de.',
+    );
+  });
+
   it('shows the neutral first-request pill, plus the level when it is not LOW', () => {
     expect(riskPill(risk('LOW', [], true), t())).toEqual([
       { tone: 'neutral', label: 'Erstantrag', icon: 'fiber_new' },

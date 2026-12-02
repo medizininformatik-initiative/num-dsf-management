@@ -322,6 +322,38 @@ describe('certificate purpose rules (migration 040)', () => {
   });
 });
 
+describe('CERT_POSSESSION_UNVERIFIED (migration 042)', () => {
+  it('is an info finding without weight for each certificate lacking the proof', () => {
+    const certs = [
+      { id: 'a', days: 300, unverified: true },
+      { id: 'b', days: 300, unverified: true, cn: `fhir.${ORG}` },
+      { id: 'c', days: 300, unverified: false },
+    ];
+    const r = run({ current: { certs }, previous: { certs } });
+    expect(codes(r).filter((c) => c === 'CERT_POSSESSION_UNVERIFIED')).toHaveLength(2);
+    const f = r.findings.find((x) => x.code === 'CERT_POSSESSION_UNVERIFIED');
+    expect(f).toMatchObject({ severity: 'info', weight: 0 });
+    expect(r.level).toBe('LOW');
+  });
+
+  it('also applies to a login-only certificate', () => {
+    const lo = { id: 'a', days: 300, publish: false, login: true, unverified: true };
+    const r = run({ current: { certs: [lo] }, previous: { certs: [lo] } });
+    expect(codes(r)).toContain('CERT_POSSESSION_UNVERIFIED');
+  });
+
+  it('raises nothing when the proof exists or no fact was loaded', () => {
+    const proven = [{ id: 'a', days: 300, unverified: false }];
+    expect(codes(run({ current: { certs: proven }, previous: { certs: proven } }))).toEqual([
+      'NOTHING_CHANGED',
+    ]);
+    const unknown = [{ id: 'a', days: 300 }];
+    expect(codes(run({ current: { certs: unknown }, previous: { certs: unknown } }))).toEqual([
+      'NOTHING_CHANGED',
+    ]);
+  });
+});
+
 describe('CERT_NO_LOGIN', () => {
   const noLogin = { id: 'old', days: 300, publish: true, login: false };
   const withLogin = { id: 'old', days: 300, publish: true, login: true };

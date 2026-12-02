@@ -2925,6 +2925,8 @@ export const de: Record<TranslationKey, string> = {
   riskCertLoginOnly:
     'Zertifikat {cn} dient nur dem Login und ist nicht in der Allow List veröffentlicht',
   riskCertUnpublished: 'Zertifikat {cn} ist nicht mehr in der Allow List veröffentlicht',
+  riskCertPossessionUnverified:
+    'der Standort hat den Besitz des privaten Schlüssels von Zertifikat {cn} noch nicht nachgewiesen',
   riskCertNoLogin:
     'kein Zertifikat ist für den Login freigegeben und der Standort hat keinen anderen Login-Eintrag, danach wäre keine Anmeldung per Zertifikat mehr möglich',
   certNoLoginWarning:

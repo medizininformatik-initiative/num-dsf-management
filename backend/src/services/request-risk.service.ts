@@ -80,12 +80,11 @@ function ipsOf(snapshot: Snapshot | null): string[] {
 async function loadCertInfo(ids: string[]): Promise<Record<string, CertInfo>> {
   const out: Record<string, CertInfo> = {};
   if (ids.length === 0) return out;
-  const rows: Array<{ id: string; pem: string }> = await db('certificates')
-    .whereIn('id', ids)
-    .select('id', 'pem');
+  const rows: Array<{ id: string; pem: string; possession_verified_at: Date | string | null }> =
+    await db('certificates').whereIn('id', ids).select('id', 'pem', 'possession_verified_at');
   for (const row of rows) {
     const info = describeCertificate(row.pem);
-    if (info) out[row.id] = info;
+    if (info) out[row.id] = { ...info, possessionVerified: row.possession_verified_at != null };
   }
   return out;
 }
