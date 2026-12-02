@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.12](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v0.1.11...v0.1.12) (2026-12-02)
+
+
+### Features
+
+* **memberships:** define the DSF roles each parent organization allows ([d4a76cd](https://github.com/medizininformatik-initiative/num-dsf-management/commit/d4a76cd736786012b493669dda650ccd64376b58))
+* **memberships:** list the OMI and BZKF networks as known parents ([8ba4840](https://github.com/medizininformatik-initiative/num-dsf-management/commit/8ba4840cabcdab5bd64ef89b2e7a7527e20168b5))
+* **memberships:** offer only the roles the chosen network allows ([fc9c6a0](https://github.com/medizininformatik-initiative/num-dsf-management/commit/fc9c6a0019de3f280ef79a3546695b41b686f961))
+* **memberships:** reject roles the parent organization does not allow ([24f4003](https://github.com/medizininformatik-initiative/num-dsf-management/commit/24f4003359e134f3beb55547cb2ef0970a92a6fb))
+* **memberships:** validate form roles against the chosen parent ([1963628](https://github.com/medizininformatik-initiative/num-dsf-management/commit/1963628e8deb3895f61872a553a944e168fceb3c))
+
+
+### Bug Fixes
+
+* **memberships:** look up parent roles by own key only ([2aab399](https://github.com/medizininformatik-initiative/num-dsf-management/commit/2aab39950f40cad6d49ad68daf64563d24d3746f))
+
 ## [0.1.11](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v0.1.10...v0.1.11) (2026-11-20)
 
 
