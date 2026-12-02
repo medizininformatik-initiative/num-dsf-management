@@ -35,6 +35,7 @@ import {
 import { generateTotpSetup, saveTotpSecret } from '../services/totp.service';
 import { writeAuditLog } from '../services/audit.service';
 import { extractClientCert } from '../lib/clientCert';
+import { markPossessionByThumbprint } from '../services/certificate-possession.service';
 import { certHeadersWithoutTrustedProxy } from '../lib/certProxyTrust';
 import { recordAdminCertUse } from '../services/admin-certificates.service';
 import { isDevEnv } from '../lib/isDevEnv';
@@ -373,6 +374,9 @@ authRouter.post(
 
     // Remember expiry + last use of an admin certificate (drives the expiry warnings).
     if (resolved.kind === 'admin') await recordAdminCertUse(cert.fingerprint, cert.pem, true);
+
+    // The browser proved it holds the private key: record it for the matching certificate rows.
+    await markPossessionByThumbprint(cert.thumbprint);
 
     writeAuditLog({
       userEmail: user.email,
