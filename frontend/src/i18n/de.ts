@@ -983,6 +983,16 @@ export const de: Record<TranslationKey, string> = {
   formRoleHrpDesc: 'Forschungsplattform (Health Research Platform)',
   formRoleDmsDesc: 'Datenmanagementstelle (Data Management Site)',
   formRoleAmsDesc: 'Allow-List-Verwaltungsstelle (Allow-List Management Site)',
+  formRoleUacDesc: 'Ausschuss für Nutzung und Zugang (Use-and-Access Committee)',
+  formRoleCosDesc: 'Koordinierende Stelle (Coordinating Site)',
+  formRoleCrrDesc: 'Zentrales Forschungsrepositorium (Central Research Repository)',
+  formRoleDtsDesc: 'Datentransferstelle (Data Transfer Site)',
+  formRoleTtpDesc: 'Vertrauensstelle (Trusted Third Party)',
+  formRoleAspDesc: 'Analysedienstleister (Analysis Service Provider)',
+  formRoleSprDesc: 'Dienstanbieter-Register (Service Provider Registry)',
+  formRoleTspDesc: 'Terminologiedienst (Terminology Service Provider)',
+  formRolePphDesc: 'Prozess-Plugin-Hub (Process Plugin Hub)',
+  formRoleBioDesc: 'Biobank',
   formMarketplaceAddSuccess: 'Prozess hinzugefügt.',
   formMarketplaceEditSuccess: 'Metadaten gespeichert.',
 
@@ -2299,6 +2309,8 @@ export const de: Record<TranslationKey, string> = {
   membershipParentRequired: 'Übergeordnete Organisation ist erforderlich',
   membershipEndpointRequired: 'Endpunkt ist erforderlich',
   membershipRolesRequired: 'Mindestens eine Rolle auswählen',
+  membershipRoleNotAllowed:
+    'Mindestens eine Rolle ist für diese übergeordnete Organisation nicht zulässig',
 
   // Incident register — report dialog
   incidentReportButton: 'Sicherheitsvorfall melden',
