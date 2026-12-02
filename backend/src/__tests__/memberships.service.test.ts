@@ -94,4 +94,42 @@ describe('memberships.service', () => {
     const after = await getMemberships(instanceId);
     expect(after.some((m: any) => m.id === membershipId)).toBe(false);
   });
+
+  describe('roles per parent organization', () => {
+    const create = (parentOrganization: string, roles: string[]) =>
+      createMembership(instanceId, { parentOrganization, endpointId, roles }, email, '127.0.0.1');
+    const rolesOf = (row: { roles: unknown }): string[] =>
+      typeof row.roles === 'string' ? JSON.parse(row.roles) : (row.roles as string[]);
+
+    it('rejects DMS under netzwerk-universitaetsmedizin.de', async () => {
+      await expect(create('netzwerk-universitaetsmedizin.de', ['DMS'])).rejects.toThrow(
+        'INVALID_ROLES',
+      );
+    });
+
+    it('accepts DTS under omi.medizininformatik-initiative.de', async () => {
+      const row = await create('omi.medizininformatik-initiative.de', ['DTS']);
+      expect(rolesOf(row!)).toEqual(['DTS']);
+    });
+
+    it('accepts BIO under a custom parent', async () => {
+      const row = await create(`custom-${uuidv4().slice(0, 8)}.example.de`, ['BIO']);
+      expect(rolesOf(row!)).toEqual(['BIO']);
+    });
+
+    it('rejects an update that moves the membership to a parent disallowing its roles', async () => {
+      const row = await create(`move-${uuidv4().slice(0, 8)}.example.de`, ['DMS', 'BIO']);
+      await expect(
+        updateMembership(
+          instanceId,
+          row!.id as string,
+          { parentOrganization: 'eyematics.org' },
+          email,
+          '127.0.0.1',
+        ),
+      ).rejects.toThrow('INVALID_ROLES');
+      const unchanged = await getMemberships(instanceId);
+      expect(unchanged.find((m: any) => m.id === row!.id)?.parent_organization).toMatch(/^move-/);
+    });
+  });
 });
