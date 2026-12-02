@@ -171,6 +171,10 @@ describe('GET /api/v1/admin/approval/pending contactEmails', () => {
       created_at: new Date(),
       updated_at: new Date(),
     });
+    // The earlier tests leave a pending request for this site; only one may be pending.
+    await db('approval_requests')
+      .where({ instance_id: site.instanceId, status: 'PENDING' })
+      .update({ status: 'WITHDRAWN', resolved_at: new Date() });
     try {
       const req = await submitApproval(site.instanceId, site.email, '203.0.113.9');
       requestIds.push(req.id);
