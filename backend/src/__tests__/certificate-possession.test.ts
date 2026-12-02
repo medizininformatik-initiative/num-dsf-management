@@ -6,14 +6,27 @@
  */
 const update = jest.fn();
 const whereRaw = jest.fn();
+const whereIn = jest.fn();
+const orgWhere = jest.fn();
 let rows: Record<string, Record<string, unknown> | undefined> = {};
 
 jest.mock('../db/connection', () => ({
   db: jest.fn((table: string) => ({
     where: () => ({ first: async () => rows[table], update }),
+    select: () => ({
+      where: (...args: unknown[]) => {
+        orgWhere(...args);
+        return 'ORG_SUBQUERY';
+      },
+    }),
     whereRaw: (...args: unknown[]) => {
       whereRaw(...args);
-      return { update };
+      return {
+        whereIn: (...a: unknown[]) => {
+          whereIn(...a);
+          return { update };
+        },
+      };
     },
   })),
 }));
@@ -31,6 +44,8 @@ import {
 beforeEach(() => {
   update.mockReset().mockResolvedValue(1);
   whereRaw.mockReset();
+  whereIn.mockReset();
+  orgWhere.mockReset();
   writeAuditLog.mockClear();
   rows = {
     organizations: { identifier: 'ukm.de' },
@@ -69,14 +84,16 @@ describe('verifyPossession', () => {
 });
 
 describe('markPossessionByThumbprint', () => {
-  it('updates the rows with that thumbprint, lower-cased', async () => {
-    await markPossessionByThumbprint('AB12');
+  it('updates only the login organization rows with that thumbprint, lower-cased', async () => {
+    await markPossessionByThumbprint('AB12', 'i1');
     expect(whereRaw).toHaveBeenCalledWith('LOWER(thumbprint) = ?', ['ab12']);
+    expect(orgWhere).toHaveBeenCalledWith({ instance_id: 'i1' });
+    expect(whereIn).toHaveBeenCalledWith('organization_id', 'ORG_SUBQUERY');
     expect(update).toHaveBeenCalledWith({ possession_verified_at: expect.any(Date) });
   });
 
   it('never throws when the database fails', async () => {
     update.mockRejectedValue(new Error('db down'));
-    await expect(markPossessionByThumbprint('ab12')).resolves.toBeUndefined();
+    await expect(markPossessionByThumbprint('ab12', 'i1')).resolves.toBeUndefined();
   });
 });

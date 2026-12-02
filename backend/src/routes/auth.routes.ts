@@ -375,8 +375,11 @@ authRouter.post(
     // Remember expiry + last use of an admin certificate (drives the expiry warnings).
     if (resolved.kind === 'admin') await recordAdminCertUse(cert.fingerprint, cert.pem, true);
 
-    // The browser proved it holds the private key: record it for the matching certificate rows.
-    await markPossessionByThumbprint(cert.thumbprint);
+    // The browser proved it holds the private key: record it for the matching certificate rows of
+    // the login's own organization (never for admin certificates).
+    if (resolved.kind === 'org' && instanceId) {
+      await markPossessionByThumbprint(cert.thumbprint, instanceId);
+    }
 
     writeAuditLog({
       userEmail: user.email,
