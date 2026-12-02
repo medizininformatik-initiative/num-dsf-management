@@ -325,6 +325,18 @@ describe('DownloadModal – guide, IP list and gate', () => {
     await user.click(screen.getByTestId('download-ip-btn'));
     await waitFor(() => expect(downloadIpList).toHaveBeenCalledTimes(1));
     expect(toast.success).toHaveBeenCalledWith('IP address list downloaded.');
+    expect(downloadIpList).toHaveBeenCalledWith('xlsx');
+  });
+
+  it('offers the IP address list as CSV outside the advanced disclosure', async () => {
+    downloadIpList.mockResolvedValue({ data: new Blob(['x']) });
+    const user = userEvent.setup();
+    renderWithProviders(<DownloadModal open onClose={() => {}} instanceId="i1" />);
+    const csvBtn = screen.getByTestId('download-ip-csv-btn');
+    expect(csvBtn.closest('details')).toBeNull();
+    expect(screen.getByTestId('download-ip-btn').closest('details')).toBeNull();
+    await user.click(csvBtn);
+    await waitFor(() => expect(downloadIpList).toHaveBeenCalledWith('csv'));
   });
 
   it('renders nothing when closed', () => {

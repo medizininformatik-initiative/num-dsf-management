@@ -4,9 +4,9 @@
  * process on the site's own DSF FHIR server and the download URL of the selected
  * endpoint (fetched by DSF with the site's client certificate). Then
  * lists the published versions with their DSF
- * history link and a signed GUI download, and keeps the network-wide bundle,
- * the IP address list (every signed-in user) and the content preview under a
- * disclosure. Downloads are always available; the verification disclaimer is a
+ * history link and a signed GUI download. The IP address list (every signed-in user,
+ * Excel or CSV, IpAddressListSection) sits in its own visible section after the guide;
+ * the network-wide bundle and the content preview stay under a disclosure. Downloads are always available; the verification disclaimer is a
  * calm note with the full text behind a disclosure. A finished
  * download shows its content hash (compared with the SHA-256 the browser
  * computes of the received bytes) and signature, followed by a three-step guide
@@ -16,7 +16,7 @@
  * A calm banner at the top says whether the site's DSF obtained the current
  * version (useAllowListFreshness); a download refreshes it.
  * Dependencies: Modal, FormField (field classes, ModalFooter), PurgeAllowListSection, useEndpoints, useBundleHistory,
- * useAllowListFreshness, entities API, DownloadVersionList, BundlePreview, lib/fingerprint,
+ * useAllowListFreshness, entities API, DownloadVersionList, BundlePreview, IpAddressListSection, lib/fingerprint,
  * i18n store, sonner.
  */
 import { Select } from '../ui/Select';
@@ -37,6 +37,7 @@ import { saveBlob, toBlob, headerValue, sha256Hex } from '../../lib/downloadBlob
 import { BundlePreview } from './BundlePreview';
 import { DownloadVersionList } from './DownloadVersionList';
 import { DsfTaskStart } from './DsfTaskStart';
+import { IpAddressListSection } from './IpAddressListSection';
 import { PurgeAllowListSection } from './PurgeAllowListSection';
 import { FreshnessBanner } from './FreshnessBanner';
 import { Button } from '../ui/Button';
@@ -188,22 +189,6 @@ export function DownloadModal({ open, onClose, instanceId }: Props) {
       await finishBundleDownload(res, 'dsf-allow-list-bundle.json');
     } catch {
       toast.error(t('bundleDownloadFailed'));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function downloadIpList() {
-    setBusy(true);
-    try {
-      const res = await api(instanceId).downloadIpList();
-      saveBlob(
-        toBlob(res.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
-        `dsf-ip-address-list-${new Date().toISOString().split('T')[0]}.xlsx`,
-      );
-      toast.success(t('downloadIpSuccess'));
-    } catch {
-      toast.error(t('downloadIpFailed'));
     } finally {
       setBusy(false);
     }
@@ -430,6 +415,8 @@ export function DownloadModal({ open, onClose, instanceId }: Props) {
           </ol>
         </section>
 
+        <IpAddressListSection instanceId={instanceId} />
+
         <details className={groupClass}>
           <summary
             className={`cursor-pointer rounded-small text-sm font-semibold text-[color:var(--text-secondary)] hover:text-[color:var(--text-primary)] ${focusRing}`}
@@ -453,19 +440,6 @@ export function DownloadModal({ open, onClose, instanceId }: Props) {
                 className="w-full"
               >
                 {busy ? t('downloadModalDownloading') : t('downloadModalDownloadBundle')}
-              </Button>
-            </div>
-            <div className="space-y-2">
-              <h3 className={sectionTitle}>{t('downloadModalIpTitle')}</h3>
-              <p className={helpText}>{t('downloadModalIpDesc')}</p>
-              <Button
-                variant="secondary"
-                onClick={downloadIpList}
-                disabled={busy}
-                data-testid="download-ip-btn"
-                className="w-full"
-              >
-                {busy ? t('downloadModalDownloading') : t('downloadModalDownloadIp')}
               </Button>
             </div>
             <BundlePreview instanceId={instanceId} />
