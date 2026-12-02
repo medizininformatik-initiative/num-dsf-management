@@ -4,8 +4,17 @@
 import { db } from '../db/connection';
 import { writeAuditLog } from './audit.service';
 import { v4 as uuidv4 } from 'uuid';
+import { allowedRolesFor } from '../lib/membershipRoles';
 
-const VALID_ROLES = ['DIC', 'HRP', 'DMS', 'AMS'];
+/**
+ * Throw INVALID_ROLES unless roles is non-empty and every role is allowed for the parent.
+ * The error carries the parent's allowed roles in `allowedRoles` for callers that log it.
+ */
+function assertRolesAllowed(parent: string, roles: readonly string[] | undefined): void {
+  const allowed = allowedRolesFor(parent);
+  if (roles?.length && roles.every((r) => (allowed as readonly string[]).includes(r))) return;
+  throw Object.assign(new Error('INVALID_ROLES'), { allowedRoles: allowed });
+}
 
 /**
  * List the organization's active (non-soft-deleted) memberships, ordered by creation time.
@@ -24,7 +33,7 @@ export async function getMemberships(instanceId: string) {
 /**
  * Create a membership and write a CREATE audit log. If a soft-deleted row with the same
  * (org, parentOrganization, endpoint) identity exists, it is resurrected instead of duplicated.
- * Throws ORGANIZATION_NOT_FOUND if no org, INVALID_ROLES if roles empty/not in DIC/HRP/DMS/AMS,
+ * Throws ORGANIZATION_NOT_FOUND if no org, INVALID_ROLES if roles are empty or not allowed for the parent organization,
  * ENDPOINT_NOT_FOUND if the referenced endpoint isn't in this org.
  * @returns The created or resurrected membership row.
  */
@@ -36,8 +45,7 @@ export async function createMembership(
 ) {
   const org = await db('organizations').where({ instance_id: instanceId }).first();
   if (!org) throw new Error('ORGANIZATION_NOT_FOUND');
-  if (!data.roles?.length || !data.roles.every((r) => VALID_ROLES.includes(r)))
-    throw new Error('INVALID_ROLES');
+  assertRolesAllowed(data.parentOrganization, data.roles);
   const endpoint = await db('endpoints')
     .where({ identifier: data.endpointId, organization_id: org.identifier })
     .first();
@@ -96,7 +104,8 @@ export async function createMembership(
 /**
  * Update provided fields of an active membership and write an UPDATE audit log.
  * Throws ORGANIZATION_NOT_FOUND if no org, MEMBERSHIP_NOT_FOUND if not an active row in this org,
- * INVALID_ROLES if roles are supplied but not all in DIC/HRP/DMS/AMS,
+ * INVALID_ROLES if the resulting roles are not all allowed for the resulting parent organization
+ * (checked whenever roles or the parent change; the stored value fills in whichever is omitted),
  * ENDPOINT_NOT_FOUND if a supplied endpoint isn't in this org.
  * @returns The updated membership row.
  */
@@ -114,8 +123,15 @@ export async function updateMembership(
     .whereNull('deleted_at')
     .first();
   if (!membership) throw new Error('MEMBERSHIP_NOT_FOUND');
-  if (data.roles && !data.roles.every((r) => VALID_ROLES.includes(r)))
-    throw new Error('INVALID_ROLES');
+  if (data.roles || data.parentOrganization) {
+    const storedRoles: unknown = membership.roles;
+    const roles =
+      data.roles ??
+      (typeof storedRoles === 'string'
+        ? (JSON.parse(storedRoles) as string[])
+        : (storedRoles as string[]));
+    assertRolesAllowed(data.parentOrganization ?? membership.parent_organization, roles);
+  }
   // Same ownership rule as createMembership: only an endpoint of this org.
   if (data.endpointId) {
     const endpoint = await db('endpoints')
