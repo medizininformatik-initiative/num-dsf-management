@@ -14,6 +14,7 @@ import {
   whitelistedIssuers,
 } from './ca-whitelist.service';
 import { errMessage } from '../lib/errMessage';
+import { describeCertificate } from '../lib/certDescribe';
 import {
   sha512FingerprintFromPem,
   rejectPrivateKeyMaterial,
@@ -119,6 +120,16 @@ function issuerOf(pem: string): string {
   }
 }
 
+/** Validity start, subject DN and DNS names of a stored PEM; blank for corrupted at-rest data. */
+function detailsOf(pem: string): { validFrom: string | null; subjectDn: string; sanDns: string[] } {
+  const d = describeCertificate(pem);
+  return {
+    validFrom: d?.notBefore ?? null,
+    subjectDn: d?.subjectDn ?? '',
+    sanDns: d?.sanDns ?? [],
+  };
+}
+
 /**
  * API shape of certificate rows: the DSF SHA-512 thumbprint (128 lower-case
  * hex) and the issuer DN, with whether that issuer is a CA DSF accepts in
@@ -145,6 +156,10 @@ async function toApiCertificates<
       issuerDn: string;
       issuerTrusted: boolean;
       uploadedByClinic: boolean;
+      /** Validity start (ISO), full subject DN and DNS names, derived from the PEM. */
+      validFrom: string | null;
+      subjectDn: string;
+      sanDns: string[];
     }
   >
 > {
@@ -164,6 +179,7 @@ async function toApiCertificates<
       thumbprintSha512: thumbprintOf(pem),
       issuerDn: issuers[i],
       issuerTrusted: trusted.has(issuers[i]),
+      ...detailsOf(pem),
     }),
   );
 }

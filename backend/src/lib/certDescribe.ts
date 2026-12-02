@@ -1,6 +1,6 @@
 /**
  * certDescribe.ts – Facts of a stored certificate PEM that the request-risk assessment needs
- * (issuer DN, subject DN, DNS names, expiry). Pure; the PEM itself is never returned or logged.
+ * (issuer DN, subject DN, DNS names, validity start, expiry). Pure; the PEM itself is never returned or logged.
  * Dependencies: node:crypto
  */
 import crypto from 'crypto';
@@ -9,6 +9,8 @@ export interface CertDescription {
   issuerDn: string;
   subjectDn: string;
   sanDns: string[];
+  /** ISO timestamp of the certificate's notBefore. */
+  notBefore: string;
   /** ISO timestamp of the certificate's notAfter. */
   notAfter: string;
 }
@@ -29,6 +31,7 @@ export function describeCertificate(pem: string): CertDescription | null {
       issuerDn: cert.issuer.split('\n').join(','),
       subjectDn: cert.subject.split('\n').join(','),
       sanDns,
+      notBefore: new Date(cert.validFrom).toISOString(),
       notAfter: new Date(cert.validTo).toISOString(),
     };
   } catch {

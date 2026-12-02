@@ -32,6 +32,7 @@ describe('describeCertificate', () => {
       issuerDn: 'CN=Test CA',
       subjectDn: 'CN=dsf.ukm.de',
       sanDns: ['dsf.ukm.de', 'fhir.ukm.de'],
+      notBefore: '2024-01-01T00:00:00.000Z',
       notAfter: '2027-01-01T00:00:00.000Z',
     });
   });

@@ -79,6 +79,11 @@ describe('certificates and the CA whitelist', () => {
       'C=GR,O=Hellenic Academic and Research Institutions CA,CN=GEANT TLS RSA 1',
     );
     const listed = await getCertificates(site.instanceId);
+    expect(listed.find((c) => c.id === cert.id)).toMatchObject({
+      validFrom: '2024-01-01T00:00:00.000Z',
+      subjectDn: `C=DE,CN=dsf.${site.orgId}`,
+      sanDns: [],
+    });
     expect(listed.map((c) => c.issuerTrusted).sort()).toEqual([false, true]);
   });
 
@@ -95,6 +100,7 @@ describe('certificates and the CA whitelist', () => {
     });
     const broken = (await getCertificates(site.instanceId)).find((c) => c.id === id);
     expect(broken).toMatchObject({ thumbprintSha512: '', issuerDn: '', issuerTrusted: false });
+    expect(broken).toMatchObject({ validFrom: null, subjectDn: '', sanDns: [] });
     await db('certificates').where({ id }).del();
   });
 

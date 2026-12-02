@@ -48,6 +48,12 @@ export interface ApiCertificate {
   publishInAllowlist?: boolean;
   /** May log in as the organization once approved; absent on older backends (counts as true). */
   useForLogin?: boolean;
+  /** Validity start (ISO), derived from the PEM; absent on older backends. */
+  validFrom?: string | null;
+  /** Full subject DN in certificate order; absent on older backends. */
+  subjectDn?: string;
+  /** DNS alternative names; absent on older backends. */
+  sanDns?: string[];
 }
 
 /** What a certificate is used for; at least one field. */
