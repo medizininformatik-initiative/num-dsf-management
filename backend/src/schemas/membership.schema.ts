@@ -3,6 +3,7 @@
  */
 import { z } from 'zod';
 import { PARENT_IDENTIFIER_PATTERN } from '../lib/parentIdentifier';
+import { MEMBERSHIP_ROLES } from '../lib/membershipRoles';
 
 const parentOrganization = z
   .string()
@@ -12,7 +13,7 @@ const parentOrganization = z
   .max(255)
   .regex(PARENT_IDENTIFIER_PATTERN);
 
-const membershipRoles = z.enum(['DIC', 'HRP', 'DMS', 'AMS']);
+const membershipRoles = z.enum(MEMBERSHIP_ROLES);
 
 export const createMembershipSchema = z.object({
   parentOrganization,
