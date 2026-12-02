@@ -86,3 +86,12 @@ describe('allowedRolesFor', () => {
     expect(allowedRolesFor('BZKF.de')).toEqual(['DIC', 'HRP', 'AMS']);
   });
 });
+
+describe('allowedRolesFor with Object.prototype names', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])(
+    'treats %s as an unknown parent',
+    (parent) => {
+      expect(allowedRolesFor(parent)).toEqual(MEMBERSHIP_ROLES);
+    },
+  );
+});

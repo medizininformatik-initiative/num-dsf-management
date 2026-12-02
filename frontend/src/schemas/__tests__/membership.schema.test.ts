@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { membershipSchema } from '../membership.schema';
-import { MEMBERSHIP_ROLES } from '../../lib/membershipRoles';
+import { MEMBERSHIP_ROLES, allowedRolesFor } from '../../lib/membershipRoles';
 
 const base = {
   parentOrganization: 'mii.example.de',
@@ -57,5 +57,11 @@ describe('membershipSchema', () => {
 
   it('rejects an unknown role', () => {
     expect(membershipSchema.safeParse({ ...base, roles: ['KING'] }).success).toBe(false);
+  });
+});
+
+describe('allowedRolesFor with Object.prototype names', () => {
+  it.each(['constructor', 'toString', '__proto__'])('treats %s as an unknown parent', (parent) => {
+    expect(allowedRolesFor(parent)).toEqual(MEMBERSHIP_ROLES);
   });
 });
