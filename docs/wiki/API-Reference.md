@@ -132,7 +132,7 @@ Mounted at `/api/v1/instances/:instanceId/memberships`. All endpoints `requireOw
 | PUT | /api/v1/instances/:instanceId/memberships/:mid | requireOwner | Update a membership. |
 | DELETE | /api/v1/instances/:instanceId/memberships/:mid | requireOwner | Soft-delete a membership → `{ deleted: true }`. |
 
-Create body (`createMembershipSchema`): `{ parentOrganization, endpointId, roles: ["DIC"|"HRP"|"DMS"|"AMS"] (≥1) }`. Update fields all optional.
+Create body (`createMembershipSchema`): `{ parentOrganization, endpointId, roles: string[] (≥1) }`. Roles are DSF organization-role codes (UAC, COS, CRR, DIC, DMS, DTS, HRP, TTP, AMS, ASP, SPR, TSP, PPH, BIO); some parents allow only a subset (e.g. `eyematics.org`: DIC, AMS; `omi.medizininformatik-initiative.de`: AMS, DIC, DTS, CRR), others all 14. A role not allowed for the (new) parent is rejected with `INVALID_ROLES`, on create and on update when roles or parent change. Update fields all optional.
 
 ---
 
