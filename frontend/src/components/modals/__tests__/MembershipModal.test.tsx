@@ -13,6 +13,13 @@ vi.mock('../../../hooks/useMemberships', () => ({
         endpoint_id: 'ep1.example.de',
         roles: ['DIC'],
       },
+      {
+        // Stored before per-parent roles: Eyematics does not allow HRP.
+        id: 'm2',
+        parent_organization: 'eyematics.org',
+        endpoint_id: 'ep1.example.de',
+        roles: ['DIC', 'HRP'],
+      },
     ],
     isLoading: false,
   }),
@@ -71,11 +78,53 @@ describe('MembershipModal', () => {
       lang: 'de',
     });
     const group = screen.getByRole('group', { name: /^Rollen/ });
-    expect(within(group).getAllByRole('checkbox')).toHaveLength(4);
+    expect(within(group).getAllByRole('checkbox')).toHaveLength(14);
     expect(screen.getByText(/Datenintegrationszentrum/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /mitgliedschaft hinzufügen/i }));
     expect(group).toHaveAccessibleDescription(/mindestens eine rolle/i);
+  });
+
+  describe('roles per parent', () => {
+    const roleNames = () =>
+      within(screen.getByRole('group', { name: /^Roles/ }))
+        .getAllByRole('checkbox')
+        .map((c) => (c.getAttribute('value') ?? c.closest('label')?.textContent ?? '').slice(0, 3));
+
+    it('shows exactly the roles of the legacy portal for OMI, in order', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<MembershipModal open onClose={() => {}} instanceId="i1" />);
+      await user.selectOptions(screen.getByLabelText(/^parent organization/i), '__other__');
+      await user.type(
+        screen.getByLabelText(/identifier of the parent organization/i),
+        'omi.medizininformatik-initiative.de',
+      );
+      expect(roleNames()).toEqual(['AMS', 'DIC', 'DTS', 'CRR']);
+    });
+
+    it('drops checked roles the new parent does not allow', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(<MembershipModal open onClose={() => {}} instanceId="i1" />);
+      await user.click(screen.getByRole('checkbox', { name: /DMS/ }));
+      await user.click(screen.getByRole('checkbox', { name: /DIC/ }));
+      await user.selectOptions(screen.getByLabelText(/^parent organization/i), 'eyematics.org');
+      expect(roleNames()).toEqual(['DIC', 'AMS']);
+      expect(screen.getByRole('checkbox', { name: /DIC/ })).toBeChecked();
+      await user.selectOptions(screen.getByLabelText(/^parent organization/i), '__other__');
+      expect(screen.getByRole('checkbox', { name: /DIC/ })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: /DMS/ })).not.toBeChecked();
+    });
+
+    it('keeps a stored role the parent no longer allows visible until it is unchecked', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <MembershipModal open onClose={() => {}} instanceId="i1" membershipId="m2" />,
+      );
+      await waitFor(() => expect(roleNames()).toEqual(['DIC', 'AMS', 'HRP']));
+      expect(screen.getByRole('checkbox', { name: /HRP/ })).toBeChecked();
+      await user.click(screen.getByRole('checkbox', { name: /HRP/ }));
+      expect(roleNames()).toEqual(['DIC', 'AMS']);
+    });
   });
 
   describe('parent organization', () => {

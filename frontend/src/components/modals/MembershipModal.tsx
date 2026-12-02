@@ -2,11 +2,13 @@
  * MembershipModal.tsx — add/edit modal for a membership (parent org, endpoint, roles).
  * React Hook Form + membershipSchema; create/update through useMemberships behind the cross-user guard.
  * The parent organization is chosen from the known Verbünde and the parents already in use, or
- * entered as a new identifier. Roles are a labelled checkbox group with translated descriptions; unsaved input asks before the
+ * entered as a new identifier. Roles are a labelled checkbox group with translated descriptions,
+ * limited to the roles the chosen parent allows (checked roles that no longer apply are dropped
+ * when the parent changes); unsaved input asks before the
  * dialog is dismissed. Switching an existing membership to another endpoint shows
  * EndpointChangeWarning.
  * Dependencies: Modal, EndpointChangeWarning, FormField (FormField, FormFieldGroup, CheckboxCards), useMemberships,
- *               useEndpoints, useParentOrganizations, useCrossUserGuard, i18n store.
+ *               lib/membershipRoles, useEndpoints, useParentOrganizations, useCrossUserGuard, i18n store.
  */
 import { Select } from '../ui/Select';
 import { useEffect, useState } from 'react';
@@ -25,6 +27,7 @@ import {
 } from './FormField';
 import { membershipSchema, MembershipFormData } from '../../schemas/membership.schema';
 import { parseJsonArray } from '../../lib/parseJsonArray';
+import { allowedRolesFor, type MembershipRole } from '../../lib/membershipRoles';
 import {
   useCreateMembership,
   useUpdateMembership,
@@ -56,6 +59,13 @@ const FALLBACK_PARENTS: ParentOrganizationOption[] = [
   },
   { identifier: 'eyematics.org', name: 'Eyematics', known: true, usedBy: 0 },
   {
+    identifier: 'omi.medizininformatik-initiative.de',
+    name: 'omi.medizininformatik-initiative.de',
+    known: true,
+    usedBy: 0,
+  },
+  { identifier: 'bzkf.de', name: 'bzkf.de', known: true, usedBy: 0 },
+  {
     identifier: 'dktk.dkfz.de',
     name: 'Deutsches Konsortium für Translationale Krebsforschung',
     known: true,
@@ -67,14 +77,24 @@ function parentLabel(p: ParentOrganizationOption): string {
   return p.name === p.identifier ? p.identifier : `${p.name} (${p.identifier})`;
 }
 
-type Role = MembershipFormData['roles'][number];
+type Role = MembershipRole;
 
-const ROLES: readonly { value: Role; desc: TranslationKey }[] = [
-  { value: 'DIC', desc: 'formRoleDicDesc' },
-  { value: 'HRP', desc: 'formRoleHrpDesc' },
-  { value: 'DMS', desc: 'formRoleDmsDesc' },
-  { value: 'AMS', desc: 'formRoleAmsDesc' },
-];
+const ROLE_DESC: Record<Role, TranslationKey> = {
+  UAC: 'formRoleUacDesc',
+  COS: 'formRoleCosDesc',
+  CRR: 'formRoleCrrDesc',
+  DIC: 'formRoleDicDesc',
+  DMS: 'formRoleDmsDesc',
+  DTS: 'formRoleDtsDesc',
+  HRP: 'formRoleHrpDesc',
+  TTP: 'formRoleTtpDesc',
+  AMS: 'formRoleAmsDesc',
+  ASP: 'formRoleAspDesc',
+  SPR: 'formRoleSprDesc',
+  TSP: 'formRoleTspDesc',
+  PPH: 'formRolePphDesc',
+  BIO: 'formRoleBioDesc',
+};
 
 interface EndpointOption {
   identifier: string;
@@ -111,19 +131,22 @@ export function MembershipModal({ open, onClose, instanceId, membershipId, defau
     reset,
     watch,
     setValue,
+    getValues,
     formState: { errors, isDirty, isSubmitted, defaultValues: initialValues },
   } = useForm<MembershipFormData>({
     resolver: zodResolver(membershipSchema),
     defaultValues: { roles: [], ...defaultValues },
   });
-  const roleOptions: CheckboxCardOption<Role>[] = ROLES.map(({ value, desc }) => ({
-    value,
-    label: value,
-    description: t(desc),
-  }));
-
   const { data: memberships = [] } = useMemberships(instanceId);
   const currentParent = watch('parentOrganization');
+  // Allowed roles, plus checked roles the parent no longer allows (stored before the rule
+  // existed), so the user can still uncheck them; the schema blocks saving until they are gone.
+  const allowedRoles: readonly Role[] = allowedRolesFor(currentParent ?? '');
+  const checkedRoles = watch('roles') ?? [];
+  const roleOptions: CheckboxCardOption<Role>[] = [
+    ...allowedRoles,
+    ...checkedRoles.filter((r) => !allowedRoles.includes(r)),
+  ].map((value) => ({ value, label: value, description: t(ROLE_DESC[value]) }));
   const endpointChanged =
     !!membershipId && watch('endpointId') !== (initialValues?.endpointId ?? '');
   const parentsQuery = useParentOrganizations();
@@ -133,12 +156,19 @@ export function MembershipModal({ open, onClose, instanceId, membershipId, defau
   const usedParents = parents.filter((p) => !p.known);
   const currentInList = parents.some((p) => p.identifier === currentParent);
 
+  /** Uncheck roles the newly chosen parent does not allow. */
+  function dropDisallowedRoles(parent: string) {
+    const allowed: readonly string[] = allowedRolesFor(parent);
+    const roles = getValues('roles') ?? [];
+    const kept = roles.filter((r) => allowed.includes(r));
+    if (kept.length !== roles.length) setValue('roles', kept, { shouldDirty: true });
+  }
+
   function onParentSelect(value: string) {
     setCustomParent(value === OTHER);
-    setValue('parentOrganization', value === OTHER ? '' : value, {
-      shouldDirty: true,
-      shouldValidate: isSubmitted,
-    });
+    const parent = value === OTHER ? '' : value;
+    setValue('parentOrganization', parent, { shouldDirty: true, shouldValidate: isSubmitted });
+    dropDisallowedRoles(parent);
   }
 
   useEffect(() => {
@@ -248,7 +278,9 @@ export function MembershipModal({ open, onClose, instanceId, membershipId, defau
             hint={t('membershipParentCustomHint')}
           >
             <input
-              {...register('parentOrganization')}
+              {...register('parentOrganization', {
+                onChange: (e) => dropDisallowedRoles(e.target.value),
+              })}
               className={`${inputClass} font-mono`}
               placeholder={t('membershipParentCustomPlaceholder')}
               autoComplete="off"
