@@ -157,9 +157,10 @@ function api(instanceId: string) {
       axios.get<{ data: AllowListFreshness }>(`${base}/allow-list/freshness`, {
         headers: authHeader(),
       }),
-    downloadIpList: () =>
+    downloadIpList: (format: 'xlsx' | 'csv' = 'xlsx') =>
       axios.get(`${BASE}/download/ip-address-list`, {
         headers: authHeader(),
+        params: format === 'csv' ? { format } : undefined,
         responseType: 'blob',
       }),
 

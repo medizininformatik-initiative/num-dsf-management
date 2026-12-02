@@ -336,6 +336,12 @@ describe('entities api – approval, downloads, audit', () => {
     await client().downloadIpList();
     expect(lastRequest?.method).toBe('GET');
     expect(lastRequest?.pathname).toMatch(/\/api\/v1\/download\/ip-address-list$/);
+    expect(lastRequest?.search.get('format')).toBeNull();
+  });
+
+  it('downloadIpList("csv") requests format=csv', async () => {
+    await client().downloadIpList('csv');
+    expect(lastRequest?.search.get('format')).toBe('csv');
   });
 
   it('getAuditLog() forwards the raw query string', async () => {
