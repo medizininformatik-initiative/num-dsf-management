@@ -967,6 +967,16 @@ export const en = {
   formRoleHrpDesc: 'Health Research Platform',
   formRoleDmsDesc: 'Data Management Site',
   formRoleAmsDesc: 'Allow-List Management Site',
+  formRoleUacDesc: 'Use-and-Access Committee',
+  formRoleCosDesc: 'Coordinating Site',
+  formRoleCrrDesc: 'Central Research Repository',
+  formRoleDtsDesc: 'Data Transfer Site',
+  formRoleTtpDesc: 'Trusted Third Party',
+  formRoleAspDesc: 'Analysis Service Provider',
+  formRoleSprDesc: 'Service Provider Registry',
+  formRoleTspDesc: 'Terminology Service Provider',
+  formRolePphDesc: 'Process Plugin Hub',
+  formRoleBioDesc: 'Biobank',
   formMarketplaceAddSuccess: 'Process added.',
   formMarketplaceEditSuccess: 'Metadata saved.',
 
@@ -2249,6 +2259,7 @@ export const en = {
   membershipParentRequired: 'Parent organization is required',
   membershipEndpointRequired: 'Endpoint is required',
   membershipRolesRequired: 'Select at least one role',
+  membershipRoleNotAllowed: 'At least one role is not allowed for this parent organization',
 
   // Incident register — report dialog
   incidentReportButton: 'Report security incident',
