@@ -41,5 +41,9 @@ const ROLES_BY_PARENT: Readonly<Record<string, readonly MembershipRole[]>> = {
 
 /** The roles a membership under the given parent may carry; all 14 for parents without a rule. */
 export function allowedRolesFor(parent: string): readonly MembershipRole[] {
-  return ROLES_BY_PARENT[parent.trim().toLowerCase()] ?? MEMBERSHIP_ROLES;
+  // Own keys only: a parent such as "constructor" must not hit Object.prototype.
+  const key = parent.trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(ROLES_BY_PARENT, key)
+    ? ROLES_BY_PARENT[key]
+    : MEMBERSHIP_ROLES;
 }
