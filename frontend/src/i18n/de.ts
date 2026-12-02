@@ -826,6 +826,7 @@ export const de: Record<TranslationKey, string> = {
   downloadModalIpDesc:
     'Enthält alle ausgehenden IP-Adressen der teilnehmenden Organisationen. Für die Firewall-Konfiguration verwenden.',
   downloadModalDownloadIp: 'IP-Adressliste herunterladen (Excel)',
+  downloadModalDownloadIpCsv: 'IP-Adressliste herunterladen (CSV)',
   downloadModalClose: 'Schließen',
   downloadBundleSuccess: 'Bundle heruntergeladen.',
   downloadBundleFailed: 'Bundle konnte nicht heruntergeladen werden.',

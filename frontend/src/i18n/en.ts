@@ -812,6 +812,7 @@ export const en = {
   downloadModalIpDesc:
     'Contains all outgoing IP addresses of participating organizations. Use for firewall configuration.',
   downloadModalDownloadIp: 'Download IP address list (Excel)',
+  downloadModalDownloadIpCsv: 'Download IP address list (CSV)',
   downloadModalClose: 'Close',
   downloadBundleSuccess: 'Bundle downloaded.',
   downloadBundleFailed: 'Failed to download bundle.',
