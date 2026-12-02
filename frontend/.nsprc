@@ -1,0 +1,7 @@
+{
+  "1251043": {
+    "active": true,
+    "notes": "react-router 6.x ReDoS in matchPath trailing-slash handling (GHSA for advisory 1251043). Route patterns are static and defined by the app; the matched path comes from the viewer's own address bar, so the worst case is a slow tab for that viewer, never the server. Fixed only in React Router 7 (planned migration, also closes Dependabot alert #4). Review by expiry.",
+    "expiry": "2027-03-01"
+  }
+}
