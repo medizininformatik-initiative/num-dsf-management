@@ -1,7 +1,7 @@
 /**
  * download.test.ts — Integration tests for the download routes.
  * Covers GET /api/v1/instances/:id/download/bundle (signed FHIR bundle)
- * and GET /api/v1/download/ip-address-list (Excel export for every signed-in user).
+ * and GET /api/v1/download/ip-address-list (Excel/CSV export for every signed-in user).
  *
  * Each suite seeds its OWN uniquely-named rows (concurrency-safe) and tears
  * them down in afterAll. No shared fixed-ID seed helpers are used.
@@ -291,6 +291,26 @@ describe('Download routes', () => {
       const body = res.body as Buffer;
       expect(body.length).toBeGreaterThan(0);
       expect(body.subarray(0, 2).toString('latin1')).toBe('PK');
+    });
+
+    it('returns a UTF-8 CSV with BOM and header row for ?format=csv', async () => {
+      const res = await request(app)
+        .get('/api/v1/download/ip-address-list?format=csv')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .buffer(true)
+        .parse((response, cb) => {
+          const chunks: Buffer[] = [];
+          response.on('data', (c: Buffer) => chunks.push(c));
+          response.on('end', () => cb(null, Buffer.concat(chunks)));
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.headers['content-type']).toContain('text/csv');
+      expect(res.headers['content-type']).toContain('charset=utf-8');
+      expect(res.headers['content-disposition']).toMatch(/dsf-ip-address-list-.*\.csv/);
+      const text = (res.body as Buffer).toString('utf8');
+      expect(text.charCodeAt(0)).toBe(0xfeff);
+      expect(text.slice(1).startsWith('Organization,Organization Name,Endpoint,')).toBe(true);
     });
 
     it('returns 401 without an Authorization header', async () => {

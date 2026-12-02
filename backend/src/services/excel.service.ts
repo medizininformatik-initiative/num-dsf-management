@@ -1,10 +1,10 @@
 /**
- * excel.service.ts – IP Address List export as Excel
+ * excel.service.ts – IP Address List export as Excel and CSV (same rows and columns)
  * Contains ALL outgoing IPs of all organizations, as approved: per site the
  * endpoints and IPs of its latest APPROVED request (same rule as the allow
  * list), never unreviewed live edits. Sites the incident register withdraws
  * (suspended, or every certificate blocked) are left out like in the bundle.
- * Dependencies: db/connection, approved-snapshot.service, fhir.service
+ * Dependencies: db/connection, approved-snapshot.service, fhir.service, lib/csvExport
  */
 import ExcelJS from 'exceljs';
 import { db } from '../db/connection';
@@ -18,6 +18,7 @@ import {
   type SnapshotEndpoint,
 } from './approved-snapshot.service';
 import { incidentWithdrawnOrganizations } from './fhir.service';
+import { toCsv } from '../lib/csvExport';
 
 interface IpRow {
   orgIdentifier: string;
@@ -123,4 +124,21 @@ export async function generateIpAddressListExcel(): Promise<Buffer> {
   sheet.autoFilter = { from: 'A1', to: 'G1' };
   const buffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(buffer);
+}
+
+export async function generateIpAddressListCsv(): Promise<Buffer> {
+  const ips = await loadIpRows();
+  const csv = toCsv(
+    ['Organization', 'Organization Name', 'Endpoint', 'Endpoint URL', 'IP Address', 'FHIR', 'BPE'],
+    ips.map((r) => [
+      r.orgIdentifier,
+      r.orgName,
+      r.endpointIdentifier,
+      r.endpointAddress,
+      r.ip,
+      r.isFhir ? 'Yes' : 'No',
+      r.isBpe ? 'Yes' : 'No',
+    ]),
+  );
+  return Buffer.from(csv, 'utf8');
 }

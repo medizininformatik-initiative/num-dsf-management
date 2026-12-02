@@ -6,7 +6,7 @@
  * /bundle             — tenant export of the current version (or `?version=`),
  *                       signed with kid + content hash, X-Bundle-Version
  * /full-bundle        — network-wide bundle of the current version (authenticated download)
- * /ip-address-list    — Excel export of all allow-listed IPs (organization names, endpoint
+ * /ip-address-list    — Excel (default) or `?format=csv` export of all allow-listed IPs (organization names, endpoint
  *                       URLs, IPs; no contact data) for every signed-in user, sites need it
  *                       for their firewalls
  */
@@ -17,7 +17,7 @@ import {
   getPublishedFullBundle,
   getPublishedReceiverBundle,
 } from '../services/bundle-versions.service';
-import { generateIpAddressListExcel } from '../services/excel.service';
+import { generateIpAddressListCsv, generateIpAddressListExcel } from '../services/excel.service';
 import { signBundle } from '../services/bundle-signing.service';
 import { writeAuditLog } from '../services/audit.service';
 import { recordAllowListFetchSafe } from '../services/allowlist-freshness.service';
@@ -110,21 +110,31 @@ downloadRouter.get('/bundle', requireAuth, requireInstanceOwnership, async (req,
 
 downloadRouter.get('/ip-address-list', requireAuth, async (req, res) => {
   try {
-    const buffer = await generateIpAddressListExcel();
+    const csv = req.query.format === 'csv';
+    const buffer = csv ? await generateIpAddressListCsv() : await generateIpAddressListExcel();
     writeAuditLog({
       userEmail: req.user!.email,
       instanceId: req.user!.scopeInstanceId,
       resourceType: 'AUTH',
       operation: 'CREATE',
-      diffJson: { action: 'ip_address_list_download', byteSize: buffer.length },
+      diffJson: {
+        action: 'ip_address_list_download',
+        format: csv ? 'csv' : 'xlsx',
+        byteSize: buffer.length,
+      },
       ipAddress: req.ip || 'unknown',
     }).catch(() => {});
     const date = new Date().toISOString().split('T')[0];
     res.setHeader(
       'Content-Type',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      csv
+        ? 'text/csv; charset=utf-8'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     );
-    res.setHeader('Content-Disposition', `attachment; filename="dsf-ip-address-list-${date}.xlsx"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="dsf-ip-address-list-${date}.${csv ? 'csv' : 'xlsx'}"`,
+    );
     res.send(buffer);
   } catch (err: unknown) {
     res.status(500).json({ error: { code: 'EXPORT_FAILED', message: 'Export failed' } });
