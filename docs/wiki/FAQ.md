@@ -82,3 +82,18 @@ Removal by two admins is permanent in the portal. An operator reverses it in the
 
 ### "Can a site's certificate block be lifted?"
 After a false alarm, two admins of different sites can lift the blocks of an incident; see [Security Incidents](Admin-Guide.md#security-incidents).
+
+### "What does 'Key possession confirmed' on a certificate mean?"
+The portal only stores the public certificate, so by itself it cannot know that
+the site really holds the matching private key. A certificate counts as
+confirmed once the site's browser has presented it as a TLS client certificate:
+either automatically at a certificate login, or on request with **Confirm now**
+in the certificates card. If the browser offers no certificate, import it with
+its private key (`.p12` / `.pfx`) into the browser or operating system store,
+restart the browser (or open a new private window), choose the certificate in
+the browser's prompt and click **Confirm now** again. The status is
+informational: it never blocks a request, is not part of the approval snapshot,
+and a renewed certificate starts unconfirmed. Admins see an info note
+(`CERT_POSSESSION_UNVERIFIED`) on a request for each unconfirmed certificate.
+The certificates card also shows each certificate's validity start, full
+subject DN and DNS alternative names.
