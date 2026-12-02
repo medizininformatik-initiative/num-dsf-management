@@ -71,4 +71,24 @@ describe('parseSnapshot', () => {
     expect(() => parseSnapshot('{ not json')).not.toThrow();
     expect(parseSnapshot('{ not json')).toEqual({});
   });
+
+  it('normalises stored ipAddresses rows (0/1 flags) into ips with booleans', () => {
+    const stored = {
+      endpoints: [
+        {
+          identifier: 'ep-1',
+          ipAddresses: [
+            { id: 'a', endpoint_id: 'ep-1', ip: '10.0.0.7', is_fhir: 1, is_bpe: 0 },
+            { id: 'b', endpoint_id: 'ep-1', ip: '10.0.0.8', is_fhir: 0, is_bpe: 1 },
+          ],
+        },
+      ],
+    };
+    for (const input of [stored, JSON.stringify(stored)]) {
+      expect(parseSnapshot(input).endpoints?.[0].ips).toEqual([
+        { ip: '10.0.0.7', is_fhir: true, is_bpe: false },
+        { ip: '10.0.0.8', is_fhir: false, is_bpe: true },
+      ]);
+    }
+  });
 });
