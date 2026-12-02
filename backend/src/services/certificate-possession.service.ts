@@ -4,7 +4,7 @@
  * browser presented, taken from the trusted proxy headers by lib/clientCert.extractClientCert
  * (never read here). Informational only: not part of the approval snapshot, gates nothing.
  * Two ways in: an explicit confirmation (verifyPossession) and a successful certificate login
- * (markPossessionByThumbprint, best effort). The PEM is never logged or returned.
+ * (markPossessionByThumbprint, best effort, own organization only). The PEM is never logged or returned.
  * Dependencies: db/connection, services/audit.service, services/certificate.service, lib/logger
  */
 import { db } from '../db/connection';
@@ -52,13 +52,22 @@ export async function verifyPossession(
 }
 
 /**
- * After a successful certificate login: every certificate row with the presented SHA-256
- * thumbprint counts as proven now. Best effort; a failure is logged and never thrown.
+ * After a successful organization certificate login: the certificate rows with the presented
+ * SHA-256 thumbprint that belong to the organization of the login's instance count as proven now.
+ * Other organizations holding the same certificate are untouched. Best effort; a failure is
+ * logged and never thrown.
  */
-export async function markPossessionByThumbprint(presentedThumbprint: string): Promise<void> {
+export async function markPossessionByThumbprint(
+  presentedThumbprint: string,
+  instanceId: string,
+): Promise<void> {
   try {
     await db('certificates')
       .whereRaw('LOWER(thumbprint) = ?', [presentedThumbprint.toLowerCase()])
+      .whereIn(
+        'organization_id',
+        db('organizations').select('identifier').where({ instance_id: instanceId }),
+      )
       .update({ possession_verified_at: new Date() });
   } catch (err: unknown) {
     logger.warn(
