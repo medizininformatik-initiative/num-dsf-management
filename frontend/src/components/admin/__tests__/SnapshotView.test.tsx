@@ -32,7 +32,7 @@ const SNAPSHOT: SnapshotData = {
   ],
   certificates: [{ subject: 'CN=ukm.de', thumbprint: 'AB12CD', valid_until: '2027-01-01' }],
   memberships: [{ parent_organization: 'num.de', roles: ['DIC', 'HRP'], endpoint_id: 'ep-1' }],
-  contacts: [{ name: 'Dr. Admin', email: 'admin@ukm.de', types: ['DSF_ADMIN'] }],
+  contacts: [{ id: 'c-1', name: 'Dr. Admin', email: 'admin@ukm.de', types: ['DSF_ADMIN'] }],
 };
 
 describe('SnapshotView', () => {
@@ -85,6 +85,16 @@ describe('SnapshotView', () => {
     expect(screen.getByText('num.de')).toBeInTheDocument();
     expect(screen.getByText('DIC')).toBeInTheDocument();
     expect(screen.getByText('HRP')).toBeInTheDocument();
+  });
+
+  it('shows the live e-mail from contactEmails and falls back to the snapshot e-mail', () => {
+    const { rerender } = render(
+      <SnapshotView snapshot={SNAPSHOT} t={t} contactEmails={{ 'c-1': 'live@ukm.de' }} />,
+    );
+    expect(screen.getByText('live@ukm.de')).toBeInTheDocument();
+    expect(screen.queryByText('admin@ukm.de')).not.toBeInTheDocument();
+    rerender(<SnapshotView snapshot={SNAPSHOT} t={t} contactEmails={{ other: 'x@ukm.de' }} />);
+    expect(screen.getByText('admin@ukm.de')).toBeInTheDocument();
   });
 
   it('renders the contact name, email and types', () => {

@@ -66,6 +66,8 @@ export interface PendingRequest {
   snapshot_json: string | object | null;
   signatures: ApprovalSignature[];
   risk?: RiskAssessment | null;
+  /** Current e-mails of the instance's contacts by contact id (not stored in the snapshot). */
+  contactEmails?: Record<string, string>;
 }
 
 export interface AdminStats {

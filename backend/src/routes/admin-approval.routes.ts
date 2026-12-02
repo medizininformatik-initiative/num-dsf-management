@@ -1,7 +1,7 @@
 /**
  * admin-approval.routes.ts – Admin-only approval management endpoints
  * Mounted at /api/v1/admin/approval
- * Dependencies: approval.service, request-risk.service, stepUp.middleware, auth.middleware, admin.middleware, rateLimit.middleware
+ * Dependencies: approval.service, request-risk.service, approval-contacts.service, stepUp.middleware, auth.middleware, admin.middleware, rateLimit.middleware
  *
  * approve/reject are rate-limited per-user via stepUpTotpRateLimit, matching
  * the other admin routers' step-up guards. The IP-keyed otpRateLimit (meant
@@ -16,6 +16,7 @@ import * as svc from '../services/approval.service';
 import { stepUpTotpRateLimit } from '../middleware/rateLimit.middleware';
 import { writeAuditLog } from '../services/audit.service';
 import { assessPendingRequests } from '../services/request-risk.service';
+import { getContactEmailsForInstances } from '../services/approval-contacts.service';
 import { logger } from '../lib/logger';
 
 export const adminApprovalRouter = Router();
@@ -35,8 +36,12 @@ adminApprovalRouter.get(
         logger.error({ err }, '[ApprovalRisk] assessment failed');
         return null;
       });
+      const contactEmails = await getContactEmailsForInstances(
+        requests.map((r: { instance_id: string }) => r.instance_id),
+      );
       const enriched = requests.map((r: any) => ({
         ...r,
+        contactEmails: contactEmails.get(r.instance_id) ?? {},
         signatures: sigsByRequest.get(r.id) ?? [],
         risk: risks?.get(r.id) ?? null,
       }));

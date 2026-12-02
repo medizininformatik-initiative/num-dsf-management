@@ -154,6 +154,35 @@ describe('RequestCard', () => {
     expect(screen.getByText('Dr. Admin')).toBeInTheDocument();
   });
 
+  it('shows endpoint IPs and live contact e-mails of a realistically stored snapshot', async () => {
+    const user = userEvent.setup();
+    const stored = {
+      organization: SNAPSHOT.organization,
+      endpoints: [
+        {
+          identifier: 'ep-1',
+          name: 'UKM FHIR',
+          address: 'https://ukm.de/fhir',
+          ipAddresses: [{ id: 'i1', endpoint_id: 'ep-1', ip: '10.0.0.9', is_fhir: 1, is_bpe: 0 }],
+        },
+      ],
+      contacts: [{ id: 'c-1', name: 'Dr. Admin', types: ['DSF_ADMIN'] }],
+    };
+    renderWithProviders(
+      <RequestCard
+        request={{
+          ...makeRequest(),
+          snapshot_json: JSON.stringify(stored),
+          contactEmails: { 'c-1': 'live@ukm.de' },
+        }}
+        meEmail="op@imi.de"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /view submitted data/i }));
+    expect(screen.getByText(/10.0.0.9/)).toBeInTheDocument();
+    expect(screen.getByText('live@ukm.de')).toBeInTheDocument();
+  });
+
   it('approve forwards the request id + 6-digit TOTP to the approve mutation', async () => {
     renderWithProviders(<RequestCard request={makeRequest()} meEmail="op@imi.de" />);
 
