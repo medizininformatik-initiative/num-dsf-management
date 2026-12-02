@@ -157,3 +157,35 @@ describe('GET /api/v1/admin/approval/pending risk', () => {
     expect(risk.findings.map((f) => f.code)).toContain('RECENT_REJECTIONS');
   });
 });
+
+describe('GET /api/v1/admin/approval/pending contactEmails', () => {
+  it('returns the current contact e-mails of the request instance by contact id', async () => {
+    const orgId = site.orgId;
+    const contactId = uuidv4();
+    await db('contacts').insert({
+      id: contactId,
+      organization_id: orgId,
+      types: JSON.stringify(['DSF_ADMIN']),
+      name: 'Live Contact',
+      email: `live-${SUFFIX}@site-r-${SUFFIX}.example.de`,
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+    try {
+      const req = await submitApproval(site.instanceId, site.email, '203.0.113.9');
+      requestIds.push(req.id);
+      // The e-mail changes after submission; the review must show the current value.
+      const current = `changed-${SUFFIX}@site-r-${SUFFIX}.example.de`;
+      await db('contacts').where({ id: contactId }).update({ email: current });
+      const res = await request(app)
+        .get('/api/v1/admin/approval/pending')
+        .set('Authorization', `Bearer ${getTestToken(ADMIN_EMAIL, ADMIN_ID)}`);
+      expect(res.status).toBe(200);
+      const found = res.body.data.find((r: { id: string }) => r.id === req.id);
+      expect(found.contactEmails[contactId]).toBe(current);
+      expect(JSON.stringify(found.snapshot_json)).not.toContain(current);
+    } finally {
+      await db('contacts').where({ id: contactId }).del();
+    }
+  });
+});

@@ -4,7 +4,8 @@
  * (project 500-line file limit). An approval is final; in certificate
  * sessions, where no TOTP step-up stands between the click and the decision,
  * Approve first asks for confirmation with a summary of what is approved.
- * Why Approve is unavailable is shown as text next to the buttons.
+ * Why Approve is unavailable is shown as text next to the buttons. Live contact
+ * e-mails (request.contactEmails) are passed through to the snapshot viewer.
  *
  * Dependencies: useAdmin (approve/reject mutations), useConfirm, useI18n,
  * Button, StatusPill, Icon, TotpCodeField, RiskBanner, fieldClasses, sonner toast.
@@ -39,6 +40,7 @@ interface RequestCardProps {
     snapshot_json: string | object | null;
     signatures: ApprovalSignature[];
     risk?: RiskAssessment | null;
+    contactEmails?: Record<string, string>;
   };
   meEmail: string | null;
 }
@@ -298,7 +300,7 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
       {/* Snapshot viewer */}
       {expanded && (
         <div className="animate-fade-in">
-          <SnapshotView snapshot={snapshot} t={t} />
+          <SnapshotView snapshot={snapshot} t={t} contactEmails={request.contactEmails} />
         </div>
       )}
     </article>
