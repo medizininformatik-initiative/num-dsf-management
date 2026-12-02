@@ -10,7 +10,8 @@
  * A certificate that may log in as the organization carries a "Login" badge; admins get a
  * switch to allow/withdraw it (step-up dialog), and login fingerprints without an uploaded
  * certificate (onboarding/migration) are listed below the certificates.
- * The detailed view adds validity start, subject DN and DNS names (CertificateDetails).
+ * The detailed view adds validity start, subject DN and DNS names (CertificateDetails) and the
+ * proof of private-key possession with its "Confirm now" button (CertificatePossession).
  * Dependencies: useCertificates, useLoginCertificates, useMe, useOrganization, lib/certStatus, lib/dateUtils, confirmDelete,
  * EntityCard, FkLink, CertificateFingerprint, CertificateDetails, StatusPill, Button, Icon.
  */
@@ -24,6 +25,7 @@ import { useLoginCertificateActions } from './useLoginCertificateActions';
 import { EntityCard } from './EntityCard';
 import { CertificatePurposeControls } from './CertificatePurposeControls';
 import { CertificateDetails } from './CertificateDetails';
+import { CertificatePossession } from './CertificatePossession';
 import { FkLink } from './FkLink';
 import { Details, DetailsToggle } from './CardDetails';
 import { useCardDetails } from '../../hooks/useCardDetails';
@@ -63,6 +65,7 @@ type CertRow = Pick<
   | 'validFrom'
   | 'subjectDn'
   | 'sanDns'
+  | 'possessionVerifiedAt'
 >;
 
 type CertTone = (typeof CERT_STATE_TONE)[CertState];
@@ -337,6 +340,8 @@ function CertificateItem({
         <CertificateIssuer issuerDn={cert.issuerDn} trusted={cert.issuerTrusted} />
 
         <CertificateDetails cert={cert} />
+
+        <CertificatePossession instanceId={instanceId} cert={cert} />
 
         <CertificateFingerprints cert={cert} />
       </Details>

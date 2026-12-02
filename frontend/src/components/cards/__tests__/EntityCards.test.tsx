@@ -28,6 +28,7 @@ vi.mock('../../../hooks/useEndpoints', () => ({
 }));
 vi.mock('../../../hooks/useCertificates', () => ({
   useUpdateCertificatePurpose: () => ({ mutate: vi.fn(), isPending: false }),
+  useVerifyCertificatePossession: () => ({ mutate: vi.fn(), isPending: false }),
   useCertificates: vi.fn(),
   useDeleteCertificate: vi.fn(),
 }));
