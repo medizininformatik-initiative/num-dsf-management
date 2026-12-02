@@ -17,6 +17,7 @@ import { useI18n } from '../../stores/i18n.store';
 import { formatDate } from '../../lib/dateUtils';
 import { StatusPill } from '../ui/StatusPill';
 import { Icon } from '../ui/Icon';
+import { ContactEmail } from './ContactEmail';
 
 type TranslateFn = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
@@ -239,9 +240,7 @@ export function SnapshotView({
                     <div className="text-xs font-semibold text-[color:var(--text-primary)]">
                       {c.name ?? '—'}
                     </div>
-                    <div className="text-2xs text-[color:var(--text-secondary)]">
-                      {(c.id ? contactEmails?.[c.id] : undefined) ?? c.email}
-                    </div>
+                    <ContactEmail email={(c.id ? contactEmails?.[c.id] : undefined) ?? c.email} />
                     {c.types && c.types.length > 0 && (
                       <div className="mt-0.5 text-2xs text-[color:var(--text-muted)]">
                         {c.types.join(', ')}
