@@ -1,8 +1,9 @@
 /**
  * membership-schema.test.ts — pure Zod validation tests for membership input.
- * No DB. Locks the parent-organization identifier rule (lower-cased FQDN).
+ * No DB. Locks the parent-organization identifier rule (lower-cased FQDN) and the per-parent roles.
  */
 import { createMembershipSchema, updateMembershipSchema } from '../schemas/membership.schema';
+import { MEMBERSHIP_ROLES, allowedRolesFor } from '../lib/membershipRoles';
 
 const base = { parentOrganization: 'hackathon-hub.example.de', endpointId: 'ep', roles: ['DIC'] };
 
@@ -49,5 +50,39 @@ describe('createMembershipSchema parentOrganization', () => {
       true,
     );
     expect(updateMembershipSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe('createMembershipSchema roles', () => {
+  it('accepts every DSF role code', () => {
+    for (const role of MEMBERSHIP_ROLES) {
+      expect(createMembershipSchema.safeParse({ ...base, roles: [role] }).success).toBe(true);
+    }
+    expect(MEMBERSHIP_ROLES).toHaveLength(14);
+  });
+
+  it('rejects an unknown role', () => {
+    expect(createMembershipSchema.safeParse({ ...base, roles: ['KING'] }).success).toBe(false);
+  });
+});
+
+describe('allowedRolesFor', () => {
+  it.each([
+    ['omi.medizininformatik-initiative.de', ['AMS', 'DIC', 'DTS', 'CRR']],
+    ['bzkf.de', ['DIC', 'HRP', 'AMS']],
+    ['eyematics.org', ['DIC', 'AMS']],
+    ['medizininformatik-initiative.de', ['DIC', 'HRP', 'DMS', 'AMS']],
+    ['netzwerk-universitaetsmedizin.de', ['DIC', 'DTS', 'CRR', 'AMS', 'HRP']],
+  ])('restricts %s to its legacy roles in order', (parent, roles) => {
+    expect(allowedRolesFor(parent)).toEqual(roles);
+  });
+
+  it('allows all 14 roles for other parents, including dktk.dkfz.de', () => {
+    expect(allowedRolesFor('x.example.de')).toEqual(MEMBERSHIP_ROLES);
+    expect(allowedRolesFor('dktk.dkfz.de')).toEqual(MEMBERSHIP_ROLES);
+  });
+
+  it('compares the parent case-insensitively', () => {
+    expect(allowedRolesFor('BZKF.de')).toEqual(['DIC', 'HRP', 'AMS']);
   });
 });
