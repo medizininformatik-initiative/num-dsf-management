@@ -38,6 +38,7 @@ vi.mock('../../../hooks/useMemberships', () => ({
 }));
 vi.mock('../../../hooks/useCertificates', () => ({
   useUpdateCertificatePurpose: () => ({ mutate: vi.fn(), isPending: false }),
+  useVerifyCertificatePossession: () => ({ mutate: vi.fn(), isPending: false }),
   useCertificates: () => query(state.certs),
   useDeleteCertificate: () => mutation,
 }));

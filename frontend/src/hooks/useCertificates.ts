@@ -1,5 +1,5 @@
 /**
- * useCertificates.ts — TanStack Query hooks for certificate list, create, preview, delete, and renew.
+ * useCertificates.ts — TanStack Query hooks for certificate list, create, preview, delete, renew, and key-possession proof.
  * Wraps the entities API; mutations invalidate certificates and certs-expiring plus
  * the shared post-mutation caches (see invalidateAfterEntityMutation).
  */
@@ -63,6 +63,15 @@ export function useUpdateCertificatePurpose(instanceId: string) {
       qc.invalidateQueries({ queryKey: ['certificates', instanceId] });
       invalidateAfterEntityMutation(qc, instanceId);
     },
+  });
+}
+
+/** Prove possession of the private key: the browser must present this certificate (mTLS). */
+export function useVerifyCertificatePossession(instanceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (certId: string) => api(instanceId).verifyCertificatePossession(certId),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['certificates', instanceId] }),
   });
 }
 

@@ -48,6 +48,8 @@ export interface ApiCertificate {
   publishInAllowlist?: boolean;
   /** May log in as the organization once approved; absent on older backends (counts as true). */
   useForLogin?: boolean;
+  /** When the browser last presented this certificate (key possession proven); null = never. */
+  possessionVerifiedAt?: string | null;
   /** Validity start (ISO), derived from the PEM; absent on older backends. */
   validFrom?: string | null;
   /** Full subject DN in certificate order; absent on older backends. */
@@ -130,6 +132,8 @@ function api(instanceId: string) {
       axios.post(`${base}/certificates/preview`, { pem }, { headers: authHeader() }),
     updateCertificatePurpose: (id: string, patch: CertificatePurposePatch) =>
       axios.patch(`${base}/certificates/${id}/purpose`, patch, { headers: authHeader() }),
+    verifyCertificatePossession: (id: string) =>
+      axios.post(`${base}/certificates/${id}/verify-possession`, {}, { headers: authHeader() }),
     deleteCertificate: (id: string) =>
       axios.delete(`${base}/certificates/${id}`, { headers: authHeader() }),
     renewCertificate: (certId: string, pem: string) =>
