@@ -1,6 +1,8 @@
 /**
  * certificates.routes.ts – Certificate CRUD + renewal + upload preview + expiry probe
- * Dependencies: auth/instance middleware, certificate.service, sanitizeError
+ * Also POST /:cid/verify-possession (proof of private-key possession via the TLS client certificate).
+ * Dependencies: auth/instance middleware, certificate.service, certificate-possession.service,
+ * lib/clientCert, sanitizeError
  *
  * SECURITY: PEM uploads are screened by rejectPrivateKey() before any
  * parsing or storage — see certificate.service.ts.
@@ -21,6 +23,8 @@ import { sanitizeError } from '../lib/sanitizeError';
 import { asyncHandler } from '../lib/asyncHandler';
 import { writeAuditLog } from '../services/audit.service';
 import { isAdminCaller } from '../lib/isAdmin';
+import { extractClientCert } from '../lib/clientCert';
+import { verifyPossession } from '../services/certificate-possession.service';
 
 const DENIAL_REASONS = new Set([
   'PRIVATE_KEY_REJECTED',
@@ -138,6 +142,44 @@ certificatesRouter.patch(
         req.ip || 'unknown',
       ),
     });
+  }),
+);
+
+// Explicit proof of key possession: the browser must present this very certificate as TLS client
+// certificate on this request (read only through the trusted-proxy helper).
+certificatesRouter.post(
+  '/:cid/verify-possession',
+  asyncHandler(async (req, res) => {
+    const presented = extractClientCert(req);
+    if (!presented) {
+      return res.status(409).json({
+        error: {
+          code: 'NO_CLIENT_CERTIFICATE',
+          message: 'The browser did not present a client certificate.',
+        },
+      });
+    }
+    try {
+      res.json({
+        data: await verifyPossession(
+          req.instance!.id,
+          req.params.cid,
+          presented.thumbprint,
+          req.user!.email,
+          req.ip || 'unknown',
+        ),
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === 'CLIENT_CERTIFICATE_MISMATCH') {
+        return res.status(409).json({
+          error: {
+            code: 'CLIENT_CERTIFICATE_MISMATCH',
+            message: 'The presented client certificate is a different certificate.',
+          },
+        });
+      }
+      throw err;
+    }
   }),
 );
 

@@ -246,4 +246,58 @@ describe('Certificates API', () => {
       expect(garbled.body.error.code).toBe('INVALID_PEM');
     });
   });
+
+  describe('POST /api/v1/instances/:id/certificates/:cid/verify-possession', () => {
+    async function upload(pem: string): Promise<string> {
+      const res = await request(app)
+        .post(`/api/v1/instances/${instanceId}/certificates`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ pem });
+      expect(res.status).toBe(201);
+      expect(res.body.data.possessionVerifiedAt).toBeNull();
+      return res.body.data.id;
+    }
+    const verify = (cid: string, clientPem?: string) => {
+      const req = request(app)
+        .post(`/api/v1/instances/${instanceId}/certificates/${cid}/verify-possession`)
+        .set('Authorization', `Bearer ${token}`);
+      if (clientPem) {
+        req.set('X-Client-Verify', 'SUCCESS').set('X-Client-Cert', encodeURIComponent(clientPem));
+      }
+      return req;
+    };
+
+    it('409 NO_CLIENT_CERTIFICATE without a presented certificate', async () => {
+      const id = await upload(generateLeafPem());
+      const res = await verify(id);
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('NO_CLIENT_CERTIFICATE');
+    });
+
+    it('409 CLIENT_CERTIFICATE_MISMATCH when another certificate is presented', async () => {
+      const id = await upload(generateLeafPem());
+      const res = await verify(id, generateLeafPem());
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('CLIENT_CERTIFICATE_MISMATCH');
+      const row = await db('certificates').where({ id }).first();
+      expect(row.possession_verified_at).toBeNull();
+    });
+
+    it('sets possession_verified_at and returns the row when the thumbprint matches', async () => {
+      const pem = generateLeafPem();
+      const id = await upload(pem);
+      const res = await verify(id, pem);
+      expect(res.status).toBe(200);
+      expect(res.body.data.id).toBe(id);
+      expect(res.body.data.possessionVerifiedAt).toEqual(expect.any(String));
+      expect(res.body.data.pem).toBeUndefined();
+      const row = await db('certificates').where({ id }).first();
+      expect(row.possession_verified_at).not.toBeNull();
+    });
+
+    it('404 for a certificate of another instance', async () => {
+      const res = await verify(uuidv4(), generateLeafPem());
+      expect(res.status).toBe(404);
+    });
+  });
 });

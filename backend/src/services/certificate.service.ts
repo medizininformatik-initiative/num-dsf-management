@@ -45,6 +45,7 @@ const CERTIFICATE_COLUMNS = [
   'uploaded_by_admin',
   'publish_in_allowlist',
   'use_for_login',
+  'possession_verified_at',
 ] as const;
 
 interface CertificateRow {
@@ -58,6 +59,7 @@ interface CertificateRow {
   uploaded_by_admin?: number | null;
   publish_in_allowlist?: number | boolean;
   use_for_login?: number | boolean;
+  possession_verified_at?: Date | string | null;
 }
 
 /**
@@ -142,12 +144,22 @@ async function toApiCertificates<
     uploaded_by_admin?: number | null;
     publish_in_allowlist?: number | boolean;
     use_for_login?: number | boolean;
+    possession_verified_at?: Date | string | null;
   },
 >(
   rows: T[],
 ): Promise<
   Array<
-    Omit<T, 'pem' | 'uploaded_by_admin' | 'publish_in_allowlist' | 'use_for_login'> & {
+    Omit<
+      T,
+      | 'pem'
+      | 'uploaded_by_admin'
+      | 'publish_in_allowlist'
+      | 'use_for_login'
+      | 'possession_verified_at'
+    > & {
+      /** When the browser last presented this certificate (key possession proven), ISO or null. */
+      possessionVerifiedAt: string | null;
       /** Published in the allow list (migration 040). */
       publishInAllowlist: boolean;
       /** May log in as the organization once approved (migration 040). */
@@ -166,8 +178,21 @@ async function toApiCertificates<
   const issuers = rows.map((r) => issuerOf(r.pem));
   const trusted = await whitelistedIssuers(issuers.filter(Boolean));
   return rows.map(
-    ({ pem, uploaded_by_admin, publish_in_allowlist, use_for_login, ...rest }, i) => ({
+    (
+      {
+        pem,
+        uploaded_by_admin,
+        publish_in_allowlist,
+        use_for_login,
+        possession_verified_at,
+        ...rest
+      },
+      i,
+    ) => ({
       ...rest,
+      possessionVerifiedAt: possession_verified_at
+        ? new Date(possession_verified_at).toISOString()
+        : null,
       // Rows from before migration 040 count as both.
       publishInAllowlist: publish_in_allowlist === undefined || !!publish_in_allowlist,
       useForLogin: use_for_login === undefined || !!use_for_login,
