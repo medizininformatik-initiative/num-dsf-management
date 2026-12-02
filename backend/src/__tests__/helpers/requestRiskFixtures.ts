@@ -28,6 +28,8 @@ export interface CertSpec {
   /** Purpose flags (migration 040); left out of the snapshot entry when undefined. */
   publish?: boolean;
   login?: boolean;
+  /** Database row has no proof of key possession (migration 042); unset = no fact loaded. */
+  unverified?: boolean;
 }
 
 export function certRow(c: CertSpec) {
@@ -59,6 +61,7 @@ export function infoFor(specs: CertSpec[]): Record<string, CertInfo> {
       subjectDn: `C=DE,CN=${cn}`,
       sanDns: c.sans ?? [cn],
       notAfter: inDays(c.days),
+      ...(c.unverified === undefined ? {} : { possessionVerified: !c.unverified }),
     };
   }
   return out;

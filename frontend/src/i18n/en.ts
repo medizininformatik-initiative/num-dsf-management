@@ -2858,6 +2858,8 @@ export const en = {
   certPurposeBadgeNoLogin: 'No login',
   riskCertLoginOnly: 'certificate {cn} is used for login only and not published in the allow list',
   riskCertUnpublished: 'certificate {cn} is no longer published in the allow list',
+  riskCertPossessionUnverified:
+    'the site has not yet proven it holds the private key of certificate {cn}',
   riskCertNoLogin:
     'no certificate is marked for login and the site has no other login entry, so it could not sign in by certificate afterwards',
   certNoLoginWarning:

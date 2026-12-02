@@ -31,6 +31,8 @@ export interface CertInfo {
   subjectDn: string;
   sanDns: string[];
   notAfter: string;
+  /** False when the certificate row has no proof of private-key possession (migration 042). */
+  possessionVerified?: boolean;
 }
 
 export interface CertAnalysis {
@@ -174,6 +176,14 @@ export function analyzeCertificates(args: {
       add('CERT_LOGIN_ONLY', { cn: facts(c).cn });
     } else if (!c.publish && wasPublished) {
       add('CERT_UNPUBLISHED', { cn: facts(c).cn });
+    }
+  }
+
+  // Informational: a certificate of the request (published or login) whose current row has no
+  // proof that the site holds its private key.
+  for (const c of cur.certs) {
+    if (certInfo[c.id]?.possessionVerified === false) {
+      add('CERT_POSSESSION_UNVERIFIED', { cn: facts(c).cn });
     }
   }
 

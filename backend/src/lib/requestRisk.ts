@@ -94,6 +94,7 @@ export const RISK_RULES: Record<string, Rule> = {
   CERT_SHORT_VALIDITY: { severity: 'low', weight: 1 },
   CERT_LOGIN_ONLY: { severity: 'medium', weight: 2 },
   CERT_UNPUBLISHED: { severity: 'low', weight: 1 },
+  CERT_POSSESSION_UNVERIFIED: { severity: 'info', weight: 0 },
   CERT_NO_LOGIN: { severity: 'medium', weight: 2 },
   ENDPOINT_ADDRESS_CHANGED: { severity: 'medium', weight: 2 },
   ENDPOINT_SCHEME_DOWNGRADE: { severity: 'medium', weight: 2 },
