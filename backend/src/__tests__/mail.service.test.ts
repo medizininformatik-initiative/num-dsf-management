@@ -73,6 +73,16 @@ describe('mail.service – sendOtpEmail', () => {
     expect(msg.subject as string).toContain('TEST');
   });
 
+  it('uses the shared prefix, German and English lines and the signature', async () => {
+    await sendOtpEmail(recipient, code);
+    const msg = sendMailMock.mock.calls[0][0];
+    expect(msg.subject).toBe('[DSF Management · TEST] Anmeldecode / Login code');
+    expect(msg.text as string).toContain(`Ihr Anmeldecode: ${code}`);
+    expect(msg.text as string).toContain(`Your login code: ${code}`);
+    expect(msg.text as string).toContain('\n\n-- \nMedizinischen Datenintegrationszentrum\n');
+    expect(msg.html as string).toContain('Medizinischen Datenintegrationszentrum');
+  });
+
   it('does not write the code to stdout/stderr', async () => {
     const logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     const errSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
