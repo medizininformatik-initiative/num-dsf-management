@@ -93,6 +93,13 @@ export interface AllowListInput {
   members: AllowListMember[];
   /** Withdrawn organizations; every site deletes them. */
   removed?: AllowListRemoval[];
+  /**
+   * Parent organizations outside a receiver's scope. Deleted after every
+   * member and withdrawal section, so no DELETE of a parent precedes the
+   * DELETEs of the affiliations that reference it. Optional: older stored
+   * inputs render as before.
+   */
+  removedParents?: string[];
   /** Display names of parent organizations; the identifier is the fallback. */
   parentNames: ReadonlyMap<string, string>;
   receiver?: AllowListReceiver;
@@ -432,6 +439,10 @@ export function buildAllowListBundle(
       .map((r) => ({ key: r.identifier, entries: removalSection(r) })),
   ].sort((a, b) => byText(a.key, b.key));
   sections.forEach((s) => entries.push(...s.entries));
+  unique(input.removedParents ?? [])
+    .filter((p) => p !== receiver?.organization)
+    .sort(byText)
+    .forEach((p) => entries.push(deleteEntry(organizationUrl(p))));
 
   // A DELETE must never hit what this bundle still publishes (a re-created
   // membership, a withdrawn organization that is still a parent), and each

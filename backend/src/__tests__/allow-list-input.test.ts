@@ -65,12 +65,10 @@ describe('stored allow-list input', () => {
       const self = live.members.find((m) => m.identifier === receiverOrg)!;
       const liveInput = {
         members: live.members.filter((m) => m.identifier !== receiverOrg),
+        removed: live.removed,
         // A parent that appears only in a removed affiliation (old-hub of b) is
         // outside every receiver's scope: the scoped view deletes it too.
-        removed: [
-          ...live.removed,
-          { identifier: 'old-hub.example.de', endpoints: [], affiliations: [] },
-        ],
+        removedParents: ['old-hub.example.de'],
         parentNames: new Map(Object.entries(live.parentNames)),
         receiver: {
           organization: receiverOrg,
@@ -106,13 +104,12 @@ describe('stored allow-list input', () => {
     ).toBe(true);
   });
 
-  it('gives a receiver that is not approved no affiliations and no member, only deletions', () => {
+  it('gives a receiver that is not approved no affiliations, no member and no scope deletions', () => {
     const view = receiverViewInput(stored, 'new.example.de', 'dsf.new.example.de');
     expect(view.receiver?.affiliations).toEqual([]);
     expect(view.members).toHaveLength(0);
-    expect(view.removed?.map((r) => r.identifier)).toEqual(
-      expect.arrayContaining(['a.example.de', 'b.example.de', 'c.example.de', 'gone.example.de']),
-    );
+    expect(view.removed?.map((r) => r.identifier)).toEqual(['gone.example.de']);
+    expect(view.removedParents ?? []).toEqual([]);
   });
 
   it('renders the full view from the stored input like from the live one', () => {

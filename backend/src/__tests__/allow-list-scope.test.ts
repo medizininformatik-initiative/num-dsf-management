@@ -58,6 +58,34 @@ const puts = (e: AllowListEntry[]) =>
 const dels = (e: AllowListEntry[]) =>
   e.filter((x) => x.request.method === 'DELETE').map((x) => x.request.url);
 
+/** No DELETE of anything PUT, no dangling urn:uuid reference, no PUT-referenced conditional URL deleted. */
+function expectConsistent(e: AllowListEntry[]): void {
+  const published = new Set(puts(e));
+  expect(dels(e).filter((u) => published.has(u))).toEqual([]);
+  const fullUrls = new Set(e.map((x) => x.fullUrl).filter(Boolean));
+  const refs: string[] = [];
+  for (const x of e) {
+    const r = x.resource as Record<string, unknown> | undefined;
+    if (r?.resourceType === 'OrganizationAffiliation') {
+      const o = r.organization as { reference: string };
+      const m = r.participatingOrganization as { reference: string };
+      const ep = (r.endpoint as Array<{ reference: string }>)[0];
+      refs.push(o.reference, m.reference, ep.reference);
+    }
+    if (r?.resourceType === 'Organization') {
+      refs.push(...((r.endpoint ?? []) as Array<{ reference: string }>).map((x2) => x2.reference));
+    }
+    if (r?.resourceType === 'Endpoint') {
+      refs.push((r.managingOrganization as { reference: string }).reference);
+    }
+  }
+  const deleted = new Set(dels(e));
+  for (const ref of refs) {
+    if (ref.startsWith('urn:')) expect(fullUrls.has(ref)).toBe(true);
+    else expect(deleted.has(ref)).toBe(false);
+  }
+}
+
 describe('receiver bundle scoped to the endpoint parents', () => {
   const e = entries(stored, 'r.example.de', 'r-mii');
 
@@ -106,26 +134,17 @@ describe('receiver bundle scoped to the endpoint parents', () => {
   });
 
   it('has no DELETE for anything it publishes and no dangling references', () => {
-    const published = new Set(puts(e));
-    expect(dels(e).filter((u) => published.has(u))).toEqual([]);
-    const fullUrls = new Set(e.map((x) => x.fullUrl).filter(Boolean));
-    const refs: string[] = [];
-    for (const x of e) {
-      const r = x.resource as Record<string, unknown> | undefined;
-      if (r?.resourceType === 'OrganizationAffiliation') {
-        const o = r.organization as { reference: string };
-        const m = r.participatingOrganization as { reference: string };
-        const ep = (r.endpoint as Array<{ reference: string }>)[0];
-        refs.push(m.reference, ep.reference);
-        if (o.reference.startsWith('urn:')) refs.push(o.reference);
-      }
-      if (r?.resourceType === 'Organization') {
-        refs.push(
-          ...((r.endpoint ?? []) as Array<{ reference: string }>).map((x2) => x2.reference),
-        );
-      }
-    }
-    refs.filter((r) => r.startsWith('urn:')).forEach((r) => expect(fullUrls.has(r)).toBe(true));
+    expectConsistent(e);
+  });
+
+  it('deletes every parent after every affiliation', () => {
+    const urls = e.filter((x) => x.request.method === 'DELETE').map((x) => x.request.url);
+    const lastAff = Math.max(
+      ...urls.map((u, i) => (u.startsWith('OrganizationAffiliation') ? i : -1)),
+    );
+    const firstParent = urls.indexOf(organizationUrl(NUM));
+    expect(lastAff).toBeGreaterThanOrEqual(0);
+    expect(firstParent).toBeGreaterThan(lastAff);
   });
 
   it('keeps an existing removedAffiliations/removedEndpoints of a shared member', () => {
@@ -180,18 +199,68 @@ describe('receiver with endpoints in two networks', () => {
 });
 
 describe('receiver endpoint without a membership', () => {
-  it('publishes no member and deletes everything else', () => {
-    const e = entries(stored, 'r.example.de', 'r-unknown');
+  it('publishes nothing and deletes nothing of the site (only withdrawn organizations)', () => {
+    const s: StoredAllowListInput = {
+      ...stored,
+      removed: [{ identifier: 'gone.example.de', endpoints: [], affiliations: [] }],
+    };
+    const e = entries(s, 'r.example.de', 'r-unknown');
     expect(puts(e)).toEqual([]);
-    expect(dels(e)).toEqual(
-      expect.arrayContaining([
-        organizationUrl('a.example.de'),
-        organizationUrl('b.example.de'),
-        organizationUrl('c.example.de'),
-        organizationUrl(MII),
-        organizationUrl(NUM),
-      ]),
+    expect(dels(e)).toEqual([organizationUrl('gone.example.de')]);
+  });
+
+  it('does the same for a receiver that is not approved', () => {
+    const e = entries(stored, 'new.example.de', 'new-ep');
+    expect(puts(e)).toEqual([]);
+    expect(dels(e)).toEqual([]);
+  });
+
+  it('does the same for a receiver suspended by an incident (withdrawn)', () => {
+    const s: StoredAllowListInput = {
+      ...stored,
+      members: [a, b, c],
+      removed: [
+        {
+          identifier: 'r.example.de',
+          endpoints: ['r-mii'],
+          affiliations: [{ parent: MII, endpoint: 'r-mii' }],
+        },
+      ],
+    };
+    const e = entries(s, 'r.example.de', 'r-mii');
+    expect(puts(e)).toEqual([]);
+    expect(dels(e).filter((u) => !u.includes('r.example.de') && !u.includes('r-mii'))).toEqual([]);
+  });
+});
+
+describe('receiver that is itself a parent', () => {
+  it('keeps the members whose parent is the receiver', () => {
+    const child = member('kid.example.de', [{ parent: 'r.example.de', endpoint: 'kid-ep' }]);
+    const s: StoredAllowListInput = { ...stored, members: [receiver, child, b] };
+    const e = entries(s, 'r.example.de', 'r-mii');
+    expect(puts(e)).toContain(organizationUrl('kid.example.de'));
+    expect(dels(e)).not.toContain(organizationUrl('kid.example.de'));
+    expect(dels(e)).toContain(organizationUrl('b.example.de'));
+    expectConsistent(e);
+  });
+});
+
+describe('reduced member that is no longer publishable', () => {
+  it('is removed completely instead of silently dropped', () => {
+    const noThumb = member(
+      'nt.example.de',
+      [
+        { parent: MII, endpoint: 'nt-mii' },
+        { parent: NUM, endpoint: 'nt-num' },
+      ],
+      { thumbprints: [] },
     );
+    const s: StoredAllowListInput = { ...stored, members: [receiver, noThumb] };
+    const e = entries(s, 'r.example.de', 'r-mii');
+    expect(dels(e)).toEqual(
+      expect.arrayContaining([organizationUrl('nt.example.de'), endpointUrl('nt-num')]),
+    );
+    expectConsistent(e);
   });
 });
 
@@ -204,6 +273,27 @@ describe('out-of-scope parent that is also a member', () => {
     expect(puts(e)).toContain(organizationUrl(NUM));
     expect(dels(e)).not.toContain(organizationUrl(NUM));
     expect(dels(e)).toContain(organizationUrl('x.example.de'));
+  });
+});
+
+describe('parent in the scope that is also an out-of-scope member', () => {
+  it('is published as a parent and not deleted as an organization', () => {
+    const asMember = member(MII, [{ parent: NUM, endpoint: 'mii-ep' }]);
+    const s: StoredAllowListInput = { ...stored, members: [receiver, a, asMember] };
+    const e = entries(s, 'r.example.de', 'r-mii');
+    expect(puts(e)).toContain(organizationUrl(MII));
+    expect(dels(e)).not.toContain(organizationUrl(MII));
+    expect(dels(e)).toContain(endpointUrl('mii-ep'));
+    expectConsistent(e);
+  });
+});
+
+describe('every fixture is consistent', () => {
+  it.each([
+    ['r-mii', stored],
+    ['r-unknown', stored],
+  ] as Array<[string, StoredAllowListInput]>)('endpoint %s', (ep, st) => {
+    expectConsistent(entries(st, 'r.example.de', ep));
   });
 });
 

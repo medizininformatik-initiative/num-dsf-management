@@ -66,6 +66,8 @@ export function fullViewInput(stored: StoredAllowListInput): AllowListInput {
  * it, plus the receiver's own affiliations for that endpoint (only when the
  * receiver is a member, i.e. approved, in this state). Everything outside the
  * scope is passed as a withdrawal so the site deletes it (allowListScope).
+ * An endpoint without any membership gets no members and no scope deletions,
+ * so the site's existing entries stay untouched.
  */
 export function receiverViewInput(
   stored: StoredAllowListInput,
@@ -87,7 +89,19 @@ export function receiverViewInput(
       )
       .map((a) => ({ parent: a.parent, endpoint: a.endpoint })),
   };
-  const parents = new Set(receiver.affiliations.map((a) => a.parent));
+  const ownParents = receiver.affiliations.map((a) => a.parent);
+  // An endpoint without a network (not approved, suspended, an old endpoint id,
+  // /Bundle/mine): publish nothing and delete nothing of the site's entries.
+  if (ownParents.length === 0) {
+    return {
+      members: [],
+      removed: stored.removed,
+      parentNames: new Map(Object.entries(stored.parentNames)),
+      receiver,
+    };
+  }
+  // A receiver that is itself a parent keeps the members that belong to it.
+  const parents = new Set([...ownParents, organization]);
   const scoped = scopeToParents(
     stored.members.filter((m) => m.identifier !== organization),
     self,
@@ -98,6 +112,7 @@ export function receiverViewInput(
   return {
     members: scoped.members,
     removed: scoped.removed,
+    removedParents: scoped.removedParents,
     parentNames: new Map(Object.entries(stored.parentNames)),
     receiver,
   };

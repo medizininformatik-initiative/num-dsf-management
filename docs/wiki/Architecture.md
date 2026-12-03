@@ -216,8 +216,9 @@ Notes:
   it shares a parent with. Everything outside that scope (members of other
   networks, their endpoints and affiliations, other parent organizations) is
   deleted by `DELETE` entries in every bundle, so sites holding entries from
-  older, wider bundles are cleaned up. An endpoint without a membership sees no
-  member at all. The network-wide full bundle is not scoped.
+  older, wider bundles are cleaned up. An endpoint without a membership gets no
+  members and no scope deletions, so the site's entries stay untouched. Parent
+  organizations outside the scope are deleted last. The network-wide full bundle is not scoped.
 - `GET /fhir/Bundle/:endpointId/purge` returns the opposite: a transaction of only
   conditional DELETEs that removes the whole allow list from a DSF server again
   (rate limited per client certificate, audited).
