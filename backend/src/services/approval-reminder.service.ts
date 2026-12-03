@@ -1,6 +1,6 @@
 /**
  * approval-reminder.service.ts – Approval notification helpers
- * Dependencies: db/connection, notification.service, lib/adminGrants, uuid
+ * Dependencies: db/connection, notification.service, admin-mail-preferences.service, uuid
  *
  * 1. notifyImiOnSubmit()         – on new approval request submitted
  * 2. notifySiteOnApproval()      – after approve/reject (inserts pending_notification row, 30-min delay)
@@ -16,16 +16,12 @@ import {
   sendSiteApprovalResultEmail,
   sendApprovedBundleNotification,
 } from './notification.service';
-import { listVerifiedAdminEmails } from '../lib/adminGrants';
+import { adminRecipientsFor } from './admin-mail-preferences.service';
 import { v4 as uuidv4 } from 'uuid';
 import { KEY_ID } from './bundle-signing.service';
 import { SITE_NOTIFY_DELAY_MS, DAY_MS, REMINDER_THROTTLE_MS } from '../lib/time';
 import { logger } from '../lib/logger';
 import { supportAddress } from './mail-templates/mailCommon';
-
-async function getAllAdminEmails(): Promise<string[]> {
-  return listVerifiedAdminEmails();
-}
 
 export async function notifyImiOnSubmit(
   requestId: string,
@@ -34,7 +30,7 @@ export async function notifyImiOnSubmit(
   orgName: string,
   submittedBy: string,
 ): Promise<void> {
-  const imiEmails = await getAllAdminEmails();
+  const imiEmails = await adminRecipientsFor('NEW_REQUEST');
   if (imiEmails.length === 0) {
     logger.warn(
       '[ApprovalNotify] No verified admins found in admin_grants – skipping admin notification',
@@ -65,7 +61,7 @@ export async function notifySiteOnApproval(
     return;
   }
 
-  const imiEmails = await getAllAdminEmails();
+  const imiEmails = await adminRecipientsFor('RESULT');
   // Immediately notify admins of the resolution
   if (imiEmails.length > 0) {
     try {
@@ -112,7 +108,7 @@ export async function notifyImiOnFirstApproval(
   instanceId: string,
   firstApproverEmail: string,
 ): Promise<void> {
-  const imiEmails = (await getAllAdminEmails()).filter(
+  const imiEmails = (await adminRecipientsFor('FIRST_APPROVAL')).filter(
     (e) => e.toLowerCase() !== firstApproverEmail.toLowerCase(),
   );
   if (imiEmails.length === 0) return;
@@ -139,7 +135,7 @@ export async function runApprovalReminders(): Promise<void> {
     `[ApprovalReminder] ${staleRequests.length} stale pending request(s) – sending reminders`,
   );
 
-  const reminderEmails = await getAllAdminEmails();
+  const reminderEmails = await adminRecipientsFor('REMINDER');
   if (reminderEmails.length === 0) {
     logger.warn(
       '[ApprovalReminder] No verified admins found in admin_grants – skipping reminder emails',

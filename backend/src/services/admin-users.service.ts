@@ -7,13 +7,15 @@
  * - Demotion and removal of a whitelist row also delete the e-mail's admin
  *   certificates (admin_cert_fingerprints), under the certificate floor guard
  *   (admin-certificates.service: another admin must keep a valid certificate).
- * Dependencies: db/connection, audit.service, lib/approvalState, lib/adminGrants
+ * Dependencies: db/connection, audit.service, lib/approvalState, lib/adminGrants,
+ * admin-mail-preferences.service
  */
 import type { Knex } from 'knex';
 import { db } from '../db/connection';
 import { v4 as uuidv4 } from 'uuid';
 import { writeAuditLog } from './audit.service';
 import { revokeAllSessions } from './auth.service';
+import { deleteMailPreferences } from './admin-mail-preferences.service';
 import { siteOfEmail } from '../lib/approvalState';
 import { verifyGrant, isVerifiedAdminEmail, listVerifiedAdminEmails } from '../lib/adminGrants';
 import {
@@ -264,6 +266,7 @@ export async function removeFromWhitelist(
     removedCerts = certs.length;
   }
   await db('email_whitelist').where({ email }).del();
+  await deleteMailPreferences(email);
   await revokeAllSessions(email).catch(() => {});
   await writeAuditLog({
     userEmail: removedBy,
