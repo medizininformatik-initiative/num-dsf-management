@@ -86,7 +86,7 @@ export async function createPromotionRequest(
   const allAdmins = await listVerifiedAdminEmails();
   const recipients = allAdmins.filter((e) => e !== lower(requestedBy));
   if (recipients.length > 0) {
-    sendAdminPromotionRequestedEmail(recipients, targetEmail, requestedBy, id).catch(() => {});
+    sendAdminPromotionRequestedEmail(recipients, targetEmail, requestedBy).catch(() => {});
   }
   return { id };
 }
