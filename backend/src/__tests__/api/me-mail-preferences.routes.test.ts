@@ -2,16 +2,16 @@
  * me-mail-preferences.routes.test.ts – GET/PUT /api/v1/me/mail-preferences for the signed-in
  * admin: defaults, switching an event off, audit entry, the last-recipient guard (409),
  * input validation (400) and the 403 for non-admins and organization-scoped sessions.
- * Other verified admins in the shared test DB are muted for NEW_REQUEST in the 409 test and
- * restored afterwards.
- * Dependencies: supertest, app, db, getTestToken, signGrant, listVerifiedAdminEmails, auth.service
+ * The 409 test restricts the verified-admin lookup to the caller (spy); no other admin's rows change.
+ * Dependencies: supertest, app, db, getTestToken, signGrant, adminGrants, auth.service
  */
 import request from 'supertest';
 import { v4 as uuidv4 } from 'uuid';
 import { app } from '../../app';
 import { db } from '../../db/connection';
 import { getTestToken } from '../helpers/auth';
-import { listVerifiedAdminEmails, signGrant } from '../../lib/adminGrants';
+import * as adminGrants from '../../lib/adminGrants';
+import { signGrant } from '../../lib/adminGrants';
 import { createTokenPair } from '../../services/auth.service';
 
 const SUFFIX = uuidv4().slice(0, 8);
@@ -93,31 +93,31 @@ describe('/api/v1/me/mail-preferences', () => {
     let row: { diff_json: unknown } | undefined;
     for (let i = 0; i < 20 && !row; i++) {
       row = await db('audit_logs')
-        .where({ user_email: ADMIN_EMAIL, resource_type: 'AUTH', operation: 'UPDATE' })
+        .where({
+          user_email: ADMIN_EMAIL,
+          resource_type: 'AUTH',
+          operation: 'UPDATE',
+        })
         .first();
       if (!row) await new Promise((r) => setTimeout(r, 50));
     }
     expect(row).toBeTruthy();
     const diff = typeof row!.diff_json === 'string' ? JSON.parse(row!.diff_json) : row!.diff_json;
-    expect(diff).toEqual({ action: 'mail_preference', event: 'RESULT', enabled: false });
+    expect(diff).toEqual({
+      action: 'mail_preference',
+      event: 'RESULT',
+      enabled: false,
+    });
   });
 
   it('answers 409 LAST_RECIPIENT when no other admin would receive the event', async () => {
-    const others = (await listVerifiedAdminEmails())
-      .map((e) => e.toLowerCase())
-      .filter((e) => e !== ADMIN_EMAIL);
-    const prior: Array<{ email: string; event: string; enabled: number | boolean }> = others.length
-      ? await db('admin_mail_preferences')
-          .whereIn('email', others)
-          .andWhere({ event: 'NEW_REQUEST' })
-          .select('email', 'event', 'enabled')
-      : [];
-    for (const email of others) {
-      await db('admin_mail_preferences')
-        .insert({ email, event: 'NEW_REQUEST', enabled: false })
-        .onConflict(['email', 'event'])
-        .merge();
-    }
+    // Only the caller counts as a verified admin here; other suites' admins are left untouched.
+    const original = adminGrants.listVerifiedAdminEmails;
+    const spy = jest
+      .spyOn(adminGrants, 'listVerifiedAdminEmails')
+      .mockImplementation(async () =>
+        (await original()).filter((e) => e.toLowerCase() === ADMIN_EMAIL),
+      );
     try {
       const res = await request(app)
         .put(URL)
@@ -126,15 +126,7 @@ describe('/api/v1/me/mail-preferences', () => {
       expect(res.status).toBe(409);
       expect(res.body.error.code).toBe('LAST_RECIPIENT');
     } finally {
-      if (others.length) {
-        await db('admin_mail_preferences')
-          .whereIn('email', others)
-          .andWhere({ event: 'NEW_REQUEST' })
-          .del();
-      }
-      for (const r of prior) {
-        await db('admin_mail_preferences').insert({ ...r, enabled: Boolean(r.enabled) });
-      }
+      spy.mockRestore();
     }
   });
 

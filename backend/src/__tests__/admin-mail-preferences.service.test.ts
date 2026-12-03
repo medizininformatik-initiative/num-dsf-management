@@ -1,12 +1,13 @@
 /**
  * admin-mail-preferences.service.test.ts – per-admin opt-outs for approval mails: defaults,
  * recipient filtering, the last-recipient guard (incl. concurrency) and case handling.
- * Other verified admins in the shared test DB are opted out per event inside the tests.
+ * Guard tests restrict the admin lookup to A and B (spy), so other suites' admins are untouched.
  * Dependencies: db, adminGrants (signGrant, listVerifiedAdminEmails), admin-mail-preferences.service
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
-import { listVerifiedAdminEmails, signGrant } from '../lib/adminGrants';
+import * as adminGrants from '../lib/adminGrants';
+import { signGrant } from '../lib/adminGrants';
 import {
   ADMIN_MAIL_EVENTS,
   adminRecipientsFor,
@@ -35,49 +36,21 @@ async function cleanPrefs(): Promise<void> {
   await db('admin_mail_preferences').whereIn('email', [A, B, OUTSIDER]).del();
 }
 
-interface PrefRow {
-  email: string;
-  event: string;
-  enabled: number | boolean;
-}
-
-/** Opts every verified admin except A and B out of one event; returns their prior rows. */
-async function muteOthers(event: AdminMailEvent): Promise<{ others: string[]; prior: PrefRow[] }> {
-  const others = (await listVerifiedAdminEmails())
-    .map((e) => e.toLowerCase())
-    .filter((e) => e !== A && e !== B);
-  const prior: PrefRow[] = others.length
-    ? await db('admin_mail_preferences')
-        .whereIn('email', others)
-        .andWhere({ event })
-        .select('email', 'event', 'enabled')
-    : [];
-  for (const email of others) {
-    await db('admin_mail_preferences')
-      .insert({ email, event, enabled: false })
-      .onConflict(['email', 'event'])
-      .merge();
-  }
-  return { others, prior };
-}
-
-async function restoreOthers(
-  state: { others: string[]; prior: PrefRow[] },
-  event: AdminMailEvent,
-): Promise<void> {
-  if (state.others.length)
-    await db('admin_mail_preferences').whereIn('email', state.others).andWhere({ event }).del();
-  for (const row of state.prior) {
-    await db('admin_mail_preferences').insert({ ...row, enabled: Boolean(row.enabled) });
-  }
-}
-
-async function withMutedOthers(event: AdminMailEvent, fn: () => Promise<void>): Promise<void> {
-  const state = await muteOthers(event);
+/**
+ * Restricts the verified-admin lookup to A and B for the duration of fn, so other suites' admins in
+ * the shared test DB can neither change the outcome nor be disturbed (nothing is written for them).
+ */
+async function withMutedOthers(_event: AdminMailEvent, fn: () => Promise<void>): Promise<void> {
+  const original = adminGrants.listVerifiedAdminEmails;
+  const spy = jest
+    .spyOn(adminGrants, 'listVerifiedAdminEmails')
+    .mockImplementation(async () =>
+      (await original()).filter((e) => [A, B].includes(e.toLowerCase())),
+    );
   try {
     await fn();
   } finally {
-    await restoreOthers(state, event);
+    spy.mockRestore();
   }
 }
 
@@ -122,6 +95,24 @@ describe('admin mail preferences', () => {
     });
   });
 
+  it('does not count a locked admin as a recipient for the guard', async () => {
+    await db('email_whitelist').insert({
+      email: B,
+      created_at: new Date(),
+      created_by: 'test',
+      locked_at: new Date(),
+    });
+    try {
+      await withMutedOthers('NEW_REQUEST', async () => {
+        await expect(setMailPreference(A, 'NEW_REQUEST', false)).rejects.toMatchObject({
+          code: 'LAST_RECIPIENT',
+        });
+      });
+    } finally {
+      await db('email_whitelist').where({ email: B }).del();
+    }
+  });
+
   it('allows the last recipient to drop RESULT', async () => {
     await withMutedOthers('RESULT', async () => {
       await setMailPreference(A, 'RESULT', false);
@@ -146,7 +137,11 @@ describe('admin mail preferences', () => {
   });
 
   it('ignores rows of non-admins', async () => {
-    await db('admin_mail_preferences').insert({ email: OUTSIDER, event: 'RESULT', enabled: false });
+    await db('admin_mail_preferences').insert({
+      email: OUTSIDER,
+      event: 'RESULT',
+      enabled: false,
+    });
     for (const event of ADMIN_MAIL_EVENTS) {
       expect(await adminRecipientsFor(event)).not.toContain(OUTSIDER);
     }
