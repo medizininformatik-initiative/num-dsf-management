@@ -1,6 +1,6 @@
 /**
  * auth.routes.ts – All auth endpoints
- * Dependencies: auth.service, totp.service, rateLimit.middleware
+ * Dependencies: auth.service, totp.service, rateLimit.middleware, sameOrigin.middleware
  *
  * Endpoints:
  *   POST /auth/request-otp
@@ -12,6 +12,7 @@
  *   POST /auth/logout
  */
 import { Router, Request, Response, NextFunction } from 'express';
+import { requireSameOrigin } from '../middleware/sameOrigin.middleware';
 import { isCertAuthMode } from '../lib/authMode';
 import {
   otpRateLimit,
@@ -210,23 +211,31 @@ authRouter.post('/verify-totp', ...verifyLimiter, async (req: Request, res: Resp
 });
 
 // POST /auth/refresh  → new access token
-authRouter.post('/refresh', ...refreshLimiter, async (req: Request, res: Response) => {
-  const refreshToken = req.cookies?.refreshToken;
-  if (!refreshToken) {
-    return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'No refresh token' } });
-  }
-  try {
-    const certFingerprint = extractClientCert(req)?.fingerprint ?? null;
-    const { accessToken, refreshToken: newRefreshToken } = await refreshAccessToken(refreshToken, {
-      certFingerprint,
-    });
-    res.cookie('refreshToken', newRefreshToken, REFRESH_COOKIE_OPTIONS);
-    res.json({ data: { accessToken } });
-  } catch {
-    res.clearCookie('refreshToken', { path: '/auth' });
-    res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Invalid refresh token' } });
-  }
-});
+authRouter.post(
+  '/refresh',
+  requireSameOrigin,
+  ...refreshLimiter,
+  async (req: Request, res: Response) => {
+    const refreshToken = req.cookies?.refreshToken;
+    if (!refreshToken) {
+      return res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'No refresh token' } });
+    }
+    try {
+      const certFingerprint = extractClientCert(req)?.fingerprint ?? null;
+      const { accessToken, refreshToken: newRefreshToken } = await refreshAccessToken(
+        refreshToken,
+        {
+          certFingerprint,
+        },
+      );
+      res.cookie('refreshToken', newRefreshToken, REFRESH_COOKIE_OPTIONS);
+      res.json({ data: { accessToken } });
+    } catch {
+      res.clearCookie('refreshToken', { path: '/auth' });
+      res.status(401).json({ error: { code: 'UNAUTHORIZED', message: 'Invalid refresh token' } });
+    }
+  },
+);
 
 // POST /auth/dev-login → dev-only shortcut that bypasses OTP/TOTP.
 // Route is only REGISTERED when NODE_ENV is development/test (isDevEnv) AND
@@ -302,6 +311,7 @@ if (isDevEnv() && process.env.DEV_AUTO_LOGIN === 'true') {
 // fingerprint (admins first, then organizations — see resolveCertLogin)
 authRouter.post(
   '/client-cert-login',
+  requireSameOrigin,
   ...certLoginLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     // Defense-in-depth: only an nginx-verified mTLS handshake may authenticate
@@ -396,6 +406,7 @@ authRouter.post(
 // POST /auth/logout
 authRouter.post(
   '/logout',
+  requireSameOrigin,
   asyncHandler(async (req: Request, res: Response) => {
     const refreshToken = req.cookies?.refreshToken;
     if (typeof refreshToken === 'string' && refreshToken) {
