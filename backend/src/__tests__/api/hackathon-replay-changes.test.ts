@@ -142,8 +142,19 @@ describe('Hackathon replay: participants change the allow list', () => {
       const bundle = await allowListOf(viewer);
       expect(affiliation(bundle, 'DELETE', hub, org(leaver), leaver.fhirEndpoint)).toBeDefined();
       expect(affiliation(bundle, 'PUT', hub, org(leaver), leaver.fhirEndpoint)).toBeUndefined();
-      // Still an active, approved organization: it stays published.
-      expect(organizationsIn(bundle)).toContain(org(leaver));
+      // The leaver no longer shares a network with a or b, so their allow lists
+      // are scoped without it: its Organization and Endpoints are deleted too
+      // and it is not published any more.
+      expect(organizationsIn(bundle)).not.toContain(org(leaver));
+      const deletes = (bundle.entry ?? [])
+        .filter((e) => e.request.method === 'DELETE')
+        .map((e) => e.request.url);
+      expect(deletes).toContain(
+        `Organization?identifier=http://dsf.dev/sid/organization-identifier|${org(leaver)}`,
+      );
+      expect(deletes).toContain(
+        `Endpoint?identifier=http://dsf.dev/sid/endpoint-identifier|${leaver.fhirEndpoint}`,
+      );
     }
     const own = await allowListOf(leaver);
     expect(affiliation(own, 'DELETE', hub, org(leaver), leaver.fhirEndpoint)).toBeDefined();
@@ -193,7 +204,11 @@ describe('Hackathon replay: participants change the allow list', () => {
     const requestId = await submit(newcomer);
     expect(await approveByTwo(requestId, operator, second)).toBe('APPROVED');
 
-    for (const viewer of sites) {
+    // The leaver of test 2 has no membership any more: its endpoint belongs to
+    // no network, so its allow list is neither extended nor trimmed. Only the
+    // sites that still share the hub see the newcomer.
+    const inHub = sites.filter((s) => org(s) !== org(sites[2]));
+    for (const viewer of inHub) {
       const bundle = await allowListOf(viewer);
       expect(organizationsIn(bundle)).toContain(newcomerOrg);
       expect(affiliation(bundle, 'PUT', hub, newcomerOrg, newcomer.fhirEndpoint)).toBeDefined();
@@ -204,7 +219,9 @@ describe('Hackathon replay: participants change the allow list', () => {
       .set('Accept', 'application/fhir+json')
       .set(mtlsHeaders(dsfPem));
     expect(res.status).toBe(200);
-    expect(organizationsIn(res.body as Bundle)).toEqual(expect.arrayContaining(sites.map(org)));
+    // Only the sites still in the hub; the leaver of test 2 is out of its network.
+    expect(organizationsIn(res.body as Bundle)).toEqual(expect.arrayContaining(inHub.map(org)));
+    expect(organizationsIn(res.body as Bundle)).not.toContain(org(sites[2]));
     expect(organizationsIn(res.body as Bundle)).not.toContain(newcomerOrg);
   });
 
@@ -221,17 +238,13 @@ describe('Hackathon replay: participants change the allow list', () => {
       },
     );
     expect(deactivated.status).toBe(200);
-    // Until the deactivation is approved the published version is unchanged:
-    // the organization and its endpoints are not deleted.
+    // Until the deactivation is approved the published version is unchanged.
+    // The leaver already left the hub in test 2, so a and b delete its
+    // Organization and Endpoints since then (out of scope); nothing is published.
     const pendingId = await submit(leaver);
     const before = (await allowListOf(a)).entry ?? [];
     expect(
-      before.filter(
-        (e) =>
-          e.request.method === 'DELETE' &&
-          e.request.url.includes(org(leaver)) &&
-          !e.request.url.startsWith('OrganizationAffiliation'),
-      ),
+      before.filter((e) => e.request.method === 'PUT' && e.request.url.includes(org(leaver))),
     ).toEqual([]);
 
     expect(await approveByTwo(pendingId, a, b)).toBe('APPROVED');

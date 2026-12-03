@@ -19,11 +19,21 @@
  */
 import { isPublishable, type AllowListMember, type AllowListRemoval } from './allowListBundle';
 
+/** Everything a site may still hold of the member: current and already removed entries. */
 function toFullRemoval(m: AllowListMember): AllowListRemoval {
+  const seen = new Set<string>();
+  const affiliations = [...m.affiliations, ...m.removedAffiliations]
+    .map((a) => ({ parent: a.parent, endpoint: a.endpoint }))
+    .filter((a) => {
+      const key = `${a.parent}|${a.endpoint}`;
+      return seen.has(key) ? false : (seen.add(key), true);
+    });
   return {
     identifier: m.identifier,
-    endpoints: m.endpoints.map((e) => e.identifier),
-    affiliations: m.affiliations.map((a) => ({ parent: a.parent, endpoint: a.endpoint })),
+    endpoints: Array.from(
+      new Set([...m.endpoints.map((e) => e.identifier), ...(m.removedEndpoints ?? [])]),
+    ),
+    affiliations,
   };
 }
 
@@ -54,8 +64,15 @@ export function scopeToParents(
       removed.push(toFullRemoval(m));
       continue;
     }
-    const keptEndpoints = new Set(shared.map((a) => a.endpoint));
-    const reduced = m.endpoints.filter((e) => keptEndpoints.has(e.identifier));
+    // Only endpoints that exclusively belong to out-of-scope networks go; an
+    // endpoint without any affiliation, or with a shared one, stays.
+    const sharedEndpoints = new Set(shared.map((a) => a.endpoint));
+    const outsideOnly = new Set(
+      m.affiliations
+        .filter((a) => !parents.has(a.parent) && !sharedEndpoints.has(a.endpoint))
+        .map((a) => a.endpoint),
+    );
+    const reduced = m.endpoints.filter((e) => !outsideOnly.has(e.identifier));
     // The builder skips a member it cannot publish, and its DELETEs with it.
     if (m.thumbprints.length === 0 || reduced.length === 0) {
       removed.push(toFullRemoval(m));
@@ -73,7 +90,7 @@ export function scopeToParents(
       ],
       removedEndpoints: [
         ...(m.removedEndpoints ?? []),
-        ...m.endpoints.map((e) => e.identifier).filter((id) => !keptEndpoints.has(id)),
+        ...m.endpoints.map((e) => e.identifier).filter((id) => outsideOnly.has(id)),
       ],
     });
   }
