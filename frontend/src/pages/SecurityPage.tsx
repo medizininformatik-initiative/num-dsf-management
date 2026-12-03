@@ -5,13 +5,14 @@
  * working) and sets up a new authenticator app, for which the current code or a
  * TAN is asked first. A new TAN list is shown once, with download and print.
  * Dependencies: useTotpStatus, useMe, meTotp.api, AdminPageHeader,
- * StepUpConfirmDialog, TotpCodeField, TanListPanel, TotpEnrolmentFlow, Button,
+ * StepUpConfirmDialog, MailPreferencesSection, TotpCodeField, TanListPanel, TotpEnrolmentFlow, Button,
  * Icon, authMode, stepUpCode, getErrorMessage, i18n store, sonner.
  */
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import { MailPreferencesSection } from '../components/admin/MailPreferencesSection';
 import { StepUpConfirmDialog } from '../components/admin/StepUpConfirmDialog';
 import { TotpCodeField } from '../components/admin/TotpCodeField';
 import { TanListPanel } from '../components/auth/TanListPanel';
@@ -124,6 +125,7 @@ export function SecurityPage() {
                 )}
               </section>
             )}
+            {me?.isAdmin && <MailPreferencesSection />}
           </>
         )}
 

@@ -2648,6 +2648,18 @@ export const en = {
   securityResetupHint:
     'For a new phone. Confirm with your current code or a TAN first; the TAN list is renewed.',
   securityResetupContinue: 'Continue',
+  mailPrefTitle: 'Notifications',
+  mailPrefIntro: 'Choose which events send you an e-mail.',
+  mailPrefNewRequest: 'New approval request',
+  mailPrefReminder: 'Reminder about pending requests',
+  mailPrefFirstApproval: 'First approval (second vote needed)',
+  mailPrefResult: 'Result (approved/rejected)',
+  mailPrefAlwaysOn:
+    'Always on: incidents · admin rights · admin certificates · expiry of your own certificate',
+  mailPrefLastRecipient:
+    'You are the last admin receiving this e-mail. Without it a request could be approved after 7 days without anyone reviewing it.',
+  mailPrefSaved: 'Saved',
+  mailPrefSaveFailed: 'The setting could not be saved.',
   securityLowBannerLink: 'Open security settings',
   navSecurity: 'Security',
   incidentFlowTitle: 'How an incident is handled',

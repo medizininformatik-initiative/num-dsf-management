@@ -18,6 +18,18 @@ vi.mock('../../api/meTotp.api', () => ({
   meTotpApi: { status, regenerateTans, setup, confirm: vi.fn() },
 }));
 
+vi.mock('../../api/meMailPreferences.api', () => ({
+  meMailPreferencesApi: {
+    get: vi.fn().mockResolvedValue({
+      NEW_REQUEST: true,
+      REMINDER: true,
+      FIRST_APPROVAL: true,
+      RESULT: true,
+    }),
+    set: vi.fn(),
+  },
+}));
+
 const me = vi.hoisted(() => ({ data: { email: 'a@imi.example.de', isAdmin: true } }));
 vi.mock('../../hooks/useMe', () => ({ useMe: () => ({ data: me.data }) }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
