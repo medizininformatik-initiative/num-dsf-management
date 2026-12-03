@@ -382,6 +382,15 @@ For the signed-in user, mainly an admin signed in by client certificate who has 
 | POST | /api/v1/me/totp/confirm | requireAuth | Body `{ code }` → `{ backupCodes }`, shown once. |
 | POST | /api/v1/me/totp/backup-codes | requireAuth + step-up | Body `{ totpCode }` → new `{ backupCodes }`; the old list stops working. |
 
+## Own mail preferences (`/api/v1/me/mail-preferences`)
+
+Which approval mails the signed-in admin receives. Administrators only; organization-scoped site sessions get 403. Events: `NEW_REQUEST`, `REMINDER`, `FIRST_APPROVAL`, `RESULT`; a missing setting means enabled.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | /api/v1/me/mail-preferences | requireAdmin | `{ NEW_REQUEST, REMINDER, FIRST_APPROVAL, RESULT }`, each `true` (receives it) or `false`. |
+| PUT | /api/v1/me/mail-preferences | requireAdmin | Body `{ event, enabled }` → the updated map. `400 VALIDATION` for an unknown event or a non-boolean `enabled`; `409 LAST_RECIPIENT` when switching `NEW_REQUEST`, `REMINDER` or `FIRST_APPROVAL` off would leave no verified admin receiving it. Audited (`AUTH`, `UPDATE`, `action: mail_preference`). |
+
 ## Marketplace (read)
 
 Mounted at `/api/v1/marketplace`. `requireAuth`.
