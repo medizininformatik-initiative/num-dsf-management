@@ -2709,6 +2709,18 @@ export const de: Record<TranslationKey, string> = {
   securityResetupHint:
     'Für ein neues Telefon. Bestätigen Sie zuerst mit Ihrem aktuellen Code oder einer TAN; die TAN-Liste wird erneuert.',
   securityResetupContinue: 'Weiter',
+  mailPrefTitle: 'Benachrichtigungen',
+  mailPrefIntro: 'Wählen Sie, zu welchen Anlässen Sie eine E-Mail bekommen.',
+  mailPrefNewRequest: 'Neuer Antrag eingegangen',
+  mailPrefReminder: 'Erinnerung an offene Anträge',
+  mailPrefFirstApproval: 'Erste Genehmigung (zweite Stimme nötig)',
+  mailPrefResult: 'Ergebnis (genehmigt/abgelehnt)',
+  mailPrefAlwaysOn:
+    'Immer an: Vorfälle · Admin-Rechte · Admin-Zertifikate · Ablauf eigenes Zertifikat',
+  mailPrefLastRecipient:
+    'Sie sind der letzte Admin, der diese E-Mail bekommt. Ohne sie könnte ein Antrag nach 7 Tagen ungeprüft als genehmigt gelten.',
+  mailPrefSaved: 'Gespeichert',
+  mailPrefSaveFailed: 'Die Einstellung konnte nicht gespeichert werden.',
   securityLowBannerLink: 'Sicherheitseinstellungen öffnen',
   navSecurity: 'Sicherheit',
   incidentFlowTitle: 'So läuft ein Vorfall ab',
