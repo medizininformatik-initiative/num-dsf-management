@@ -3,11 +3,15 @@
  * A missing row means enabled. Switching off NEW_REQUEST, REMINDER or FIRST_APPROVAL is refused
  * when that would leave no verified admin to receive the event (serialised by row locks on
  * admin_grants, held until the transaction ends).
- * Dependencies: db/connection, lib/adminGrants (listVerifiedAdminEmails), knex
+ * Locked whitelist entries never count as recipients (same rule as the admin quorum). For a guarded
+ * event with no opted-in recipient left (e.g. the last one was removed or locked) the mail falls back
+ * to every verified, unlocked admin, so a request is never left unnoticed.
+ * Dependencies: db/connection, lib/adminGrants (listVerifiedAdminEmails), lib/logger, knex
  */
 import type { Knex } from 'knex';
 import { db } from '../db/connection';
 import { listVerifiedAdminEmails } from '../lib/adminGrants';
+import { logger } from '../lib/logger';
 
 export type AdminMailEvent = 'NEW_REQUEST' | 'REMINDER' | 'FIRST_APPROVAL' | 'RESULT';
 
@@ -54,12 +58,24 @@ export async function getMailPreferences(email: string): Promise<Record<AdminMai
   return result;
 }
 
+/** Verified admins whose whitelist entry is not locked, lower-cased and de-duplicated. */
+export async function allUnlockedAdmins(q: Knex | Knex.Transaction = db): Promise<string[]> {
+  const admins = [...new Set((await listVerifiedAdminEmails()).map(norm))];
+  if (admins.length === 0) return [];
+  const locked = new Set(
+    (await q('email_whitelist').whereNotNull('locked_at').pluck('email')).map((e: string) =>
+      norm(e),
+    ),
+  );
+  return admins.filter((a) => !locked.has(a));
+}
+
 async function recipients(
   event: AdminMailEvent,
   q: Knex | Knex.Transaction,
   lockRows = false,
 ): Promise<string[]> {
-  const admins = [...new Set((await listVerifiedAdminEmails()).map(norm))];
+  const admins = await allUnlockedAdmins(q);
   if (admins.length === 0) return [];
   // A locking read sees the latest committed rows, not the transaction's older snapshot.
   const query = q('admin_mail_preferences')
@@ -71,8 +87,27 @@ async function recipients(
   return admins.filter((a) => !offSet.has(a));
 }
 
-export async function adminRecipientsFor(event: AdminMailEvent): Promise<string[]> {
-  return recipients(event, db);
+/**
+ * Who gets the mail for an event. For a guarded event an empty result falls back to all verified,
+ * unlocked admins. `exclude` (e.g. the first approver) is removed before that fallback applies.
+ */
+export async function adminRecipientsFor(
+  event: AdminMailEvent,
+  opts: { exclude?: string } = {},
+): Promise<string[]> {
+  const skip = opts.exclude ? norm(opts.exclude) : null;
+  const without = (list: string[]): string[] => list.filter((e) => e !== skip);
+  const list = without(await recipients(event, db));
+  if (list.length > 0 || !GUARDED_EVENTS.includes(event)) return list;
+  const fallback = without(await allUnlockedAdmins());
+  if (fallback.length === 0) {
+    logger.warn(`[MailPrefs] No verified, unlocked admins to notify for ${event}`);
+  } else {
+    logger.warn(
+      `[MailPrefs] No admin has ${event} switched on - falling back to all ${fallback.length} unlocked admin(s)`,
+    );
+  }
+  return fallback;
 }
 
 export async function setMailPreference(

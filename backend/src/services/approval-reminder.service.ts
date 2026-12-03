@@ -32,9 +32,7 @@ export async function notifyImiOnSubmit(
 ): Promise<void> {
   const imiEmails = await adminRecipientsFor('NEW_REQUEST');
   if (imiEmails.length === 0) {
-    logger.warn(
-      '[ApprovalNotify] No verified admins found in admin_grants – skipping admin notification',
-    );
+    logger.warn('[ApprovalNotify] No unlocked admin to notify – skipping admin notification');
     return;
   }
 
@@ -108,9 +106,9 @@ export async function notifyImiOnFirstApproval(
   instanceId: string,
   firstApproverEmail: string,
 ): Promise<void> {
-  const imiEmails = (await adminRecipientsFor('FIRST_APPROVAL')).filter(
-    (e) => e.toLowerCase() !== firstApproverEmail.toLowerCase(),
-  );
+  const imiEmails = await adminRecipientsFor('FIRST_APPROVAL', {
+    exclude: firstApproverEmail,
+  });
   if (imiEmails.length === 0) return;
   const org = await db('organizations').where({ instance_id: instanceId }).first();
   if (!org) return;
@@ -137,9 +135,7 @@ export async function runApprovalReminders(): Promise<void> {
 
   const reminderEmails = await adminRecipientsFor('REMINDER');
   if (reminderEmails.length === 0) {
-    logger.warn(
-      '[ApprovalReminder] No verified admins found in admin_grants – skipping reminder emails',
-    );
+    logger.warn('[ApprovalReminder] No unlocked admin to notify – skipping reminder emails');
     return;
   }
 

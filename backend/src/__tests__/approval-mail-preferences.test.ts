@@ -2,6 +2,8 @@
  * approval-mail-preferences.test.ts – the four approval admin mails skip admins who opted out,
  * and removing an admin from the whitelist drops their preference rows.
  * notification.service is mocked; real signed admin_grants rows feed the recipient lookup.
+ * runApprovalReminders sweeps every stale PENDING request in the shared DB (the mailer is mocked, so
+ * only last_reminded_at of foreign rows is touched); assertions are scoped to this suite's own org.
  * Dependencies: db, adminGrants (signGrant), approval-reminder.service, admin-users.service
  */
 import { v4 as uuidv4 } from 'uuid';
@@ -16,6 +18,7 @@ jest.mock('../services/notification.service', () => ({
 }));
 
 import { db } from '../db/connection';
+import * as adminGrants from '../lib/adminGrants';
 import { signGrant } from '../lib/adminGrants';
 import {
   notifyImiOnSubmit,
@@ -172,5 +175,70 @@ describe('approval admin mails respect per-admin preferences', () => {
     await removeFromWhitelist(LEAVER, REMOVER);
     const rows = await db('admin_mail_preferences').where({ email: LEAVER });
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe('approval admin mails never end up without a recipient', () => {
+  const C1 = `apmail-c1-${SUFFIX}@site-c1-${SUFFIX}.example.de`;
+  const C2 = `apmail-c2-${SUFFIX}@site-c2-${SUFFIX}.example.de`;
+  const C3 = `apmail-c3-${SUFFIX}@site-c3-${SUFFIX}.example.de`;
+  const ALL = [C1, C2, C3];
+  let spy: jest.SpyInstance;
+
+  async function off(email: string, event: string): Promise<void> {
+    await db('admin_mail_preferences').insert({ email, event, enabled: false });
+  }
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    // Only this block's admins count, so other suites' admins cannot change the outcome.
+    const original = adminGrants.listVerifiedAdminEmails;
+    spy = jest
+      .spyOn(adminGrants, 'listVerifiedAdminEmails')
+      .mockImplementation(async () =>
+        (await original()).filter((e) => ALL.includes(e.toLowerCase())),
+      );
+    for (const e of ALL) {
+      await seedAdmin(e);
+      await db('email_whitelist').insert({
+        email: e,
+        created_at: new Date(),
+        created_by: 'test',
+      });
+    }
+  });
+
+  afterEach(async () => {
+    spy.mockRestore();
+    await db('admin_mail_preferences').whereIn('email', ALL).del();
+    await db('email_whitelist').whereIn('email', ALL).del();
+    await db('admin_grants').whereIn('email', ALL).del();
+  });
+
+  it('falls back to the remaining admins when the only opted-in admin is removed', async () => {
+    await off(C2, 'NEW_REQUEST');
+    await off(C3, 'NEW_REQUEST');
+    await removeFromWhitelist(C1, REMOVER);
+    await notifyImiOnSubmit(requestId, instanceId, orgId, 'Org', 'site@x.de');
+    const to = recipientsOf(sendAdminNewRequestEmail as jest.Mock);
+    expect(to.sort()).toEqual([C2, C3]);
+  });
+
+  it('never mails a locked admin and falls back when the opted-in admin is locked', async () => {
+    await off(C2, 'NEW_REQUEST');
+    await off(C3, 'NEW_REQUEST');
+    await db('email_whitelist').where({ email: C1 }).update({ locked_at: new Date() });
+    await notifyImiOnSubmit(requestId, instanceId, orgId, 'Org', 'site@x.de');
+    const to = recipientsOf(sendAdminNewRequestEmail as jest.Mock);
+    expect(to).not.toContain(C1);
+    expect(to.sort()).toEqual([C2, C3]);
+  });
+
+  it('FIRST_APPROVAL still reaches the others when the only opted-in admin is the first approver', async () => {
+    await off(C1, 'FIRST_APPROVAL');
+    await off(C3, 'FIRST_APPROVAL');
+    await notifyImiOnFirstApproval(instanceId, C2);
+    const to = recipientsOf(sendAdminFirstApprovalEmail as jest.Mock);
+    expect(to.sort()).toEqual([C1, C3]);
   });
 });
