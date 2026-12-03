@@ -181,7 +181,10 @@ describe('fhir.service – generateBundle (approved peer seen by a receiver + DS
       resolved_at: new Date(),
       snapshot_json: JSON.stringify({}),
     });
-    receiver = await seedSite({ label: 'dsgvo-receiver', approval: null });
+    receiver = await seedSite({
+      label: 'dsgvo-receiver',
+      memberships: [{ parent: parentId, roles: ['DIC'] }],
+    });
   });
 
   afterAll(async () => {

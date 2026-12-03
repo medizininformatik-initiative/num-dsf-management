@@ -19,6 +19,10 @@
  * - A receiver-scoped bundle leaves out the receiver's own Organization and
  *   Endpoint (its DSF server already holds them) and references both
  *   conditionally from the receiver's affiliations.
+ * - A receiver bundle is already scoped to the receiving endpoint's parents by
+ *   lib/allowListInput (via allowListScope): out-of-scope members and parents
+ *   arrive here as withdrawals, reduced members with removedAffiliations /
+ *   removedEndpoints, so the builder only renders what it is given.
  * - Organizations withdrawn from the allow list are deleted at every site:
  *   DELETE for the Organization, its Endpoints and its affiliations, as the
  *   legacy portal does. No DELETE is emitted for anything the same bundle

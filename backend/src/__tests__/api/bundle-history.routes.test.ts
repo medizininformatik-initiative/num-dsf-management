@@ -78,7 +78,10 @@ describe('versioned allow list: /fhir history, GUI history, restore', () => {
     admin2.token = await certLogin(admin2.pem);
     // v1: only A (and whatever other suites seeded); v2: B joined.
     v1 = (await snapshot()).versionNumber;
-    b = await seedSite({ label: 'hist-b' });
+    b = await seedSite({
+      label: 'hist-b',
+      memberships: [{ parent: `hub-${run}.example.de`, roles: ['DIC'] }],
+    });
     v2 = (await snapshot()).versionNumber;
   });
 
