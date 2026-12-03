@@ -12,6 +12,7 @@ import cookieParser from 'cookie-parser';
 import { authRouter } from './routes/auth.routes';
 import { meRouter } from './routes/me.routes';
 import { meTotpRouter } from './routes/me-totp.routes';
+import { meMailPreferencesRouter } from './routes/me-mail-preferences.routes';
 import { instancesRouter } from './routes/instances.routes';
 import { organizationRouter } from './routes/organization.routes';
 import { contactsRouter } from './routes/contacts.routes';
@@ -142,6 +143,11 @@ app.use('/fhir', fhirRouter);
 // Routes
 app.use('/auth/me', ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []), meRouter);
 app.use('/api/v1/me/totp', meTotpRouter);
+app.use(
+  '/api/v1/me/mail-preferences',
+  ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []),
+  meMailPreferencesRouter,
+);
 app.use('/auth', authRouter);
 app.use('/api/v1/instances', instancesRouter);
 
