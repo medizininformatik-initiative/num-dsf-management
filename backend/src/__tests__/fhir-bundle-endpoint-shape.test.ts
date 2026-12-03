@@ -62,8 +62,10 @@ describe('Endpoint resource shape (Phase C)', () => {
   });
 
   it("generateBundle emits the same shape for an approved peer's endpoint", async () => {
-    const receiver = await seedSite({ label: 'epshape-receiver', approval: null });
-    const peer = await seedSite({ label: 'epshape-peer', endpoints: [null] });
+    // Receiver bundles only carry the receiver's own networks, so both share one.
+    const memberships = [{ parent: 'epshape-hub.example.de', roles: ['DIC'] }];
+    const receiver = await seedSite({ label: 'epshape-receiver', memberships });
+    const peer = await seedSite({ label: 'epshape-peer', endpoints: [null], memberships });
     try {
       const bundle = (await generateBundle(
         receiver.instanceId,

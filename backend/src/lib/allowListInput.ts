@@ -10,11 +10,13 @@
  * That keeps the stored JSON independent of who asks later, and the live and
  * the stored path go through the same derivation.
  * The receiver view also deletes the receiver's affiliations of its earlier
- * endpoints (removedAffiliations of its own member entry).
+ * endpoints (removedAffiliations of its own member entry), and is limited to
+ * the parents of the receiving endpoint: other members and parents are
+ * deleted instead of published (lib/allowListScope).
  * Contact data is never part of the input (GDPR, F-BND-04).
  * applyIncidentBlocks applies the suspensions and blocked thumbprints of the
  * incident register on top of the approved state.
- * Dependencies: lib/allowListBundle (types only)
+ * Dependencies: lib/allowListBundle (types only), lib/allowListScope
  */
 import type {
   AllowListInput,
@@ -22,6 +24,7 @@ import type {
   AllowListReceiver,
   AllowListRemoval,
 } from './allowListBundle';
+import { scopeToParents } from './allowListScope';
 
 export interface StoredAllowListInput {
   members: AllowListMember[];
@@ -58,9 +61,11 @@ export function fullViewInput(stored: StoredAllowListInput): AllowListInput {
 }
 
 /**
- * Builder input for one endpoint of one organization: every other member plus
- * the receiver's own affiliations for that endpoint (only when the receiver is
- * a member, i.e. approved, in this state).
+ * Builder input for one endpoint of one organization: the other members of the
+ * networks (parents) this endpoint belongs to, reduced to what they share with
+ * it, plus the receiver's own affiliations for that endpoint (only when the
+ * receiver is a member, i.e. approved, in this state). Everything outside the
+ * scope is passed as a withdrawal so the site deletes it (allowListScope).
  */
 export function receiverViewInput(
   stored: StoredAllowListInput,
@@ -82,9 +87,17 @@ export function receiverViewInput(
       )
       .map((a) => ({ parent: a.parent, endpoint: a.endpoint })),
   };
+  const parents = new Set(receiver.affiliations.map((a) => a.parent));
+  const scoped = scopeToParents(
+    stored.members.filter((m) => m.identifier !== organization),
+    self,
+    organization,
+    stored,
+    parents,
+  );
   return {
-    members: stored.members.filter((m) => m.identifier !== organization),
-    removed: stored.removed,
+    members: scoped.members,
+    removed: scoped.removed,
     parentNames: new Map(Object.entries(stored.parentNames)),
     receiver,
   };
