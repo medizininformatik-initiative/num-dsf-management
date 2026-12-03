@@ -3,8 +3,8 @@
  * The reminder sweep selects PENDING approval_requests whose submitted_at is
  * older than three days and which have not been reminded inside the throttle
  * window, resolves each request's organization in a single batched query, and
- * sends exactly one reminder per due request (re-using sendAdminNewRequestEmail
- * with the automated-reminder marker). A request submitted recently, or one
+ * sends exactly one reminder per due request via sendAdminReminderEmail with
+ * the request's submission date. A request submitted recently, or one
  * that has already been resolved, is not selected and triggers no send. The
  * notification.service (the email layer) is mocked so we can assert the send
  * arguments without dispatching SMTP. A real RS256-signed admin_grants row is
@@ -15,7 +15,7 @@
 import { v4 as uuidv4 } from 'uuid';
 
 jest.mock('../services/notification.service', () => ({
-  sendAdminNewRequestEmail: jest.fn().mockResolvedValue(undefined),
+  sendAdminReminderEmail: jest.fn().mockResolvedValue(undefined),
   sendAdminApprovalResultEmail: jest.fn().mockResolvedValue(undefined),
   sendAdminFirstApprovalEmail: jest.fn().mockResolvedValue(undefined),
   sendSiteApprovalResultEmail: jest.fn().mockResolvedValue(undefined),
@@ -24,12 +24,11 @@ jest.mock('../services/notification.service', () => ({
 
 import { db } from '../db/connection';
 import { runApprovalReminders } from '../services/approval-reminder.service';
-import { sendAdminNewRequestEmail } from '../services/notification.service';
+import { sendAdminReminderEmail } from '../services/notification.service';
 import { signGrant } from '../lib/adminGrants';
 import { DAY_MS } from '../lib/time';
 
-const sendMock = sendAdminNewRequestEmail as jest.Mock;
-const REMINDER_MARKER = 'Automated reminder – request still pending';
+const sendMock = sendAdminReminderEmail as jest.Mock;
 
 // Suffix shared by this run's seeded data so cleanup and assertions can scope
 // to our own rows even though runApprovalReminders sweeps the whole table.
@@ -165,11 +164,12 @@ describe('approval-reminder.service – runApprovalReminders', () => {
     const callsForDue = sendMock.mock.calls.filter((args) => args[2] === dueOrgId);
     expect(callsForDue).toHaveLength(1);
 
-    const [adminEmails, orgName, orgIdentifier, submittedBy] = callsForDue[0];
+    const [adminEmails, orgName, orgIdentifier, submittedAt] = callsForDue[0];
     expect(adminEmails).toContain(adminEmail);
     expect(orgIdentifier).toBe(dueOrgId);
     expect(orgName).toBe(`Org ${dueOrgId}`);
-    expect(submittedBy).toBe(REMINDER_MARKER);
+    // DB timestamps may drop sub-second precision.
+    expect(Math.abs(new Date(submittedAt).getTime() - fourDaysAgo.getTime())).toBeLessThan(1000);
 
     // last_reminded_at is stamped so the next sweep throttles this request.
     const row = await db('approval_requests').where({ id: dueRequestId }).first();

@@ -10,6 +10,7 @@
 import { db } from '../db/connection';
 import {
   sendAdminNewRequestEmail,
+  sendAdminReminderEmail,
   sendAdminApprovalResultEmail,
   sendAdminFirstApprovalEmail,
   sendSiteApprovalResultEmail,
@@ -130,7 +131,7 @@ export async function runApprovalReminders(): Promise<void> {
     .where((qb: import('knex').Knex.QueryBuilder) =>
       qb.whereNull('last_reminded_at').orWhere('last_reminded_at', '<', throttleCutoff),
     )
-    .select('id', 'instance_id');
+    .select('id', 'instance_id', 'submitted_at');
 
   if (staleRequests.length === 0) return;
 
@@ -165,13 +166,7 @@ export async function runApprovalReminders(): Promise<void> {
       const orgName = org?.name ?? 'Unknown';
       const orgIdentifier = org?.identifier ?? req.instance_id;
 
-      // Re-use sendAdminNewRequestEmail as a reminder (submittedBy = 'reminder')
-      await sendAdminNewRequestEmail(
-        reminderEmails,
-        orgName,
-        orgIdentifier,
-        'Automated reminder – request still pending',
-      );
+      await sendAdminReminderEmail(reminderEmails, orgName, orgIdentifier, req.submitted_at);
       await db('approval_requests').where({ id: req.id }).update({ last_reminded_at: new Date() });
       logger.info(`[ApprovalReminder] Sent reminder for request ${req.id} (${orgIdentifier})`);
     } catch (err) {
