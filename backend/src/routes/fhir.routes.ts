@@ -21,7 +21,7 @@
  * thumbprint the allow list publishes). A certificate blocked by an incident
  * (or one whose SHA-512 cannot be computed) is refused before any lookup.
  * Dependencies: express, fhir.service, audit.service, incident-blocks.service,
- *               db/connection, clientCert lib
+ *               db/connection, clientCert lib, rateLimit.middleware
  */
 import { Router, Request, Response } from 'express';
 import { db } from '../db/connection';
@@ -32,13 +32,16 @@ import {
   getPublishedReceiverBundle,
   listReceiverHistory,
 } from '../services/bundle-versions.service';
-import { purgeRateLimit } from '../middleware/rateLimit.middleware';
+import { fhirRateLimit, purgeRateLimit } from '../middleware/rateLimit.middleware';
 import { writeAuditLog } from '../services/audit.service';
 import { recordAllowListFetchSafe } from '../services/allowlist-freshness.service';
 import { extractClientCert, type ClientCertInfo } from '../lib/clientCert';
 import { isFingerprintBlocked } from '../services/incident-blocks.service';
 
 export const fhirRouter = Router();
+
+// Per client certificate (IP without one); skipped in tests like the other limiters.
+if (process.env.NODE_ENV !== 'test') fhirRouter.use(fhirRateLimit);
 
 const FHIR_JSON = 'application/fhir+json';
 
