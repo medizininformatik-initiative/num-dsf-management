@@ -153,6 +153,7 @@ function cellText(value: ExcelJS.CellValue): string {
  * exceljs reads the workbook asynchronously.
  */
 export async function parseOnboardingXlsx(buf: Buffer): Promise<ParsedOnboarding> {
+  if (!Buffer.isBuffer(buf)) throw new Error('UNSUPPORTED_FORMAT');
   if (buf.length > MAX_FILE_BYTES) throw new Error('FILE_TOO_LARGE');
   const wb = new ExcelJS.Workbook();
   try {
@@ -190,6 +191,7 @@ export async function parseOnboardingXlsx(buf: Buffer): Promise<ParsedOnboarding
 
 /** True when the upload is an Excel workbook (content type or ZIP magic bytes). */
 export function isXlsxUpload(buf: Buffer, contentType: string | undefined): boolean {
+  if (!Buffer.isBuffer(buf)) throw new Error('UNSUPPORTED_FORMAT');
   if (contentType?.includes('spreadsheetml')) return true;
   return buf.length > 3 && buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03;
 }
@@ -198,6 +200,7 @@ export function parseOnboardingFile(
   buf: Buffer,
   contentType: string | undefined,
 ): ParsedOnboarding {
+  if (!Buffer.isBuffer(buf)) throw new Error('UNSUPPORTED_FORMAT');
   if (buf.length > MAX_FILE_BYTES) throw new Error('FILE_TOO_LARGE');
 
   const text = buf.toString('utf-8');
