@@ -7,7 +7,7 @@
  * Dependencies: none (Tailwind class strings).
  */
 
-/** The sidebar's one type-scale exception: 13 px keeps German labels whole in the 220 px column. */
+/** The sidebar's one type-scale exception: 13 px keeps German labels whole in the 256 px column. */
 export const SIDEBAR_TEXT = 'text-[13px]';
 
 export const FOCUS_RING =
@@ -23,6 +23,9 @@ export const ROW = `press-effect flex h-9 w-full items-center gap-3 overflow-hid
 
 export const IDLE =
   'font-medium text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-primary)]';
+
+/** Expanded rows grow with wrapped text; the icon stays level with the first line. */
+export const ROW_WRAP = '!h-auto min-h-9 !items-start !whitespace-normal py-2';
 
 /** The rounded selection pill of the current item. */
 export const ACTIVE =
