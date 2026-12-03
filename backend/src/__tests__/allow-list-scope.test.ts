@@ -297,6 +297,52 @@ describe('every fixture is consistent', () => {
   });
 });
 
+describe('endpoints of a shared member', () => {
+  it('keeps an endpoint without any affiliation and deletes only outside-only ones', () => {
+    const m = member(
+      'e.example.de',
+      [
+        { parent: MII, endpoint: 'e-mii' },
+        { parent: NUM, endpoint: 'e-num' },
+      ],
+      {
+        endpoints: [
+          { identifier: 'e-mii', name: null, address: 'https://e-mii/fhir' },
+          { identifier: 'e-num', name: null, address: 'https://e-num/fhir' },
+          { identifier: 'e-bpe', name: null, address: 'https://e-bpe/fhir' },
+        ],
+      },
+    );
+    const e = entries({ ...stored, members: [receiver, m] }, 'r.example.de', 'r-mii');
+    expect(puts(e)).toEqual(expect.arrayContaining([endpointUrl('e-mii'), endpointUrl('e-bpe')]));
+    expect(puts(e)).not.toContain(endpointUrl('e-num'));
+    expect(dels(e)).toContain(endpointUrl('e-num'));
+    expect(dels(e)).not.toContain(endpointUrl('e-bpe'));
+    expectConsistent(e);
+  });
+});
+
+describe('out-of-scope member removal', () => {
+  it('also deletes affiliations and endpoints it removed earlier', () => {
+    const left = member('l.example.de', [{ parent: NUM, endpoint: 'l-num' }], {
+      removedAffiliations: [{ parent: MII, endpoint: 'l-mii' }],
+      removedEndpoints: ['l-old'],
+    });
+    const e = entries({ ...stored, members: [receiver, left] }, 'r.example.de', 'r-mii');
+    expect(puts(e).filter((u) => u.includes('l.example.de') || u.includes('l-'))).toEqual([]);
+    expect(dels(e)).toEqual(
+      expect.arrayContaining([
+        organizationUrl('l.example.de'),
+        endpointUrl('l-num'),
+        endpointUrl('l-old'),
+        affiliationUrl(NUM, 'l.example.de', 'l-num'),
+        affiliationUrl(MII, 'l.example.de', 'l-mii'),
+      ]),
+    );
+    expectConsistent(e);
+  });
+});
+
 describe('network-wide bundle', () => {
   it('still contains every member and every parent', () => {
     const e = buildAllowListBundle(fullViewInput(stored)).entry ?? [];
