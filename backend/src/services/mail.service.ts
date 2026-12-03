@@ -1,13 +1,13 @@
 /**
- * mail.service.ts – Email sending via Nodemailer
- * Dependencies: nodemailer, .env (SMTP_*)
+ * mail.service.ts – sends the login-code (OTP) mail via Nodemailer
+ * Dependencies: nodemailer, .env (SMTP_*), mail-templates/mailCommon
  *
  * In dev: Mailhog on port 1025 (no auth required)
  * In prod: SMTP relay (e.g. Sendgrid) via SMTP_USER + SMTP_PASS
  */
 import nodemailer from 'nodemailer';
-import { escapeHtml as esc } from '../lib/escapeHtml';
 import { skipUndeliverableRecipients } from '../lib/mailRecipients';
+import { renderMailBody, subjectPrefix, type RenderedMail } from './mail-templates/mailCommon';
 
 const transporter = skipUndeliverableRecipients(
   nodemailer.createTransport({
@@ -24,27 +24,20 @@ const transporter = skipUndeliverableRecipients(
 );
 
 export async function sendOtpEmail(to: string, code: string): Promise<void> {
-  const environment = process.env.DSF_ENVIRONMENT || 'TEST';
-
+  const mail = renderOtpMail(code, process.env.DSF_ENVIRONMENT || 'TEST');
   await transporter.sendMail({
     from: process.env.MAIL_FROM || 'noreply@dsf-allowlist.local',
     to,
-    subject: `[DSF Allow List – ${environment}] Your login code`,
-    text: `Your login code is: ${code}\n\nThis code expires in 10 minutes and can only be used once.\n\nIf you did not request this code, please ignore this email.`,
-    html: `
-      <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-        <h2 style="color: #6c63ff;">DSF Allow List – ${esc(environment)}</h2>
-        <p>Your login code:</p>
-        <div style="font-size: 36px; font-weight: bold; letter-spacing: 8px;
-                    padding: 20px; background: #f0f2f8; border-radius: 8px;
-                    text-align: center; font-family: monospace; color: #1a1a2e;">
-          ${code}
-        </div>
-        <p style="color: #9b9fad; font-size: 13px; margin-top: 20px;">
-          This code expires in <strong>10 minutes</strong> and can only be used once.<br>
-          If you did not request this, please ignore this email.
-        </p>
-      </div>
-    `,
+    ...mail,
   });
+}
+
+function renderOtpMail(code: string, environment: string): RenderedMail {
+  return {
+    subject: `${subjectPrefix(environment)} Anmeldecode / Login code`,
+    ...renderMailBody([
+      `Ihr Anmeldecode: ${code} (10 Minuten gültig, einmalig verwendbar). Nicht angefordert? Dann ignorieren Sie diese E-Mail.`,
+      `Your login code: ${code} (valid for 10 minutes, single use). Did not request it? Ignore this e-mail.`,
+    ]),
+  };
 }
