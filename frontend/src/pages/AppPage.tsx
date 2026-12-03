@@ -194,7 +194,7 @@ export function AppPage() {
     <div
       id={NAV_COLUMN_ID}
       className={`h-full shrink-0 overflow-hidden print:hidden ${columnMotion(navExpanded)} ${
-        navExpanded ? 'w-[220px]' : 'w-16'
+        navExpanded ? 'w-64' : 'w-16'
       }`}
     >
       <Sidebar

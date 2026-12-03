@@ -136,7 +136,7 @@ describe('AppPage wide layout (>= 1200 px)', () => {
       sidebarColumn().compareDocumentPosition(screen.getByTestId('topbar')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(sidebarColumn().className).toContain('w-[220px]');
+    expect(sidebarColumn().className).toContain('w-64');
     expect(sidebarColumn().className).toContain('transition-[width]');
 
     const collapse = screen.getByRole('button', { name: 'Collapse navigation' });
@@ -153,7 +153,7 @@ describe('AppPage wide layout (>= 1200 px)', () => {
     expect(expand).toHaveAttribute('aria-controls', 'app-sidebar');
 
     await user.click(expand);
-    expect(sidebarColumn().className).toContain('w-[220px]');
+    expect(sidebarColumn().className).toContain('w-64');
     expect(sidebarColumn().className).not.toContain('delay-');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

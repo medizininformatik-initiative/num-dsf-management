@@ -6,7 +6,7 @@
  * sections, and the signed-in identity with sign-out and the collapse toggle.
  * Rows share one height and type scale; the current item sits on a rounded
  * accent pill (aria-current="page"); icons stay quiet.
- * Variants (AppPage picks one): 'full' – the 220 px column; 'rail' – the
+ * Variants (AppPage picks one): 'full' – the 256 px column; 'rail' – the
  * collapsed 64 px column: the mark (with an environment dot) and icons only,
  * labels slide and fade out, the instance switcher and section lists are
  * hidden and a section button expands the sidebar with that section open;
@@ -33,7 +33,16 @@ import { Button } from '../ui/Button';
 import { BrandMark } from './BrandMark';
 import { Collapse } from './Collapse';
 import { InstanceSwitcher } from './InstanceSwitcher';
-import { ACTIVE, IDLE, ROW, SECTION_HEADER, SIDEBAR_TEXT, fade, iconTone } from './sidebarStyles';
+import {
+  ACTIVE,
+  IDLE,
+  ROW,
+  ROW_WRAP,
+  SECTION_HEADER,
+  SIDEBAR_TEXT,
+  fade,
+  iconTone,
+} from './sidebarStyles';
 
 export type SidebarVariant = 'full' | 'rail' | 'drawer';
 export type SidebarGroup = 'admin' | 'resources';
@@ -96,9 +105,9 @@ function NavItem({
     <NavLink
       to={item.to}
       end={item.end}
-      title={rail ? item.label : undefined}
+      title={item.label}
       onClick={onNavigate}
-      className={({ isActive }) => `${ROW} ${isActive ? ACTIVE : IDLE}`}
+      className={({ isActive }) => `${ROW} ${rail ? '' : ROW_WRAP} ${isActive ? ACTIVE : IDLE}`}
     >
       {({ isActive }) => (
         <>
@@ -107,7 +116,11 @@ function NavItem({
             size={20}
             className={`shrink-0 transition-colors duration-short ease-standard ${iconTone(isActive)}`}
           />
-          <span className={`min-w-0 flex-1 truncate ${fade(rail)}`}>{item.label}</span>
+          <span
+            className={`min-w-0 flex-1 ${rail ? 'truncate' : 'whitespace-normal break-words'} ${fade(rail)}`}
+          >
+            {item.label}
+          </span>
           {!rail && <CountBadge count={item.badge ?? 0} />}
         </>
       )}
@@ -147,20 +160,24 @@ function NavSection({
       <button
         type="button"
         onClick={onToggle}
-        title={rail ? label : undefined}
+        title={label}
         aria-expanded={rail ? undefined : open}
         aria-controls={rail ? undefined : id}
-        className={`${ROW} ${highlighted ? ACTIVE : `${IDLE} ${rail ? '' : SECTION_HEADER}`}`}
+        className={`${ROW} ${rail ? '' : ROW_WRAP} ${highlighted ? ACTIVE : `${IDLE} ${rail ? '' : SECTION_HEADER}`}`}
       >
         <Icon name={icon} size={20} className={`shrink-0 ${iconTone(highlighted)}`} />
-        <span className={`min-w-0 flex-1 truncate ${fade(rail)}`}>{label}</span>
+        <span
+          className={`min-w-0 flex-1 ${rail ? 'truncate' : 'whitespace-normal break-words'} ${fade(rail)}`}
+        >
+          {label}
+        </span>
         {!open && !rail && <CountBadge count={badge} />}
         <Icon
           name="chevron_right"
           size={14}
           className={`shrink-0 text-[color:var(--text-muted)] transition-[transform,opacity] duration-medium ease-spring ${
             open && !rail ? 'rotate-90' : ''
-          } ${rail ? 'opacity-0' : ''}`}
+          } ${rail ? 'opacity-0' : 'mt-[3px]'}`}
         />
       </button>
       <Collapse id={id} open={open && !rail}>
@@ -426,8 +443,8 @@ export function Sidebar({
 
       <Block drawer={drawer} index={2} className="shrink-0 px-3 pb-3 pt-2">
         <div
-          className="mb-1 flex h-11 items-center gap-3 overflow-hidden px-1"
-          title={rail ? user?.email : undefined}
+          className="mb-1 flex min-h-11 items-center gap-3 overflow-hidden px-1 py-1.5"
+          title={user?.email}
         >
           <div
             aria-hidden="true"
@@ -436,7 +453,7 @@ export function Sidebar({
             {initials}
           </div>
           <p
-            className={`min-w-0 truncate ${SIDEBAR_TEXT} font-medium text-[color:var(--text-primary)] ${fade(rail)}`}
+            className={`min-w-0 ${rail ? 'truncate' : 'break-all'} ${SIDEBAR_TEXT} font-medium text-[color:var(--text-primary)] ${fade(rail)}`}
           >
             {user?.email}
           </p>
