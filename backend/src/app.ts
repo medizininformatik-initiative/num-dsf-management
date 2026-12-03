@@ -143,11 +143,8 @@ app.use('/fhir', fhirRouter);
 // Routes
 app.use('/auth/me', ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []), meRouter);
 app.use('/api/v1/me/totp', meTotpRouter);
-app.use(
-  '/api/v1/me/mail-preferences',
-  ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []),
-  meMailPreferencesRouter,
-);
+// Rate-limited by the app-wide apiRateLimit on /api above.
+app.use('/api/v1/me/mail-preferences', meMailPreferencesRouter);
 app.use('/auth', authRouter);
 app.use('/api/v1/instances', instancesRouter);
 
