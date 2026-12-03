@@ -1,6 +1,6 @@
 /**
- * incident-mail.test.ts – The incident mail names title, site, level and the
- * portal link in both languages, escapes HTML and never carries anything
+ * incident-mail.test.ts – The incident mail names site (subject), title, level,
+ * actor and the portal link in both languages, escapes HTML and never carries anything
  * beyond its context (the description is not even an input).
  * Pure test: no transport.
  * Dependencies: services/mail-templates/incident-mail
@@ -21,15 +21,20 @@ const base: IncidentMailContext = {
 };
 
 describe('renderIncidentMail', () => {
-  it('names title, site, level and link in both languages', () => {
+  it('names site, title, level, actor and link in both languages', () => {
     const { subject, text, html } = renderIncidentMail(base);
-    expect(subject).toContain('Sicherheitsvorfall bestätigt / Security incident confirmed');
-    expect(subject).toContain('Compromised DSF BPE');
+    expect(subject).toBe(
+      '[DSF Management · TEST] Sicherheitsvorfall bestätigt / Security incident confirmed: Site A (a.example.de)',
+    );
     for (const body of [text, html]) {
-      expect(body).toContain('Site A (a.example.de)');
-      expect(body).toContain('3');
+      expect(body).toContain('Ein Sicherheitsvorfall wurde bestätigt.');
+      expect(body).toContain('A security incident was confirmed.');
       expect(body).toContain('https://portal.example.de/app/incidents/abc');
     }
+    expect(text).toContain(
+      'Vorfall: Compromised DSF BPE · Stufe 3 · durch admin@imi-test.example.de\nDetails: https://portal.example.de/app/incidents/abc',
+    );
+    expect(text).toContain('-- \nMedizinischen Datenintegrationszentrum');
   });
 
   it('does not claim a withdrawal for measures without a suspension', () => {
@@ -40,12 +45,14 @@ describe('renderIncidentMail', () => {
 
   it('shows the published allow-list version of a suspension', () => {
     expect(renderIncidentMail({ ...base, event: 'suspended', versionNumber: 42 }).text).toContain(
-      'v42',
+      ' · Allow List v42',
     );
   });
 
-  it('marks an unknown site', () => {
-    expect(renderIncidentMail({ ...base, site: null }).text).toContain('unbekannt / unknown');
+  it('falls back to the title in the subject for an unknown site', () => {
+    expect(renderIncidentMail({ ...base, site: null }).subject).toBe(
+      '[DSF Management · TEST] Sicherheitsvorfall bestätigt / Security incident confirmed: Compromised DSF BPE',
+    );
   });
 
   it('escapes the title in HTML', () => {
