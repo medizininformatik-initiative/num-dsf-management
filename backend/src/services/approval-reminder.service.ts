@@ -4,7 +4,7 @@
  *
  * 1. notifyImiOnSubmit()         – on new approval request submitted
  * 2. notifySiteOnApproval()      – after approve/reject (inserts pending_notification row, 30-min delay)
- * 3. runApprovalReminders()      – cron: send reminders for stale pending requests
+ * 3. runApprovalReminders()      – cron: remind admins of requests pending for 3+ days
  * 4. flushPendingNotifications() – cron (every 5 min): deliver due pending_notifications rows
  */
 import { db } from '../db/connection';
@@ -20,6 +20,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { KEY_ID } from './bundle-signing.service';
 import { SITE_NOTIFY_DELAY_MS, DAY_MS, REMINDER_THROTTLE_MS } from '../lib/time';
 import { logger } from '../lib/logger';
+import { supportAddress } from './mail-templates/mailCommon';
 
 async function getAllAdminEmails(): Promise<string[]> {
   return listVerifiedAdminEmails();
@@ -41,7 +42,7 @@ export async function notifyImiOnSubmit(
   }
 
   try {
-    await sendAdminNewRequestEmail(imiEmails, orgName, orgIdentifier, submittedBy, requestId);
+    await sendAdminNewRequestEmail(imiEmails, orgName, orgIdentifier, submittedBy);
     logger.info(
       `[ApprovalNotify] Notified ${imiEmails.length} admin(s) of new request from ${orgIdentifier}`,
     );
@@ -109,7 +110,6 @@ export async function notifySiteOnApproval(
 export async function notifyImiOnFirstApproval(
   instanceId: string,
   firstApproverEmail: string,
-  requestId: string,
 ): Promise<void> {
   const imiEmails = (await getAllAdminEmails()).filter(
     (e) => e.toLowerCase() !== firstApproverEmail.toLowerCase(),
@@ -117,13 +117,7 @@ export async function notifyImiOnFirstApproval(
   if (imiEmails.length === 0) return;
   const org = await db('organizations').where({ instance_id: instanceId }).first();
   if (!org) return;
-  await sendAdminFirstApprovalEmail(
-    imiEmails,
-    org.name,
-    org.identifier,
-    firstApproverEmail,
-    requestId,
-  );
+  await sendAdminFirstApprovalEmail(imiEmails, org.name, org.identifier, firstApproverEmail);
 }
 
 export async function runApprovalReminders(): Promise<void> {
@@ -177,7 +171,6 @@ export async function runApprovalReminders(): Promise<void> {
         orgName,
         orgIdentifier,
         'Automated reminder – request still pending',
-        req.id,
       );
       await db('approval_requests').where({ id: req.id }).update({ last_reminded_at: new Date() });
       logger.info(`[ApprovalReminder] Sent reminder for request ${req.id} (${orgIdentifier})`);
@@ -284,7 +277,9 @@ async function runPendingNotificationFlush(): Promise<void> {
               .where('version_number', '<', latest.version_number)
               .orderBy('version_number', 'desc')
               .first();
-            let changes = { addedOrgs: 0, removedOrgs: 0, changedOrgs: 0 };
+            let changes:
+              | { addedOrgs: number; removedOrgs: number; changedOrgs: number }
+              | undefined;
             if (previous) {
               try {
                 const { diffVersions } = await import('./bundle-versions.service');
@@ -319,8 +314,7 @@ async function runPendingNotificationFlush(): Promise<void> {
 
             const portalUrl = process.env.FRONTEND_URL || 'http://localhost';
             const apiBase = process.env.API_BASE_URL || `${portalUrl}/api/v1`;
-            const supportEmail =
-              process.env.OPERATOR_SUPPORT_EMAIL || 'noreply@dsf-allowlist.local';
+            const supportEmail = supportAddress();
             // Stamp the same kid the bundle JWT carries so the value in the
             // mail matches the header the recipient inspects offline.
             const signatureKid = KEY_ID;
@@ -333,12 +327,11 @@ async function runPendingNotificationFlush(): Promise<void> {
               const language: 'en' | 'de' = c.language === 'de' ? 'de' : 'en';
               try {
                 await sendApprovedBundleNotification(
-                  { email: c.email, name: c.name, language },
+                  { email: c.email, language },
                   {
                     endpointIdentifier,
                     environment:
                       process.env.DSF_ENVIRONMENT === 'PRODUCTION' ? 'PRODUCTION' : 'TEST',
-                    portalUrl,
                     bundleVersionNumber: latest.version_number,
                     contentHash: latest.content_hash,
                     signatureKid,
@@ -348,7 +341,6 @@ async function runPendingNotificationFlush(): Promise<void> {
                     // 403 for them. Link the instance-scoped full-bundle export,
                     // which is gated by requireAuth only.
                     downloadUrl: `${apiBase}/instances/${instanceId}/download/full-bundle`,
-                    verifyUrl: `${portalUrl}/app/admin/bundle-versions`,
                     supportEmail,
                   },
                 );

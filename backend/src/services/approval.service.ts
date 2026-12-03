@@ -441,7 +441,7 @@ export async function approveRequest(
       ipAddress,
       diffJson: { firstApproval: true },
     });
-    notifyImiOnFirstApproval(result.instanceId, resolvedBy, requestId).catch(() => {});
+    notifyImiOnFirstApproval(result.instanceId, resolvedBy).catch(() => {});
   }
 
   // Post-commit hook: snapshot the federation-wide bundle whenever an

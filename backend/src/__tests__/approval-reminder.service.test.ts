@@ -162,15 +162,14 @@ describe('approval-reminder.service – runApprovalReminders', () => {
     await runApprovalReminders();
 
     // The sweep is table-wide; scope the assertion to our seeded request id.
-    const callsForDue = sendMock.mock.calls.filter((args) => args[4] === dueRequestId);
+    const callsForDue = sendMock.mock.calls.filter((args) => args[2] === dueOrgId);
     expect(callsForDue).toHaveLength(1);
 
-    const [adminEmails, orgName, orgIdentifier, submittedBy, requestId] = callsForDue[0];
+    const [adminEmails, orgName, orgIdentifier, submittedBy] = callsForDue[0];
     expect(adminEmails).toContain(adminEmail);
     expect(orgIdentifier).toBe(dueOrgId);
     expect(orgName).toBe(`Org ${dueOrgId}`);
     expect(submittedBy).toBe(REMINDER_MARKER);
-    expect(requestId).toBe(dueRequestId);
 
     // last_reminded_at is stamped so the next sweep throttles this request.
     const row = await db('approval_requests').where({ id: dueRequestId }).first();
@@ -180,8 +179,8 @@ describe('approval-reminder.service – runApprovalReminders', () => {
   it('does not send for a not-yet-due or an already-resolved request', async () => {
     await runApprovalReminders();
 
-    const recentCalls = sendMock.mock.calls.filter((args) => args[4] === recentRequestId);
-    const resolvedCalls = sendMock.mock.calls.filter((args) => args[4] === resolvedRequestId);
+    const recentCalls = sendMock.mock.calls.filter((args) => args[2] === recentOrgId);
+    const resolvedCalls = sendMock.mock.calls.filter((args) => args[2] === resolvedOrgId);
     expect(recentCalls).toHaveLength(0);
     expect(resolvedCalls).toHaveLength(0);
   });
@@ -189,7 +188,7 @@ describe('approval-reminder.service – runApprovalReminders', () => {
   it('throttles a request already reminded inside the window (no duplicate send)', async () => {
     // First sweep stamped last_reminded_at; a second immediate sweep must skip it.
     await runApprovalReminders();
-    const callsForDue = sendMock.mock.calls.filter((args) => args[4] === dueRequestId);
+    const callsForDue = sendMock.mock.calls.filter((args) => args[2] === dueOrgId);
     expect(callsForDue).toHaveLength(0);
   });
 });
