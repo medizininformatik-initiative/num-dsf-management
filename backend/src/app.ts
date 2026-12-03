@@ -102,7 +102,13 @@ app.use(
 // must be mounted before the global json/urlencoded parsers below, otherwise
 // an application/json upload is already parsed into an object by the time
 // it gets there and the raw Buffer read breaks.
-app.use('/api/v1/admin/onboarding', onboardingRouter);
+// The API limiter (per user, bearer-decoded) runs first; it reads no body, so the raw-body
+// handling inside the router is unaffected.
+app.use(
+  '/api/v1/admin/onboarding',
+  ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []),
+  onboardingRouter,
+);
 
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: true, limit: '100kb' }));
@@ -134,7 +140,7 @@ if (process.env.NODE_ENV !== 'test') {
 app.use('/fhir', fhirRouter);
 
 // Routes
-app.use('/auth/me', meRouter);
+app.use('/auth/me', ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []), meRouter);
 app.use('/api/v1/me/totp', meTotpRouter);
 app.use('/auth', authRouter);
 app.use('/api/v1/instances', instancesRouter);
