@@ -32,7 +32,7 @@ All configuration flows through environment variables. Copy `.env.example` (deve
 
 **Mail (SMTP):**
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`
-- `OPERATOR_SUPPORT_EMAIL` — contact address shown in site mails (default `noreply@dsf-allowlist.local`)
+- `OPERATOR_SUPPORT_EMAIL` — contact address named in the mails to site contacts ("Fragen: …"); falls back to `MAIL_FROM` when unset
 
 **DSF environment indicator:**
 - `DSF_ENVIRONMENT` — `TEST` or `PRODUCTION`. The frontend shows it as the environment label (build argument `VITE_DSF_ENVIRONMENT`).
