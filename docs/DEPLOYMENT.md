@@ -43,6 +43,7 @@ All configuration flows through environment variables. Copy `.env.example` (deve
 - `RATE_LIMIT_CERT_LOGIN_MAX` (default 120), `RATE_LIMIT_CERT_LOGIN_WINDOW_MS` (default 900000). Limit of `POST /auth/client-cert-login` per presented certificate (SHA-512 fingerprint, the IP when there is none). Separate from the tight OTP bucket because the single-page app logs in on every reload and new tab.
 - `RATE_LIMIT_CERT_LOGIN_FAIL_MAX` (default 30), `RATE_LIMIT_CERT_LOGIN_FAIL_WINDOW_MS` (default 900000). Failed `POST /auth/client-cert-login` attempts per source IP, whichever certificate was presented; successful logins do not count.
 
+- `RATE_LIMIT_FHIR_MAX` (default 120), `RATE_LIMIT_FHIR_WINDOW_MS` (default 900000). Limit of all `/fhir/*` requests per presented client certificate (SHA-512 fingerprint, the IP when there is none); the answer is a FHIR `OperationOutcome` with status 429. The purge bundle additionally has `RATE_LIMIT_PURGE_*` (10 per 15 min).
 - Further per-route limits: `RATE_LIMIT_REFRESH_*` (60 per 15 min), `RATE_LIMIT_STEPUP_*` (20 per 15 min), `RATE_LIMIT_BACKUP_DOWNLOAD_*` (10 per 15 min), `RATE_LIMIT_ONBOARDING_*` (10 per 15 min), `RATE_LIMIT_INCIDENT_REPORT_*` (10 per hour); each has a `_MAX` and a `_WINDOW_MS` variable.
 
 **Admin team:**

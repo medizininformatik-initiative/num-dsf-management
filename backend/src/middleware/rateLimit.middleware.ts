@@ -12,7 +12,7 @@
  * use stays far below 100/min, so the default is kept. nginx's per-IP limit is
  * only a coarse safety net above this per-user control.
  */
-import rateLimit from 'express-rate-limit';
+import rateLimit, { type RateLimitExceededEventHandler } from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
 import { redis } from '../services/redis.service';
 import { verifyAccessToken } from '../services/auth.service';
@@ -144,32 +144,47 @@ export const incidentReportRateLimit = rateLimit({
   message: { error: { code: 'RATE_LIMITED', message: 'Too many incident reports. Please wait.' } },
 });
 
-// The purge bundle is rebuilt from every stored allow-list version on each fetch; cap it per
-// client certificate (SHA-512 fingerprint, proxy-verified), falling back to the IP. A real site
-// fetches it a handful of times at most. Answers a FHIR OperationOutcome like the rest of /fhir.
-export const purgeRateLimit = rateLimit({
-  windowMs: parseInt(process.env.RATE_LIMIT_PURGE_WINDOW_MS || '900000'),
-  max: parseInt(process.env.RATE_LIMIT_PURGE_MAX || '10'),
-  store: createRedisStore('fhir-purge'),
-  keyGenerator: (req) => {
-    const fp = extractClientCert(req)?.fingerprint;
-    return fp ? `cert:${fp}` : req.ip || 'unknown';
-  },
-  standardHeaders: true,
-  legacyHeaders: false,
-  handler: (_req, res) => {
+// Rate-limit keys for the /fhir routes: the client certificate (SHA-512 fingerprint,
+// proxy-verified), falling back to the IP. Throttled callers get a FHIR OperationOutcome.
+const fhirKey = (req: Parameters<typeof extractClientCert>[0]): string => {
+  const fp = extractClientCert(req)?.fingerprint;
+  return fp ? `cert:${fp}` : req.ip || 'unknown';
+};
+const fhirThrottled =
+  (diagnostics: string): RateLimitExceededEventHandler =>
+  (_req, res) => {
     res
       .status(429)
       .type('application/fhir+json')
       .send(
         JSON.stringify({
           resourceType: 'OperationOutcome',
-          issue: [
-            { severity: 'error', code: 'throttled', diagnostics: 'Too many purge requests.' },
-          ],
+          issue: [{ severity: 'error', code: 'throttled', diagnostics }],
         }),
       );
-  },
+  };
+
+// The purge bundle is rebuilt from every stored allow-list version on each fetch; cap it per
+// client certificate. A real site fetches it a handful of times at most.
+export const purgeRateLimit = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_PURGE_WINDOW_MS || '900000'),
+  max: parseInt(process.env.RATE_LIMIT_PURGE_MAX || '10'),
+  store: createRedisStore('fhir-purge'),
+  keyGenerator: fhirKey,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: fhirThrottled('Too many purge requests.'),
+});
+
+// All /fhir routes (allow list, purge): the DSF servers poll them, a real site needs few requests.
+export const fhirRateLimit = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_FHIR_WINDOW_MS || '900000'),
+  max: parseInt(process.env.RATE_LIMIT_FHIR_MAX || '120'),
+  store: createRedisStore('fhir'),
+  keyGenerator: fhirKey,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: fhirThrottled('Too many requests.'),
 });
 
 export const apiRateLimit = rateLimit({
