@@ -97,3 +97,12 @@ and a renewed certificate starts unconfirmed. Admins see an info note
 (`CERT_POSSESSION_UNVERIFIED`) on a request for each unconfirmed certificate.
 The certificates card also shows each certificate's validity start, full
 subject DN and DNS alternative names.
+
+### "Can I get fewer e-mails?"
+Yes. Under **Security > Notifications** every admin switches four events on or
+off for themselves: a new request, the reminder about pending requests, the
+first approval (a second vote is needed) and the result (approved or rejected).
+Incidents, admin rights, admin certificates and the expiry of your own
+certificate are always sent. The last admin still receiving an event cannot
+switch it off (`LAST_RECIPIENT`), because without that e-mail a request could
+be approved after 7 days without anyone having reviewed it.
