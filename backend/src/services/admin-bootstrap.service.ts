@@ -86,13 +86,13 @@ export async function bootstrapAdminCertFingerprints(
       return;
     }
 
-    for (const pair of pairs) {
+    for (const [index, pair] of pairs.entries()) {
       const eqIdx = pair.indexOf('=');
       const email = (eqIdx === -1 ? '' : pair.slice(0, eqIdx)).trim().toLowerCase();
       const fingerprint = normalizeFingerprint(eqIdx === -1 ? '' : pair.slice(eqIdx + 1));
       if (!email || !isValidSha512Fingerprint(fingerprint)) {
         logger.warn(
-          `[admin-bootstrap] skipping invalid IMI_ADMIN_CERT_FINGERPRINTS entry: "${pair}"`,
+          `[admin-bootstrap] skipping invalid IMI_ADMIN_CERT_FINGERPRINTS entry #${index + 1}`,
         );
         continue;
       }
