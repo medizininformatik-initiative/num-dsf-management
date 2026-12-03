@@ -252,8 +252,8 @@ Nur Administratoren brauchen eine Authenticator-App, und nur für heikle Aktione
 
 - **Erste Anmeldung.** Ein Admin ohne TOTP kommt nach der Zertifikats-Anmeldung nur auf die Einrichtungsseite (alle anderen API-Routen antworten `403 TOTP_ENROLMENT_REQUIRED`): QR-Code scannen, ersten Code eingeben, danach erscheint die **TAN-Liste** (10 Einmal-Codes). Sie lässt sich als .txt speichern und drucken; weiter geht es erst nach der Bestätigung „TAN-Liste sicher aufbewahrt“. Jeder Schritt steht im Audit-Log (`TOTP_SETUP`).
 - **Bestätigen heikler Aktionen.** Zertifikat plus 6-stelliger Code **oder** eine TAN (Umschalter „Stattdessen TAN verwenden“). Eine TAN gilt genau einmal.
-- **TAN-Liste erneuern.** **Sicherheit** in der Admin-Navigation: zeigt die Zahl der verbleibenden TANs (Warnung ab 3), „Neue TAN-Liste erzeugen“ (Step-up; die alte Liste ist sofort ungültig).
-- **Telefon verloren, TAN-Liste noch da.** Mit dem Zertifikat anmelden, unter **Sicherheit** „Neue Authenticator-App einrichten“ wählen, mit einer TAN bestätigen, QR-Code mit dem neuen Gerät scannen. Das erneuert zugleich die TAN-Liste. Auch heikle Aktionen lassen sich bis dahin mit einer TAN bestätigen.
+- **TAN-Liste erneuern.** **Mein Konto** in der Admin-Navigation: zeigt die Zahl der verbleibenden TANs (Warnung ab 3), „Neue TAN-Liste erzeugen“ (Step-up; die alte Liste ist sofort ungültig).
+- **Telefon verloren, TAN-Liste noch da.** Mit dem Zertifikat anmelden, unter **Mein Konto** „Neue Authenticator-App einrichten“ wählen, mit einer TAN bestätigen, QR-Code mit dem neuen Gerät scannen. Das erneuert zugleich die TAN-Liste. Auch heikle Aktionen lassen sich bis dahin mit einer TAN bestätigen.
 - **Telefon und TAN-Liste verloren.** Das Vier-Augen-Verfahren aus „Admin-Zertifikat abgelaufen oder verloren“ ersetzt nur Zertifikate; TOTP hängt am Konto und wird dadurch nicht zurückgesetzt. Ein Zurücksetzen im Portal gibt es bewusst nicht (ein einzelner kompromittierter Admin-Zugang soll TOTP nicht umgehen können). Der Serverbetreiber setzt TOTP auf dem Server zurück, danach richtet der Admin bei der nächsten Anmeldung alles neu ein:
 
   ```bash
