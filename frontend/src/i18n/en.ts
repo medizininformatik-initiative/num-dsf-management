@@ -2632,8 +2632,8 @@ export const en = {
   tanPrintHeading: 'TAN list ({env})',
   tanFileNote: 'Each TAN can be used once. Keep this list offline in a safe place.',
   // Security page and low-TAN warning
-  securityTitle: 'Security',
-  securitySubtitle: 'Your authenticator app and TAN list.',
+  securityTitle: 'My account',
+  securitySubtitle: 'Your authenticator app sign-in, your TAN list and your e-mail notifications.',
   securityOnlyAdmins:
     'Only administrators use an authenticator app. Sites sign in with their certificate alone.',
   securityTotpActive: 'Authenticator app active',
@@ -2661,7 +2661,7 @@ export const en = {
   mailPrefSaved: 'Saved',
   mailPrefSaveFailed: 'The setting could not be saved.',
   securityLowBannerLink: 'Open security settings',
-  navSecurity: 'Security',
+  navSecurity: 'My account',
   incidentFlowTitle: 'How an incident is handled',
   incidentFlowIntro:
     'Select a step to see who does it, what happens automatically and what is logged.',

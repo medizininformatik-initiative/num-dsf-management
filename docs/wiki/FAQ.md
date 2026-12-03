@@ -99,7 +99,7 @@ The certificates card also shows each certificate's validity start, full
 subject DN and DNS alternative names.
 
 ### "Can I get fewer e-mails?"
-Yes. Under **Security > Notifications** every admin switches four events on or
+Yes. Under **My account > Notifications** every admin switches four events on or
 off for themselves: a new request, the reminder about pending requests, the
 first approval (a second vote is needed) and the result (approved or rejected).
 Incidents, admin rights, admin certificates and the expiry of your own

@@ -2693,8 +2693,9 @@ export const de: Record<TranslationKey, string> = {
   tanPrintHeading: 'TAN-Liste ({env})',
   tanFileNote: 'Jede TAN gilt nur einmal. Bewahren Sie die Liste offline und sicher auf.',
   // Sicherheitsseite und Warnung bei wenigen TANs
-  securityTitle: 'Sicherheit',
-  securitySubtitle: 'Ihre Authenticator-App und Ihre TAN-Liste.',
+  securityTitle: 'Mein Konto',
+  securitySubtitle:
+    'Ihre Anmeldung per Authenticator-App, Ihre TAN-Liste und Ihre E-Mail-Benachrichtigungen.',
   securityOnlyAdmins:
     'Nur Administratoren nutzen eine Authenticator-App. Standorte melden sich allein mit ihrem Zertifikat an.',
   securityTotpActive: 'Authenticator-App aktiv',
@@ -2722,7 +2723,7 @@ export const de: Record<TranslationKey, string> = {
   mailPrefSaved: 'Gespeichert',
   mailPrefSaveFailed: 'Die Einstellung konnte nicht gespeichert werden.',
   securityLowBannerLink: 'Sicherheitseinstellungen öffnen',
-  navSecurity: 'Sicherheit',
+  navSecurity: 'Mein Konto',
   incidentFlowTitle: 'So läuft ein Vorfall ab',
   incidentFlowIntro:
     'Wählen Sie einen Schritt, um zu sehen, wer ihn ausführt, was automatisch geschieht und was protokolliert wird.',
