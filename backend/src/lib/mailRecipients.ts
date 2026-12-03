@@ -9,8 +9,16 @@
 
 /** True for an address whose domain is in the reserved `.invalid` TLD. */
 export function isUndeliverableAddress(address: string): boolean {
-  const m = /<([^>]*)>\s*$/.exec(address);
-  const bare = (m ? m[1] : address).trim().toLowerCase();
+  // "Name <a@b>" form, parsed without a regex (no backtracking on long runs of '<').
+  const lt = address.lastIndexOf('<');
+  const gt = address.lastIndexOf('>');
+  const bare = (
+    lt !== -1 && gt > lt && address.slice(gt + 1).trim() === ''
+      ? address.slice(lt + 1, gt)
+      : address
+  )
+    .trim()
+    .toLowerCase();
   const at = bare.lastIndexOf('@');
   return (
     at !== -1 &&

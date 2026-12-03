@@ -26,8 +26,20 @@ describe('isUndeliverableAddress', () => {
     ['site@invalid.example.de', false],
     ['admin@klinik.example.de', false],
     ['no-at-sign', false],
+    ['Name <a@b.invalid>', true],
+    ['a@b.invalid', true],
+    ['  Name <a@b.invalid>  ', true],
+    ['  a@b.invalid  ', true],
+    ['Name <a@b.example.de>', false],
   ])('%s -> %s', (address, expected) => {
     expect(isUndeliverableAddress(address)).toBe(expected);
+  });
+
+  it('handles a long run of "<" quickly', () => {
+    const start = Date.now();
+    expect(isUndeliverableAddress('<'.repeat(100000))).toBe(false);
+    expect(isUndeliverableAddress('<'.repeat(100000) + 'x@y.invalid')).toBe(true);
+    expect(Date.now() - start).toBeLessThan(1000);
   });
 });
 
