@@ -137,8 +137,9 @@ export function InstanceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
               <button
                 type="button"
                 onClick={() => select(inst.id)}
+                title={inst.label}
                 aria-current={isActive ? 'true' : undefined}
-                className={`min-w-0 flex-1 self-stretch whitespace-normal break-words rounded-control py-1.5 pl-[10px] text-left ${SIDEBAR_TEXT} ${
+                className={`h-full min-w-0 flex-1 truncate rounded-control pl-[10px] text-left ${SIDEBAR_TEXT} ${
                   isActive ? 'font-semibold' : 'font-medium'
                 } ${ROW_FOCUS}`}
               >
