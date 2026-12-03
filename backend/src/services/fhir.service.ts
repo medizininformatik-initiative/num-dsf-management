@@ -387,9 +387,11 @@ export interface BundleVersionMeta {
 }
 
 /**
- * Receiver view of an input: every other approved organization with
- * endpoints, thumbprints and affiliations, plus the receiver's own
- * affiliations for this endpoint (only once the receiver itself is approved).
+ * Receiver view of an input: the other approved organizations of the
+ * endpoint's parents (networks) with endpoints, thumbprints and affiliations,
+ * reduced to what they share with it, plus the receiver's own affiliations
+ * for this endpoint (only once the receiver itself is approved). Entries
+ * outside the scope are deleted (lib/allowListScope).
  * The receiver's own Organization and Endpoint are left out; its DSF server
  * already holds them. With `version`, Bundle.meta carries versionId and
  * lastUpdated so the DSF client can tell versions apart.

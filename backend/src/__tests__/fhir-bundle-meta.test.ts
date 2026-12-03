@@ -91,11 +91,10 @@ describe('Bundle meta + per-resource meta (Phase A)', () => {
   });
 
   it('tenant-scoped generateBundle carries the tags and never the receiver itself', async () => {
-    const receiver = await seedSite({ label: 'meta-receiver', approval: null });
-    const peer = await seedSite({
-      label: 'meta-peer',
-      memberships: [{ parent: 'meta-verbund.example.de', roles: ['DIC'] }],
-    });
+    // Receiver bundles only carry the receiver's own networks, so both share one.
+    const memberships = [{ parent: 'meta-verbund.example.de', roles: ['DIC'] }];
+    const receiver = await seedSite({ label: 'meta-receiver', memberships });
+    const peer = await seedSite({ label: 'meta-peer', memberships });
     try {
       const bundle = (await generateBundle(
         receiver.instanceId,

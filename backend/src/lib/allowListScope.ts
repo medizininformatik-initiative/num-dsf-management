@@ -11,16 +11,26 @@
  *   Endpoints, OrganizationAffiliations).
  * - Member with a shared parent: reduced to the shared affiliations and the
  *   endpoints they reference; the rest is deleted.
- * - Parent organization outside the scope: deleted, unless it is itself a
- *   visible member (the builder never deletes what it publishes).
+ * - Parent organization outside the scope: returned as removedParents, which
+ *   the builder deletes after everything that references them, unless the
+ *   parent is itself a visible member or the receiver.
  * Withdrawn organizations stay as they are.
- * Dependencies: lib/allowListBundle (types only)
+ * Dependencies: lib/allowListBundle
  */
-import type { AllowListMember, AllowListRemoval } from './allowListBundle';
+import { isPublishable, type AllowListMember, type AllowListRemoval } from './allowListBundle';
+
+function toFullRemoval(m: AllowListMember): AllowListRemoval {
+  return {
+    identifier: m.identifier,
+    endpoints: m.endpoints.map((e) => e.identifier),
+    affiliations: m.affiliations.map((a) => ({ parent: a.parent, endpoint: a.endpoint })),
+  };
+}
 
 export interface ScopedMembers {
   members: AllowListMember[];
   removed: AllowListRemoval[];
+  removedParents: string[];
 }
 
 /**
@@ -41,18 +51,20 @@ export function scopeToParents(
   for (const m of others) {
     const shared = m.affiliations.filter((a) => parents.has(a.parent));
     if (shared.length === 0) {
-      removed.push({
-        identifier: m.identifier,
-        endpoints: m.endpoints.map((e) => e.identifier),
-        affiliations: m.affiliations.map((a) => ({ parent: a.parent, endpoint: a.endpoint })),
-      });
+      removed.push(toFullRemoval(m));
       continue;
     }
     const keptEndpoints = new Set(shared.map((a) => a.endpoint));
+    const reduced = m.endpoints.filter((e) => keptEndpoints.has(e.identifier));
+    // The builder skips a member it cannot publish, and its DELETEs with it.
+    if (m.thumbprints.length === 0 || reduced.length === 0) {
+      removed.push(toFullRemoval(m));
+      continue;
+    }
     members.push({
       ...m,
       affiliations: shared,
-      endpoints: m.endpoints.filter((e) => keptEndpoints.has(e.identifier)),
+      endpoints: reduced,
       removedAffiliations: [
         ...m.removedAffiliations,
         ...m.affiliations
@@ -67,6 +79,7 @@ export function scopeToParents(
   }
 
   // Parents outside the scope that any site might still hold.
+  const removedParents: string[] = [];
   const outside = new Set<string>();
   const collect = (list: Array<{ parent: string }>) =>
     list.forEach((a) => a.parent && !parents.has(a.parent) && outside.add(a.parent));
@@ -75,14 +88,10 @@ export function scopeToParents(
     collect(m.removedAffiliations);
   }
   stored.removed.forEach((r) => collect(r.affiliations));
-  const alreadyRemoved = new Set(removed.map((r) => r.identifier));
   const visible = new Set(members.map((m) => m.identifier));
   for (const parent of Array.from(outside).sort()) {
-    if (parent === receiverOrganization || visible.has(parent) || alreadyRemoved.has(parent)) {
-      continue;
-    }
-    removed.push({ identifier: parent, endpoints: [], affiliations: [] });
+    if (parent !== receiverOrganization && !visible.has(parent)) removedParents.push(parent);
   }
 
-  return { members, removed };
+  return { members, removed, removedParents };
 }
