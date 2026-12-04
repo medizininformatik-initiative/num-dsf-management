@@ -255,6 +255,14 @@ export function computeAnomalyFlags(rows: AnomalyRow[]): Map<string, AnomalyFlag
         severity: diff.decision === 'approve' ? 'warning' : 'info',
       });
     }
+    // Four-eyes TOTP reset requests: the approval that resets a colleague's second
+    // factor is a warning, opening / rejecting / cancelling / expiring is informational.
+    if (diff.action === 'totp_reset_request') {
+      push(flags, r.id, {
+        code: 'ADMIN_CHANGE',
+        severity: diff.decision === 'approve' ? 'warning' : 'info',
+      });
+    }
     // An admin enabling a certificate as login for an organization.
     if (diff.action === 'login_certificate' && diff.change === 'enable') {
       push(flags, r.id, { code: 'ADMIN_CHANGE', severity: 'info' });
