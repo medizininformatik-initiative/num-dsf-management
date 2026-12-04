@@ -6,10 +6,14 @@
  * and the one-pending-per-target unique key.
  * Dependencies: supertest, app, db, services/admin-totp-reset-requests, auditAnomalies
  */
-jest.mock('../../services/totp.service', () => ({
-  ...jest.requireActual('../../services/totp.service'),
-  verifyTotpCode: jest.fn().mockResolvedValue(true),
-}));
+jest.mock('../../services/totp.service', () => {
+  const actual = jest.requireActual('../../services/totp.service');
+  return {
+    ...actual,
+    resetTotp: jest.fn(actual.resetTotp),
+    verifyTotpCode: jest.fn().mockResolvedValue(true),
+  };
+});
 jest.mock('../../services/notification.service', () => ({
   ...jest.requireActual('../../services/notification.service'),
   sendTotpResetRequestEmail: jest.fn().mockResolvedValue(undefined),
@@ -27,6 +31,7 @@ import { getTestToken } from '../helpers/auth';
 import { signGrant } from '../../lib/adminGrants';
 import { sendTotpResetRequestEmail } from '../../services/notification.service';
 import { revokeAllSessions } from '../../services/auth.service';
+import { resetTotp } from '../../services/totp.service';
 import { expireStaleRequests } from '../../services/admin-totp-reset-requests.service';
 import { computeAnomalyFlags } from '../../services/auditAnomalies';
 
@@ -43,6 +48,7 @@ const BASE = '/api/v1/admin/totp-reset-requests';
 const code = { totpCode: '123456' };
 const mail = sendTotpResetRequestEmail as jest.Mock;
 const revoke = revokeAllSessions as jest.Mock;
+const reset = resetTotp as jest.Mock;
 const token = (u: { email: string; id: string }) => `Bearer ${getTestToken(u.email, u.id)}`;
 
 async function grantAdmin(email: string): Promise<void> {
@@ -161,6 +167,34 @@ describe('approval', () => {
     expect(ops.map((o) => o.operation)).toEqual(expect.arrayContaining(['APPROVE', 'TOTP_SETUP']));
     expect([...recipients('approved')].sort()).toEqual([A.email, B.email].sort());
     expect((await db('totp_reset_requests').where({ id }).first()).status).toBe('APPROVED');
+  });
+
+  it('still audits and mails when ending the sessions fails', async () => {
+    const id = await openRequest();
+    mail.mockClear();
+    revoke.mockRejectedValueOnce(new Error('redis down'));
+    await post(`${BASE}/${id}/approve`, C).expect(200);
+    expect((await db('totp_reset_requests').where({ id }).first()).status).toBe('APPROVED');
+    const user = await db('users').where({ id: B.id }).first();
+    expect(user.totp_secret).toBeNull();
+    const rows = await db('audit_logs').where({ user_email: C.email, resource_id: id });
+    expect(rows.map((r) => r.operation)).toEqual(expect.arrayContaining(['APPROVE', 'TOTP_SETUP']));
+    const setup = rows.find((r) => r.operation === 'TOTP_SETUP');
+    expect(parse(setup.diff_json)).toMatchObject({ sessionsRevoked: false });
+    expect([...recipients('approved')].sort()).toEqual([A.email, B.email].sort());
+  });
+
+  it('puts the request back to PENDING when the reset itself fails', async () => {
+    const id = await openRequest();
+    reset.mockRejectedValueOnce(new Error('db down'));
+    const failed = await post(`${BASE}/${id}/approve`, C);
+    expect(failed.status).toBeGreaterThanOrEqual(400);
+    expect(failed.body.error.code).toBe('OPERATION_FAILED');
+    const row = await db('totp_reset_requests').where({ id }).first();
+    expect(row).toMatchObject({ status: 'PENDING', decided_by: null, decided_at: null });
+    expect(revoke).not.toHaveBeenCalled();
+    const ops = await db('audit_logs').where({ user_email: C.email, resource_id: id });
+    expect(ops.filter((o) => o.operation === 'APPROVE')).toHaveLength(0);
   });
 
   it('is refused for requester, target and same site', async () => {
