@@ -18,17 +18,22 @@
  *  - a new allow-list version (MANUAL) is published right away. When that fails
  *    the removal still stands and the response says so; an admin then creates
  *    the version by hand.
+ * Mails (fire-and-forget, never block): request -> other admins, cancel -> admins,
+ * confirm -> admins and the removed site's contacts (captured before the removal).
  * Dependencies: db/connection, audit.service, org-login-certificates.service,
- *               scope-revocation.service, bundle-versions.service, lib/approvalState
+ *               scope-revocation.service, bundle-versions.service, lib/approvalState,
+ *               lib/adminGrants, notification.service
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { siteOfEmail } from '../lib/approvalState';
 import { logger } from '../lib/logger';
 import { writeAuditLog } from './audit.service';
-import { removeAllForOrganization } from './org-login-certificates.service';
+import { loginNoticeRecipients, removeAllForOrganization } from './org-login-certificates.service';
 import { revokeInstanceSessions } from './scope-revocation.service';
 import { createSnapshot } from './bundle-versions.service';
+import { adminsExcept } from '../lib/adminGrants';
+import { sendInstanceRemovalEmail } from './notification.service';
 
 export type RemovalStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 
@@ -82,6 +87,33 @@ function toApi(r: Row): InstanceRemoval {
   };
 }
 
+/** Fire a mail without ever failing or delaying the operation. */
+function notify(promise: Promise<unknown>, what: string): void {
+  promise.catch((err) => logger.error({ err }, `[InstanceRemoval] ${what} mail failed`));
+}
+
+async function orgNameOf(organizationId: string | null, fallback: string): Promise<string> {
+  if (!organizationId) return fallback;
+  try {
+    const org = await db('organizations').where({ identifier: organizationId }).first('name');
+    return org?.name || organizationId;
+  } catch {
+    return organizationId;
+  }
+}
+
+/** Admin mail for one step; recipients are resolved inside, so a failure only logs. */
+function mailAdmins(
+  what: string,
+  recipients: () => Promise<string[]>,
+  opts: Parameters<typeof sendInstanceRemovalEmail>[1],
+): void {
+  notify(
+    recipients().then((to) => sendInstanceRemovalEmail(to, opts)),
+    what,
+  );
+}
+
 function isDuplicateKey(err: unknown): boolean {
   return (err as { code?: string } | null)?.code === 'ER_DUP_ENTRY';
 }
@@ -121,7 +153,9 @@ export async function requestRemoval(
   const instance = await db('instances').where({ id: instanceId }).first('id', 'removed_at');
   if (!instance) throw new InstanceRemovalError('INSTANCE_NOT_FOUND');
   if (instance.removed_at) throw new InstanceRemovalError('ALREADY_REMOVED');
-  const org = await db('organizations').where({ instance_id: instanceId }).first('identifier');
+  const org = await db('organizations')
+    .where({ instance_id: instanceId })
+    .first('identifier', 'name');
   const id = uuidv4();
   try {
     await db('instance_removal_requests').insert({
@@ -139,6 +173,13 @@ export async function requestRemoval(
   }
   const row: Row = await db('instance_removal_requests').where({ id }).first();
   await audit(lower(requestedBy), 'CREATE', row, 'instance_removal_request', ip, {
+    reason: clean,
+  });
+  mailAdmins('request', () => adminsExcept(requestedBy), {
+    event: 'requested',
+    audience: 'admins',
+    orgName: org?.name || org?.identifier || instanceId,
+    requestedBy: lower(requestedBy),
     reason: clean,
   });
   return toApi(row);
@@ -175,6 +216,14 @@ export async function cancelRemoval(id: string, requester: string, ip: string): 
     .update({ status: 'CANCELLED', decided_by: lower(requester), decided_at: new Date() });
   if (!won) throw new InstanceRemovalError('NOT_PENDING');
   await audit(lower(requester), 'DELETE', row, 'instance_removal_cancel', ip);
+  mailAdmins('cancel', () => adminsExcept(), {
+    event: 'cancelled',
+    audience: 'admins',
+    orgName: await orgNameOf(row.organization_id, row.instance_id),
+    requestedBy: row.requested_by,
+    decidedBy: lower(requester),
+    reason: row.reason,
+  });
 }
 
 export interface RemovalResult {
@@ -201,6 +250,12 @@ export async function confirmRemoval(
   if (!requesterSite || !confirmerSite || requesterSite === confirmerSite) {
     throw new InstanceRemovalError('SAME_SITE');
   }
+
+  // Captured before the removal: afterwards the site no longer resolves.
+  const siteRecipients = row.organization_id
+    ? await loginNoticeRecipients(row.organization_id).catch(() => [] as string[])
+    : [];
+  const orgName = await orgNameOf(row.organization_id, row.instance_id);
 
   const now = new Date();
   await db.transaction(async (trx) => {
@@ -256,5 +311,23 @@ export async function confirmRemoval(
     sessionsRevoked,
     versionNumber,
   });
+  mailAdmins('confirm', () => adminsExcept(), {
+    event: 'confirmed',
+    audience: 'admins',
+    orgName,
+    requestedBy: row.requested_by,
+    decidedBy: by,
+    reason: row.reason,
+  });
+  notify(
+    sendInstanceRemovalEmail(siteRecipients, {
+      event: 'confirmed',
+      audience: 'site',
+      orgName,
+      requestedBy: row.requested_by,
+      decidedBy: by,
+    }),
+    'confirm (site)',
+  );
   return { removal: toApi(done), versionNumber, published: versionNumber !== null };
 }

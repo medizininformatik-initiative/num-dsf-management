@@ -3,14 +3,21 @@
  * An admin requests the restore of a version; a second admin from a DIFFERENT
  * site approves (which publishes the new RESTORE version) or rejects it. No
  * self-approval, one pending request at a time, the first decision is final.
- * Dependencies: db/connection, uuid, lib/approvalState, audit.service,
- *               bundle-versions.service
+ * Mails (fire-and-forget, never block): request -> other admins, approve -> admins
+ * (the sites get the normal new-version mail), reject/cancel -> the requester.
+ * Dependencies: db/connection, uuid, lib/approvalState, lib/adminGrants, lib/logger,
+ *               audit.service, bundle-versions.service, notification.service,
+ *               site-bundle-notice.service
  */
 import { db } from '../db/connection';
 import { v4 as uuidv4 } from 'uuid';
 import { siteOfEmail } from '../lib/approvalState';
 import { writeAuditLog } from './audit.service';
 import { restoreVersion } from './bundle-versions.service';
+import { adminsExcept } from '../lib/adminGrants';
+import { logger } from '../lib/logger';
+import { sendBundleRestoreEmail } from './notification.service';
+import { notifyAllSitesOfVersion } from './site-bundle-notice.service';
 
 export class RestoreRequestError extends Error {
   constructor(
@@ -39,6 +46,25 @@ export interface RestoreRequestView {
 }
 
 const lower = (s: string): string => s.toLowerCase().trim();
+
+/** Fire a mail without ever failing or delaying the operation. */
+function mail(
+  recipients: () => Promise<string[]>,
+  opts: Parameters<typeof sendBundleRestoreEmail>[1],
+): void {
+  recipients()
+    .then((to) => sendBundleRestoreEmail(to, opts))
+    .catch((err) => logger.error({ err }, `[BundleRestore] ${opts.event} mail failed`));
+}
+
+async function sourceNumberOf(id: string): Promise<number | null> {
+  try {
+    const v = await db('bundle_versions').where({ id }).first('version_number');
+    return v?.version_number ?? null;
+  } catch {
+    return null;
+  }
+}
 
 async function loadSource(id: string): Promise<{ version_number: number }> {
   const source = await db('bundle_versions')
@@ -113,6 +139,12 @@ export async function createRestoreRequest(
     { step: 'REQUEST', sourceVersion: source.version_number, reason },
     ipAddress,
   );
+  mail(() => adminsExcept(requestedBy), {
+    event: 'requested',
+    sourceVersion: source.version_number,
+    requestedBy: lower(requestedBy),
+    reason,
+  });
   return { id, sourceVersionNumber: source.version_number };
 }
 
@@ -199,6 +231,17 @@ export async function approveRestoreRequest(
       },
       ipAddress,
     );
+    mail(() => adminsExcept(), {
+      event: 'approved',
+      sourceVersion: result.restoredFromVersion,
+      resultingVersion: result.versionNumber,
+      requestedBy: req.requested_by,
+      decidedBy: lower(approverEmail),
+      reason: req.reason,
+    });
+    notifyAllSitesOfVersion(result.id).catch((err) =>
+      logger.error({ err }, '[BundleRestore] site notification failed'),
+    );
     return {
       id: result.id,
       versionNumber: result.versionNumber,
@@ -230,6 +273,15 @@ export async function rejectRestoreRequest(
   if (!clean) throw new RestoreRequestError('REASON_REQUIRED', 'Rejection comment required');
   await claim(rid, 'REJECTED', rejectorEmail, clean);
   await audit(rejectorEmail, rid, 'REJECT', { step: 'REJECT', comment: clean }, ipAddress);
+  const sourceVersion = await sourceNumberOf(req.source_version_id);
+  mail(async () => [lower(req.requested_by)], {
+    event: 'rejected',
+    sourceVersion,
+    requestedBy: lower(req.requested_by),
+    decidedBy: lower(rejectorEmail),
+    reason: req.reason,
+    comment: clean,
+  });
 }
 
 export async function cancelRestoreRequest(
@@ -246,4 +298,11 @@ export async function cancelRestoreRequest(
   }
   await claim(rid, 'CANCELLED', requesterEmail, null);
   await audit(requesterEmail, rid, 'DELETE', { step: 'CANCEL' }, ipAddress);
+  const sourceVersion = await sourceNumberOf(req.source_version_id);
+  mail(async () => [lower(req.requested_by)], {
+    event: 'cancelled',
+    sourceVersion,
+    requestedBy: lower(req.requested_by),
+    reason: req.reason,
+  });
 }

@@ -81,3 +81,10 @@ export async function listVerifiedAdminEmails(): Promise<string[]> {
   const grants = await db('admin_grants');
   return grants.filter(verifyGrant).map((g: AdminGrant) => g.email);
 }
+
+/** Verified admin e-mails (lower-cased, de-duplicated) without the given addresses. */
+export async function adminsExcept(...emails: string[]): Promise<string[]> {
+  const skip = new Set(emails.map((e) => e.toLowerCase().trim()));
+  const all = (await listVerifiedAdminEmails()).map((e) => e.toLowerCase().trim());
+  return [...new Set(all)].filter((e) => !skip.has(e));
+}
