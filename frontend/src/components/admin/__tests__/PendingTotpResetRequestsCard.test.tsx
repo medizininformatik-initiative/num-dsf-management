@@ -17,7 +17,10 @@ const api = vi.hoisted(() => ({
   reject: vi.fn(),
   cancel: vi.fn(),
 }));
-vi.mock('../../../api/adminTotpResetRequests.api', () => ({ adminTotpResetRequestsApi: api }));
+vi.mock('../../../api/adminTotpResetRequests.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../api/adminTotpResetRequests.api')>()),
+  adminTotpResetRequestsApi: api,
+}));
 
 import { PendingTotpResetRequestsCard } from '../PendingTotpResetRequestsCard';
 

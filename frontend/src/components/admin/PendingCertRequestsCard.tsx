@@ -18,6 +18,7 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { StatusPill } from '../ui/StatusPill';
 import { formatDate, relTime } from '../../lib/dateUtils';
+import { approveBlocker, sameEmail, type ApprovalBlocker } from '../../lib/approvalBlocker';
 import { useI18n } from '../../stores/i18n.store';
 import type { TranslationKey } from '../../i18n/en';
 
@@ -25,20 +26,11 @@ const CERT_REQUESTS_KEY = ['admin', 'certificates', 'requests'] as const;
 
 type Kind = 'approve' | 'reject' | 'cancel';
 
-const siteOf = (email: string) => (email.split('@')[1] || '').toLowerCase();
-const same = (a: string, b: string | null) => b != null && a.toLowerCase() === b.toLowerCase();
-
-/** Why this viewer cannot approve, as a translation key (null = may approve). */
-export function approveBlocker(
-  req: { requestedBy: string; targetEmail: string },
-  me: string | null,
-): TranslationKey | null {
-  if (me == null) return null;
-  if (same(req.requestedBy, me)) return 'adminCertReqOwnHint';
-  if (same(req.targetEmail, me)) return 'adminCertReqTargetHint';
-  if (siteOf(req.requestedBy) === siteOf(me)) return 'adminCertReqSameSiteHint';
-  return null;
-}
+const BLOCKER_HINT: Record<ApprovalBlocker, TranslationKey> = {
+  own: 'adminCertReqOwnHint',
+  target: 'adminCertReqTargetHint',
+  site: 'adminCertReqSameSiteHint',
+};
 
 export function PendingCertRequestsCard({ meEmail }: { meEmail: string | null }) {
   const { t, lang } = useI18n();
@@ -133,8 +125,9 @@ export function PendingCertRequestsCard({ meEmail }: { meEmail: string | null })
       <p className="mt-1 text-sm text-[color:var(--text-secondary)]">{t('adminCertReqHint')}</p>
       <ul className="mt-4 divide-y divide-[color:var(--border)]">
         {pending.map((req) => {
-          const blocker = approveBlocker(req, meEmail);
-          const mine = same(req.requestedBy, meEmail);
+          const reason = approveBlocker(req, meEmail);
+          const blocker = reason ? BLOCKER_HINT[reason] : null;
+          const mine = sameEmail(req.requestedBy, meEmail);
           const hintId = `${titleId}-${req.id}`;
           return (
             <li

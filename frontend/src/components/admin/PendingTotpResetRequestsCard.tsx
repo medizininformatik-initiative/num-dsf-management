@@ -5,7 +5,7 @@
  * reject through a StepUpConfirmDialog; the buttons are disabled with a written
  * reason for the requester, the target and admins of the requester's site. The
  * requester can cancel. Renders nothing while no request is pending.
- * Dependencies: adminTotpResetRequestsApi, approveBlocker (PendingCertRequestsCard),
+ * Dependencies: adminTotpResetRequestsApi, approveBlocker (lib),
  * useToastMutation, StepUpConfirmDialog, Button, StatusPill, Icon, dateUtils,
  * i18n store, tanstack-query.
  */
@@ -13,9 +13,9 @@ import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   adminTotpResetRequestsApi,
+  TOTP_REQUESTS_KEY,
   type TotpResetRequest,
 } from '../../api/adminTotpResetRequests.api';
-import { approveBlocker } from './PendingCertRequestsCard';
 import { useToastMutation } from '../../hooks/useToastMutation';
 import { StepUpConfirmDialog } from './StepUpConfirmDialog';
 import { FIELD_CLASS, LABEL_CLASS } from './fieldClasses';
@@ -23,19 +23,16 @@ import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { StatusPill } from '../ui/StatusPill';
 import { relTime } from '../../lib/dateUtils';
+import { approveBlocker, sameEmail, type ApprovalBlocker } from '../../lib/approvalBlocker';
 import { useI18n } from '../../stores/i18n.store';
 import type { TranslationKey } from '../../i18n/en';
 
-const TOTP_REQUESTS_KEY = ['admin', 'totp-reset-requests'] as const;
-
 type Kind = 'approve' | 'reject' | 'cancel';
 
-const same = (a: string, b: string | null) => b != null && a.toLowerCase() === b.toLowerCase();
-
-const BLOCKER_HINT: Partial<Record<TranslationKey, TranslationKey>> = {
-  adminCertReqOwnHint: 'totpResetReqOwnHint',
-  adminCertReqTargetHint: 'totpResetReqTargetHint',
-  adminCertReqSameSiteHint: 'totpResetReqSameSiteHint',
+const BLOCKER_HINT: Record<ApprovalBlocker, TranslationKey> = {
+  own: 'totpResetReqOwnHint',
+  target: 'totpResetReqTargetHint',
+  site: 'totpResetReqSameSiteHint',
 };
 
 export function PendingTotpResetRequestsCard({ meEmail }: { meEmail: string | null }) {
@@ -131,9 +128,9 @@ export function PendingTotpResetRequestsCard({ meEmail }: { meEmail: string | nu
       <p className="mt-1 text-sm text-[color:var(--text-secondary)]">{t('totpResetReqHint')}</p>
       <ul className="mt-4 divide-y divide-[color:var(--border)]">
         {pending.map((req) => {
-          const blockerKey = approveBlocker(req, meEmail);
-          const blocker = blockerKey ? (BLOCKER_HINT[blockerKey] ?? null) : null;
-          const mine = same(req.requestedBy, meEmail);
+          const reason = approveBlocker(req, meEmail);
+          const blocker = reason ? BLOCKER_HINT[reason] : null;
+          const mine = sameEmail(req.requestedBy, meEmail);
           const hintId = `${titleId}-${req.id}`;
           return (
             <li
