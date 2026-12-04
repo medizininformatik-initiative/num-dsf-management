@@ -14,6 +14,7 @@ import { writeAuditLog } from './audit.service';
 import {
   sendAdminPromotionRequestedEmail,
   sendAdminPromotionResultEmail,
+  sendAdminPromotionTargetEmail,
 } from './notification.service';
 
 export class PromotionError extends Error {
@@ -88,6 +89,8 @@ export async function createPromotionRequest(
   if (recipients.length > 0) {
     sendAdminPromotionRequestedEmail(recipients, targetEmail, requestedBy).catch(() => {});
   }
+  // Tell the person themselves. Fire-and-forget, a failed mail never blocks.
+  Promise.resolve(sendAdminPromotionTargetEmail(targetEmail, lower(requestedBy))).catch(() => {});
   return { id };
 }
 
