@@ -10,6 +10,9 @@ import axios from 'axios';
 import { useAuthStore } from '../stores/auth.store';
 
 const BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+/** Query key of the request list; invalidate it after every write. */
+export const TOTP_REQUESTS_KEY = ['admin', 'totp-reset-requests'] as const;
+
 const PATH = `${BASE}/admin/totp-reset-requests`;
 
 function authHeader() {

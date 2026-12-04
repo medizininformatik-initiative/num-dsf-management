@@ -30,7 +30,7 @@ import {
   AdminUserCertificatesDialog,
   ALL_ADMIN_CERTS_KEY,
 } from '../components/admin/AdminUserCertificatesDialog';
-import { adminTotpResetRequestsApi } from '../api/adminTotpResetRequests.api';
+import { adminTotpResetRequestsApi, TOTP_REQUESTS_KEY } from '../api/adminTotpResetRequests.api';
 import { PendingTotpResetRequestsCard } from '../components/admin/PendingTotpResetRequestsCard';
 import { PendingCertRequestsCard } from '../components/admin/PendingCertRequestsCard';
 import { AdminUserRow, type ActionKind } from '../components/admin/AdminUserRow';
@@ -152,7 +152,7 @@ export function AdminUsersPage() {
     mutationFn: (vars: { email: string; totpCode?: string }) =>
       adminTotpResetRequestsApi.create(vars.email, vars.totpCode),
     successMessage: t('adminUsersTotpResetRequestedToast'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'totp-reset-requests'] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: TOTP_REQUESTS_KEY }),
     errorFallback,
     errorMessages: {
       REQUEST_ALREADY_PENDING: t('totpResetErr_REQUEST_ALREADY_PENDING'),

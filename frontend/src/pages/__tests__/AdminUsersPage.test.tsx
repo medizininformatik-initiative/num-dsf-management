@@ -64,7 +64,10 @@ const totpApi = vi.hoisted(() => ({
   reject: vi.fn(),
   cancel: vi.fn(),
 }));
-vi.mock('../../api/adminTotpResetRequests.api', () => ({ adminTotpResetRequestsApi: totpApi }));
+vi.mock('../../api/adminTotpResetRequests.api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/adminTotpResetRequests.api')>()),
+  adminTotpResetRequestsApi: totpApi,
+}));
 
 import { AdminUsersPage } from '../AdminUsersPage';
 
