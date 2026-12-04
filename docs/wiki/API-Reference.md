@@ -191,7 +191,7 @@ Mounted at `/api/v1/admin/users`. All `requireAdmin`; writes also `requireTotp`.
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| GET | /api/v1/admin/users | requireAdmin | List whitelist entries + admin grants. |
+| GET | /api/v1/admin/users | requireAdmin | List whitelist entries + admin grants. Each entry carries `organizations: [{ identifier, name }]`, the organizations of the instances the user owns (archived included, removed excluded), ordered by identifier; `[]` when there are none. |
 | POST | /api/v1/admin/users | requireAdmin + requireTotp | Add an email to the whitelist. Body `{ email, totpCode }` (201). |
 | POST | /api/v1/admin/users/:email/lock | requireAdmin + requireTotp | Lock an account. Body `{ reason?, totpCode }`. |
 | POST | /api/v1/admin/users/:email/unlock | requireAdmin + requireTotp | Unlock an account. Body `{ totpCode }`. |
