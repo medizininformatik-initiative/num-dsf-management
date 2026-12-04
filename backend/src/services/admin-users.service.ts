@@ -54,19 +54,23 @@ function notifyAccountChange(
   actor: string,
   wasAdmin: boolean,
 ): void {
-  const base = { event, targetEmail: email, byAdmin: actor };
-  const toTarget = sendAccountNoticeEmail([email], { ...base, audience: 'target' });
-  const toAdmins = wasAdmin
-    ? adminsExcept(email).then((others) =>
-        others.length > 0
-          ? sendAccountNoticeEmail(others, { ...base, audience: 'admins' })
-          : undefined,
-      )
-    : Promise.resolve();
-  for (const p of [toTarget, toAdmins]) {
-    Promise.resolve(p).catch((err) =>
-      logger.error({ err }, `[AdminUsers] ${event} notice mail failed`),
-    );
+  try {
+    const base = { event, targetEmail: email, byAdmin: actor };
+    const toTarget = sendAccountNoticeEmail([email], { ...base, audience: 'target' });
+    const toAdmins = wasAdmin
+      ? adminsExcept(email).then((others) =>
+          others.length > 0
+            ? sendAccountNoticeEmail(others, { ...base, audience: 'admins' })
+            : undefined,
+        )
+      : Promise.resolve();
+    for (const p of [toTarget, toAdmins]) {
+      Promise.resolve(p).catch((err) =>
+        logger.error({ err }, `[AdminUsers] ${event} notice mail failed`),
+      );
+    }
+  } catch (err) {
+    logger.error({ err }, `[AdminUsers] ${event} notice mail failed`);
   }
 }
 

@@ -238,6 +238,14 @@ describe('whitelist lock / unlock / removal', () => {
     expect(adminMail[0]).not.toContain(B2);
   });
 
+  it('a sender that throws synchronously does not fail the whitelist change', async () => {
+    accountNotice.mockImplementation(() => {
+      throw new Error('boom');
+    });
+    await expect(lockWhitelistEntry(P, A, 'x')).resolves.toBeUndefined();
+    await expect(unlockWhitelistEntry(P, A)).resolves.toBeUndefined();
+  });
+
   it('a rejecting mail does not fail lock, unlock or removal', async () => {
     accountNotice.mockRejectedValue(new Error('smtp down'));
     await expect(lockWhitelistEntry(P, A, 'x')).resolves.toBeUndefined();
