@@ -5,6 +5,53 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.13](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v0.1.12...v0.1.13) (2026-12-04)
+
+
+### Features
+
+* **account:** rename the security page to My account ([f35011c](https://github.com/medizininformatik-initiative/num-dsf-management/commit/f35011cba2aeab9be5cb7537147a0c49343d699e))
+* **admin:** flag certificates without proven key possession ([d1852a2](https://github.com/medizininformatik-initiative/num-dsf-management/commit/d1852a2a1e9bf401dfa4a24187588f176052db28))
+* **admin:** open or copy contact e-mails in the approval review ([37b316a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/37b316a0da4d462a63b17b47bb6eaa4fa48ecbca))
+* **admin:** show live contact e-mails in the approval review ([16468e4](https://github.com/medizininformatik-initiative/num-dsf-management/commit/16468e4e356171b30068e884ae7de03ed6ad4f4f))
+* **allowlist:** limit receiver bundles to the endpoint's parent organizations ([ff4cb02](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ff4cb0243830201bbeb7b52f3df5e98486996dd6))
+* **api:** apply the API rate limit to /auth/me and the onboarding upload ([0a508af](https://github.com/medizininformatik-initiative/num-dsf-management/commit/0a508af0d9cf9ddfa110e5466f9373ccbd3a2aac))
+* **api:** let admins read and change their mail preferences ([06200ed](https://github.com/medizininformatik-initiative/num-dsf-management/commit/06200ed51cdd5c4b95069d0aefdc7d33638cb97b))
+* **auth:** reject cross-site requests on cookie and client-certificate routes ([cf0e1f3](https://github.com/medizininformatik-initiative/num-dsf-management/commit/cf0e1f3104cde8e53ad113811e18f6421d699cf3))
+* **certificates:** let sites confirm key possession in the card ([4826d69](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4826d695fc57b7a187cf995d284495e43cf675c7))
+* **certificates:** record proof of private-key possession ([e77430f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/e77430f83b2da2ba6cfe62b7c10970a6c0caa3af))
+* **certificates:** show validity start, subject DN and SANs ([a09d97c](https://github.com/medizininformatik-initiative/num-dsf-management/commit/a09d97ceefdd461e14cb5ae9510eb6c8ad8b7237))
+* **download:** export the IP address list as CSV ([c6fafb9](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c6fafb9e12268a71054191cbac26200a326ee3e7))
+* **download:** request the IP address list as CSV from the client ([ee163a3](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ee163a31da966f87c302e98a16a8e2a39faffea4))
+* **download:** show the IP address list outside the advanced section ([fb58a40](https://github.com/medizininformatik-initiative/num-dsf-management/commit/fb58a40d134a415ce1eec216c52281b17617a2cc))
+* **fhir:** rate-limit the allow-list routes per certificate ([8d94a6f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/8d94a6fd623e2bb8424b769e339c83189a322a69))
+* **mail:** compact incident mails ([f52e98e](https://github.com/medizininformatik-initiative/num-dsf-management/commit/f52e98ea68981c0d79787b8d31045e91a7476cb4))
+* **mail:** compact texts for approval and admin promotion mails ([b7389d0](https://github.com/medizininformatik-initiative/num-dsf-management/commit/b7389d0729419e28b2d001650ea6732fcec52571))
+* **mail:** compact texts for certificate mails ([ca1e850](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ca1e850938deb120f87fa2b0033f5290e55d4fc0))
+* **mail:** login code mail with shared prefix, both languages and signature ([0fef240](https://github.com/medizininformatik-initiative/num-dsf-management/commit/0fef240c8b6a713943474c983aed3f13f6779f9a))
+* **mail:** send approval mails only to admins who want them ([16f8af6](https://github.com/medizininformatik-initiative/num-dsf-management/commit/16f8af64c6c4522070f12ea0458a2071bf39cbe8))
+* **mail:** send approval, certificate and release mails from the compact templates ([09242fc](https://github.com/medizininformatik-initiative/num-dsf-management/commit/09242fca88d7bf6e866826708764a12fabfd6272))
+* **mail:** shared subject prefix, signature and date format ([d6a811a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/d6a811a72391b0f493647617be7ba17f9ac15567))
+* **mail:** store per-admin opt-outs for approval mails ([cafb5c7](https://github.com/medizininformatik-initiative/num-dsf-management/commit/cafb5c74def088b8ebbcd6b7c56e15497a63ed92))
+* **security:** add mail notification settings for admins ([b53fbee](https://github.com/medizininformatik-initiative/num-dsf-management/commit/b53fbeefb9dc288d47e42863fcac7a7afbf17998))
+
+
+### Bug Fixes
+
+* **admin:** do not log malformed admin fingerprint entries verbatim ([39aaadc](https://github.com/medizininformatik-initiative/num-dsf-management/commit/39aaadcb11acd6727c4d69f2d4cd35ae6185cb3a))
+* **admin:** show endpoint IPs in the approval review ([1034b6f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/1034b6f27150eb5e4a368c47c3244346d9897914))
+* **allowlist:** keep network-neutral endpoints and delete all an out-of-scope site still holds ([4abf30e](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4abf30e4a07c2faa0e96de75a32571e9ed44763b))
+* **allowlist:** keep site entries when the endpoint has no network and delete parents last ([339a20f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/339a20fe18ae9a0c3e0e7aff6c1978da7805911c))
+* **api:** count mail preference requests once against the API limit ([5ef5624](https://github.com/medizininformatik-initiative/num-dsf-management/commit/5ef5624d738967555b868244a7631f0a4151696c))
+* **certificates:** only stamp key possession for the login's own organization ([80361e9](https://github.com/medizininformatik-initiative/num-dsf-management/commit/80361e9152a3185c449580680ca0f0a2c3b69bb8))
+* **db:** bump the schema version for migration 042 ([61b85cc](https://github.com/medizininformatik-initiative/num-dsf-management/commit/61b85cc0f1c7ab31e4943828b95dd015c003fef3))
+* **mail:** always tell an unlocked admin about approval events ([dda8d7c](https://github.com/medizininformatik-initiative/num-dsf-management/commit/dda8d7c397125c80492f8f09adabac2061352230))
+* **mail:** parse recipient addresses without a backtracking regex ([100702e](https://github.com/medizininformatik-initiative/num-dsf-management/commit/100702e9ee018b8f292ebcdf5b4a0518c9c9b417))
+* **mail:** send a real reminder instead of a new-request mail ([d2a52a4](https://github.com/medizininformatik-initiative/num-dsf-management/commit/d2a52a42b6563b28d896bca127fb6e8b18fa5e0a))
+* **onboarding:** reject a non-buffer upload in the parsers ([4c6250b](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4c6250b2fcdbe2ffb16c3f826aed3c7a75e5af81))
+* **sidebar:** keep instance names on one line with the full name on hover ([077d797](https://github.com/medizininformatik-initiative/num-dsf-management/commit/077d797031cf584fcb7f27afa141eb6c0fd08ffa))
+* **sidebar:** wrap long names instead of cutting them off ([dd9db2a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/dd9db2acb4d40ec82c5a222a1bd3e472378dcbda))
+
 ## [0.1.12](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v0.1.11...v0.1.12) (2026-12-02)
 
 
