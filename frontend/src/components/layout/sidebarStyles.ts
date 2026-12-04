@@ -4,8 +4,9 @@
  * 36 px navigation rows with quiet icons, the accent selection pill (light and
  * dark via the accent tokens), section headers, and the label motion of the
  * collapse to the rail.
- * Dependencies: none (Tailwind class strings).
+ * Dependencies: react (CSSProperties type).
  */
+import type { CSSProperties } from 'react';
 
 /** The sidebar's one type-scale exception: 13 px keeps German labels whole in the 256 px column. */
 export const SIDEBAR_TEXT = 'text-[13px]';
@@ -48,3 +49,6 @@ export function fade(rail: boolean): string {
     ? 'transition-[opacity,transform] duration-short-exit ease-exit -translate-x-1 opacity-0'
     : 'transition-[opacity,transform] duration-short ease-standard delay-[calc(var(--duration-medium)*0.45)]';
 }
+
+/** Stagger index for the drawer's block and list-item entrance animation. */
+export const stagger = (index: number) => ({ '--stagger-index': index }) as CSSProperties;
