@@ -215,17 +215,33 @@ export async function approveRequest(id: string, approver: string, ip: string): 
     await db('totp_reset_requests')
       .where({ id, status: 'APPROVED' })
       .update({ status: 'PENDING', decided_by: null, decided_at: null })
-      .catch(() => {});
+      .catch((revertErr) =>
+        logger.error(
+          { err: revertErr },
+          '[TotpResetRequest] could not restore PENDING after failed reset',
+        ),
+      );
     throw err;
   }
-  await revokeAllSessions(row.target_email);
+  let sessionsRevoked = true;
+  try {
+    await revokeAllSessions(row.target_email);
+  } catch (err) {
+    sessionsRevoked = false;
+    logger.error({ err }, '[TotpResetRequest] ending sessions failed after TOTP reset');
+  }
   await audit(by, 'APPROVE', row, 'approve', ip);
   await writeAuditLog({
     userEmail: by,
     resourceType: 'AUTH',
     resourceId: row.id,
     operation: 'TOTP_SETUP',
-    diffJson: { action: 'totp_reset', via: 'four_eyes_request', targetEmail: row.target_email },
+    diffJson: {
+      action: 'totp_reset',
+      via: 'four_eyes_request',
+      targetEmail: row.target_email,
+      sessionsRevoked,
+    },
     ipAddress: ip,
   }).catch(() => {});
   mail('approved', row, [row.requested_by, row.target_email], by, null);
