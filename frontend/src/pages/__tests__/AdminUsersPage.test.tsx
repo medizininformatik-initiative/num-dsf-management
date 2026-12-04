@@ -181,6 +181,13 @@ describe('AdminUsersPage', () => {
     expect(screen.queryByText('me@imi-a.example.de')).not.toBeInTheDocument();
   });
 
+  it('shows no match text for an empty whitelist without a search', async () => {
+    listMock.mockResolvedValue([]);
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByLabelText('Search by e-mail or organization');
+    expect(screen.queryByText('No users match your search.')).not.toBeInTheDocument();
+  });
+
   it('shows the empty text when nothing matches and clears the field on Escape', async () => {
     renderWithProviders(<AdminUsersPage />);
     await screen.findByText('bob@imi-b.example.de');

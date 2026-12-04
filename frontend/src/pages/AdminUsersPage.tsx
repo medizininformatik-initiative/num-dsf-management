@@ -289,7 +289,7 @@ export function AdminUsersPage() {
           />
         )}
 
-        {users && visibleUsers.length === 0 && (
+        {users && visibleUsers.length === 0 && search.trim() && (
           <p className="text-sm text-[color:var(--text-muted)]">{t('adminUsersSearchNoMatch')}</p>
         )}
 
