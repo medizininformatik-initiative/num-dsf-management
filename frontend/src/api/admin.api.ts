@@ -135,6 +135,7 @@ export interface WhitelistEntry {
   locked_by: string | null;
   locked_reason: string | null;
   is_admin: boolean;
+  organizations: Array<{ identifier: string; name: string }>;
 }
 
 export const adminUsersApi = {

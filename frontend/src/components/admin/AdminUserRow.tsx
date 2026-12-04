@@ -1,5 +1,5 @@
 /**
- * AdminUserRow.tsx – one row of the admin user table: e-mail, role, status,
+ * AdminUserRow.tsx – one row of the admin user table: e-mail with admin badge, site, status,
  * certificate summary, who added the user and the per-user action buttons.
  * Dependencies: admin.api (WhitelistEntry), adminCertificates.api, certStatus,
  * dateUtils, i18n store, Button, StatusPill
@@ -66,15 +66,23 @@ export function AdminUserRow({
             ({t('adminUsersYou')})
           </span>
         )}
-      </td>
-      <td className="px-4 py-3">
-        {u.is_admin ? (
-          <StatusPill tone="info" icon="shield_person">
-            {t('adminUsersRoleAdmin')}
-          </StatusPill>
-        ) : (
-          <span className="text-xs text-[color:var(--text-muted)]">{t('adminUsersRoleUser')}</span>
+        {u.is_admin && (
+          <span className="ml-2 inline-block align-middle">
+            <StatusPill tone="info" icon="shield_person">
+              {t('adminUsersRoleAdmin')}
+            </StatusPill>
+          </span>
         )}
+      </td>
+      <td className="px-4 py-3 text-xs text-[color:var(--text-secondary)]">
+        {u.organizations.length === 0
+          ? '—'
+          : u.organizations.map((o, i) => (
+              <span key={o.identifier}>
+                {i > 0 && ', '}
+                <span title={o.name}>{o.identifier}</span>
+              </span>
+            ))}
       </td>
       <td className="px-4 py-3">
         {isLocked ? (
