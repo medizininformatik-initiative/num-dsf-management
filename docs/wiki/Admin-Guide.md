@@ -29,7 +29,7 @@ writes):
 | Page | Path | Purpose |
 |---|---|---|
 | Approval Review | `/app/admin` | Statistics overview (sites, requests, allow-list freshness, open incidents), pending approval requests, site removal; `/app/admin/help` explains the pages |
-| User Management | `/app/admin/users` | Whitelist + lock/unlock/demote/remove, reset a colleague's TOTP |
+| User Management | `/app/admin/users` | Whitelist + lock/unlock/demote/remove, reset a colleague's TOTP; search by e-mail, organization identifier or name (Escape clears), the Site column lists each user's organizations, admins carry an Admin badge next to the address |
 | Promotions | `/app/admin/promotions` | Approve/reject admin-promotion requests |
 | Admin Certificates | `/app/admin/certificates` | Client certificates of admins: add, label, remove, request one for a colleague |
 | CA Lists | `/app/admin/ca-blacklist` | CA blacklist (distrusted issuers) and CA whitelist (CAs the DSF accepts) |
