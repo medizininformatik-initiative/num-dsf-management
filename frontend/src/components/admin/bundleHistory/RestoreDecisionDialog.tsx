@@ -51,6 +51,7 @@ export function RestoreDecisionDialog({ kind, request, onClose }: Props) {
       }
       void qc.invalidateQueries({ queryKey: ['bundle-versions'] });
       void qc.invalidateQueries({ queryKey: ['bundle-restores'] });
+      void qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
       onClose();
     },
     onError: (err) => {
@@ -61,6 +62,7 @@ export function RestoreDecisionDialog({ kind, request, onClose }: Props) {
         );
         void qc.invalidateQueries({ queryKey: ['bundle-versions'] });
         void qc.invalidateQueries({ queryKey: ['bundle-restores'] });
+        void qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
         onClose();
         return;
       }
