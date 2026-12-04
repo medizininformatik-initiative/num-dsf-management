@@ -26,7 +26,7 @@ bash scripts/generate-keys.sh
 ## Authentication
 
 ### "I lost my TOTP device"
-Use one of your 10 backup codes. Each code works once. If all are used, an operator has to reset your TOTP on the server (for admins see `scripts/admin-cert.sh totp-reset` in the [Deployment guide](../DEPLOYMENT.md)).
+Use one of your 10 backup codes. Each code works once. If all are used and you are an admin, ask another admin from a different site to request a reset under User Management ([Admin guide](Admin-Guide.md#resetting-a-colleagues-totp)); a third admin has to approve it. Only if that is not possible, an operator can reset your TOTP on the server with `scripts/admin-cert.sh totp-reset` (see the [Deployment guide](../DEPLOYMENT.md)).
 
 ### "My browser has no client certificate" (certificate sign-in)
 Build a `.p12` from your DSF client certificate and its private key and import it into the browser. The sign-in page shows the commands and the steps per browser; the same text is in [Site automation](../automation.md#no-certificate-in-your-browser). Never upload the private key to the portal.

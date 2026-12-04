@@ -29,7 +29,7 @@ writes):
 | Page | Path | Purpose |
 |---|---|---|
 | Approval Review | `/app/admin` | Statistics overview (sites, requests, allow-list freshness, open incidents), pending approval requests, site removal; `/app/admin/help` explains the pages |
-| User Management | `/app/admin/users` | Whitelist + lock/unlock/demote/remove |
+| User Management | `/app/admin/users` | Whitelist + lock/unlock/demote/remove, reset a colleague's TOTP |
 | Promotions | `/app/admin/promotions` | Approve/reject admin-promotion requests |
 | Admin Certificates | `/app/admin/certificates` | Client certificates of admins: add, label, remove, request one for a colleague |
 | CA Lists | `/app/admin/ca-blacklist` | CA blacklist (distrusted issuers) and CA whitelist (CAs the DSF accepts) |
@@ -194,6 +194,26 @@ POST   /api/v1/admin/users/:email/unlock  { totpCode }
 POST   /api/v1/admin/users/:email/demote  { totpCode }
 DELETE /api/v1/admin/users/:email         { totpCode }       # remove from whitelist
 ```
+
+### Resetting a colleague's TOTP
+
+An admin who lost their authenticator and all backup codes does not need an operator. Another admin
+opens the user management, clicks **Reset TOTP** on that admin's row and confirms with their own
+TOTP code. This only creates a request; the TOTP stays untouched until it is approved.
+
+- The request is listed under "Open TOTP reset requests" on the same page. The affected admin and
+  all other admins are notified by e-mail.
+- Approving needs a third person: neither the requester nor the affected admin may approve, and the
+  approver must belong to a different site (e-mail domain) than the requester.
+- On approval the TOTP and all sessions of the affected admin are removed; they set up a new
+  authenticator at the next sign-in. A rejection needs a reason.
+- The requester can cancel the request. An unanswered request expires after 7 days. Only one request
+  can be open per admin.
+- Only admins who already have a TOTP can be reset. Every step is written to the audit log.
+
+If no second site is available, an operator can still reset it on the server with
+`scripts/admin-cert.sh totp-reset` (see the [Deployment guide](../DEPLOYMENT.md)); treat that as the
+last resort.
 
 ## Security Incidents
 
