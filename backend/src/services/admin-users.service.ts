@@ -41,6 +41,7 @@ export interface WhitelistEntry {
   locked_by: string | null;
   locked_reason: string | null;
   is_admin: boolean;
+  organizations: Array<{ identifier: string; name: string }>;
 }
 
 /**
@@ -156,9 +157,32 @@ async function deleteCertsGuarded(
   }
 }
 
+/** Organizations of the (not removed) instances each user owns, keyed by lower-cased e-mail. */
+async function organizationsByEmail(): Promise<
+  Map<string, Array<{ identifier: string; name: string }>>
+> {
+  const rows: Array<{ email: string; identifier: string; name: string }> = await db(
+    'instances as i',
+  )
+    .join('users as u', 'u.id', 'i.user_id')
+    .join('organizations as o', 'o.instance_id', 'i.id')
+    .whereNull('i.removed_at')
+    .select('u.email as email', 'o.identifier as identifier', 'o.name as name')
+    .orderBy('o.identifier', 'asc');
+  const byEmail = new Map<string, Array<{ identifier: string; name: string }>>();
+  for (const r of rows) {
+    const key = r.email.toLowerCase();
+    const list = byEmail.get(key) ?? [];
+    list.push({ identifier: r.identifier, name: r.name });
+    byEmail.set(key, list);
+  }
+  return byEmail;
+}
+
 export async function listWhitelist(): Promise<WhitelistEntry[]> {
   const rows = await db('email_whitelist').orderBy('created_at', 'asc');
   const adminSet = new Set(await listVerifiedAdminEmails());
+  const orgsByEmail = await organizationsByEmail();
   return rows.map((r) => ({
     email: r.email,
     created_at: r.created_at,
@@ -167,6 +191,7 @@ export async function listWhitelist(): Promise<WhitelistEntry[]> {
     locked_by: r.locked_by ?? null,
     locked_reason: r.locked_reason ?? null,
     is_admin: adminSet.has(r.email),
+    organizations: orgsByEmail.get(String(r.email).toLowerCase()) ?? [],
   }));
 }
 
