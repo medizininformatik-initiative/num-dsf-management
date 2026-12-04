@@ -119,3 +119,11 @@ export function renderAdminPromotionResultMail(
   if (reason) paragraphs.push(`Begründung: ${reason}`);
   return build(`Admin-Beförderung ${word}: ${targetEmail}`, paragraphs);
 }
+
+/** To the promotion target: admin rights were requested for them. */
+export function renderAdminPromotionTargetMail(requestedBy: string): RenderedMail {
+  return build('Admin-Rechte für Sie beantragt', [
+    `${requestedBy} hat Admin-Rechte für Sie beantragt. Sie werden erst Admin, wenn ein Admin eines anderen Standorts zustimmt.`,
+    `${requestedBy} requested admin rights for you. You only become admin once an admin of another site approves.`,
+  ]);
+}
