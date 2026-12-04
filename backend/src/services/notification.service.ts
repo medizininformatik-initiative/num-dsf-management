@@ -2,7 +2,7 @@
  * notification.service.ts – sends the notification mails (transport only; the
  * texts live in mail-templates/). Skipped under NODE_ENV=test.
  * Dependencies: nodemailer, .env (SMTP_*, MAIL_FROM, DSF_ENVIRONMENT),
- *   mail-templates/{approval-mails,cert-mails,approved-bundle-mail,incident-mail}
+ *   mail-templates/{approval-mails,cert-mails,security-mails,approved-bundle-mail,incident-mail}
  *
  * Functions:
  *   sendAdminNewRequestEmail / sendAdminReminderEmail / sendAdminFirstApprovalEmail /
@@ -12,6 +12,8 @@
  *   sendAdminPromotion{Requested,Result}Email – admin promotions
  *   sendCertExpiryWarning, sendOrgLoginCertificateChangedEmail – site certificate mails
  *   sendAdminCert{ExpiryWarning,ChangedEmail,RequestEmail} – admin certificate mails
+ *   sendAccountNoticeEmail, sendInstanceRemovalEmail, sendBundleRestoreEmail,
+ *   sendTotpResetRequestEmail, sendAdminPromotionTargetEmail – security and four-eyes mails
  *   sendIncidentEmail            – incident register notices (admins, sites)
  */
 import nodemailer from 'nodemailer';
@@ -22,6 +24,7 @@ import {
   renderAdminNewRequestMail,
   renderAdminPromotionRequestedMail,
   renderAdminPromotionResultMail,
+  renderAdminPromotionTargetMail,
   renderAdminReminderMail,
   renderSiteApprovalResultMail,
   type ApprovalStatus,
@@ -35,13 +38,27 @@ import {
   type AdminCertRequestEvent,
 } from './mail-templates/cert-mails';
 import {
+  renderAccountNoticeMail,
+  renderBundleRestoreMail,
+  renderInstanceRemovalMail,
+  renderTotpResetRequestMail,
+  type AccountNoticeEvent,
+  type BundleRestoreMailEvent,
+  type InstanceRemovalMailEvent,
+} from './mail-templates/security-mails';
+import {
   renderApprovedBundleMail,
   type ApprovedBundleMailContext,
 } from './mail-templates/approved-bundle-mail';
 import { renderIncidentMail, type IncidentMailContext } from './mail-templates/incident-mail';
 import type { RenderedMail } from './mail-templates/mailCommon';
 
-export type { AdminCertRequestEvent };
+export type {
+  AdminCertRequestEvent,
+  AccountNoticeEvent,
+  InstanceRemovalMailEvent,
+  BundleRestoreMailEvent,
+};
 
 const IS_TEST = process.env.NODE_ENV === 'test';
 
@@ -216,6 +233,48 @@ export async function sendAdminCertRequestEmail(
 ): Promise<void> {
   if (IS_TEST || to.length === 0) return;
   await deliver(to, renderAdminCertRequestMail(opts));
+}
+
+type Opts<F extends (o: never) => unknown> = Parameters<F>[0];
+
+export async function sendAccountNoticeEmail(
+  to: string[],
+  opts: Opts<typeof renderAccountNoticeMail>,
+): Promise<void> {
+  if (IS_TEST || to.length === 0) return;
+  await deliver(to, renderAccountNoticeMail(opts));
+}
+
+export async function sendInstanceRemovalEmail(
+  to: string[],
+  opts: Opts<typeof renderInstanceRemovalMail>,
+): Promise<void> {
+  if (IS_TEST || to.length === 0) return;
+  await deliver(to, renderInstanceRemovalMail(opts));
+}
+
+export async function sendBundleRestoreEmail(
+  to: string[],
+  opts: Opts<typeof renderBundleRestoreMail>,
+): Promise<void> {
+  if (IS_TEST || to.length === 0) return;
+  await deliver(to, renderBundleRestoreMail(opts));
+}
+
+export async function sendTotpResetRequestEmail(
+  to: string[],
+  opts: Opts<typeof renderTotpResetRequestMail>,
+): Promise<void> {
+  if (IS_TEST || to.length === 0) return;
+  await deliver(to, renderTotpResetRequestMail(opts));
+}
+
+export async function sendAdminPromotionTargetEmail(
+  to: string,
+  requestedBy: string,
+): Promise<void> {
+  if (IS_TEST || !to) return;
+  await deliver(to, renderAdminPromotionTargetMail(requestedBy));
 }
 
 /** Notice to an organization's contacts that a login certificate was enabled or removed by an admin. */
