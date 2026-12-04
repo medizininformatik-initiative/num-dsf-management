@@ -76,6 +76,7 @@ export function AdminPromotionsPage() {
     onSuccess: () => {
       toast.success(t('promotionApprovedToast'));
       qc.invalidateQueries({ queryKey: ['admin', 'promotions'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
     onError: (err: unknown) => {
@@ -92,7 +93,10 @@ export function AdminPromotionsPage() {
     mutationFn: (vars: { id: string; reason: string; totpCode?: string }) =>
       adminPromotionsApi.reject(vars.id, vars.reason, vars.totpCode),
     successMessage: t('promotionRejectedToast'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'promotions'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'promotions'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
+    },
     errorFallback: t('genericActionFailed'),
   });
 
@@ -100,7 +104,10 @@ export function AdminPromotionsPage() {
     mutationFn: (vars: { id: string; totpCode?: string }) =>
       adminPromotionsApi.cancel(vars.id, vars.totpCode),
     successMessage: t('promotionCancelledToast'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'promotions'] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin', 'promotions'] });
+      qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
+    },
     errorFallback: t('genericActionFailed'),
   });
 

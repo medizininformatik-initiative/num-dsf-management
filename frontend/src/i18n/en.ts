@@ -16,6 +16,7 @@ export const en = {
   newRequestNoticeOpen: 'Open',
   pendingRequestsBadge: '{n} open request',
   pendingRequestsBadgePlural: '{n} open requests',
+  pendingRailDot: 'Open tasks in administration',
   sidebarAdminGroup: 'Administration',
   sidebarUserManagement: 'User management',
   sidebarPromotions: 'Promotions',

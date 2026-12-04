@@ -17,6 +17,7 @@ export const de: Record<TranslationKey, string> = {
   newRequestNoticeOpen: 'Öffnen',
   pendingRequestsBadge: '{n} offener Antrag',
   pendingRequestsBadgePlural: '{n} offene Anträge',
+  pendingRailDot: 'Offene Aufgaben in der Administration',
   sidebarAdminGroup: 'Administration',
   sidebarUserManagement: 'Benutzerverwaltung',
   sidebarPromotions: 'Beförderungen',

@@ -96,8 +96,21 @@ export interface AdminStats {
   incidents: { open: number };
 }
 
+/** Open four-eyes work the signed-in admin can act on (Task 7 endpoint). */
+export interface PendingCounts {
+  approvals: number;
+  promotions: number;
+  certRequests: number;
+  totpResets: number;
+  siteRemovals: number;
+  bundleRestores: number;
+  total: number;
+}
+
 export const adminApi = {
   getStats: () => api.get<{ data: AdminStats }>('/admin/stats'),
+
+  getPendingCounts: () => api.get<{ data: PendingCounts }>('/admin/pending-counts'),
 
   getPendingApprovals: () => api.get<{ data: PendingRequest[] }>('/admin/approval/pending'),
 

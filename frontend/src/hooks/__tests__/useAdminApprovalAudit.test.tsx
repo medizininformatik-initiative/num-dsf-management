@@ -98,6 +98,7 @@ describe('useApproveRequest', () => {
     const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
     expect(keys).toEqual([
       ['admin', 'pending-approvals'],
+      ['admin', 'pending-counts'],
       ['network', 'map'],
       ['approval-status'],
       ['approval-history'],
@@ -132,6 +133,7 @@ describe('useRejectRequest', () => {
     const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
     expect(keys).toEqual([
       ['admin', 'pending-approvals'],
+      ['admin', 'pending-counts'],
       ['network', 'map'],
       ['approval-status'],
       ['approval-history'],
