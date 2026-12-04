@@ -258,6 +258,7 @@ Mounted at `/api/v1/admin/organizations`. All `requireAdmin`; writes need the st
 | POST | /api/v1/admin/totp-reset-requests/:id/approve | requireAdmin + step-up | Third admin from a different site than the requester resets the target's TOTP and ends their sessions. `403 SELF_APPROVE` / `TARGET_APPROVE` / `SAME_SITE`, `400 NOT_AN_ADMIN` (target no longer an admin, request stays pending), `409 TARGET_HAS_NO_TOTP`, `409 NOT_PENDING` (first decision wins). |
 | POST | /api/v1/admin/totp-reset-requests/:id/reject | requireAdmin + step-up | Body `{ comment, totpCode? }`; `400 USE_CANCEL` for the requester. |
 | POST | /api/v1/admin/totp-reset-requests/:id/cancel | requireAdmin + step-up | Requester withdraws the request (`403 NOT_REQUESTER`). Pending requests expire after 7 days. |
+| GET | /api/v1/admin/pending-counts | requireAdmin | Open four-eyes work of the signed-in admin: `{ data: { approvals, promotions, certRequests, totpResets, siteRemovals, bundleRestores, total } }`. Excludes what the admin requested, what concerns them and requests from their own site; approvals also drop what they signed or their site already approved. `Cache-Control: no-store`. |
 | GET | /api/v1/instances/:id/certificates/login-certificates | requireAuth + instance | Read-only view of the same list for the instance's users (badges in the certificates card). |
 
 ### Site removal (4-eyes)

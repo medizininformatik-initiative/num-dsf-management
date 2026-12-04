@@ -34,6 +34,7 @@ import { adminLoginCertificatesRouter } from './routes/admin-login-certificates.
 import { adminCertificatesRouter } from './routes/admin-certificates.routes';
 import { adminCertRequestsRouter } from './routes/admin-cert-requests.routes';
 import { adminTotpResetRequestsRouter } from './routes/admin-totp-reset-requests.routes';
+import { adminPendingCountsRouter } from './routes/admin-pending-counts.routes';
 import { adminRouter } from './routes/admin.routes';
 import { downloadRouter } from './routes/download.routes';
 import { allowListFreshnessRouter } from './routes/allowlist-freshness.routes';
@@ -176,6 +177,7 @@ app.use('/api/v1/parent-organizations', parentOrganizationsRouter);
 app.use('/api/v1/admin/approval', adminApprovalRouter);
 app.use('/api/v1/admin/admin-cert-requests', adminCertRequestsRouter);
 app.use('/api/v1/admin/totp-reset-requests', adminTotpResetRequestsRouter);
+app.use('/api/v1/admin/pending-counts', adminPendingCountsRouter);
 app.use('/api/v1/admin', adminCertificatesRouter);
 app.use('/api/v1/admin/users', adminUsersRouter);
 app.use('/api/v1/admin/promotions', adminPromotionsRouter);
