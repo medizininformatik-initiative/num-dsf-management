@@ -405,6 +405,22 @@ Four-eyes requests to register an admin certificate for a colleague (031). The P
 | created_at | DATETIME(3) | no | — | |
 | pending_fp | CHAR(128) | generated | fingerprint while PENDING, else NULL | UNIQUE (uq_acr_one_pending_fp): one pending request per certificate |
 
+## totp_reset_requests
+
+Four-eyes requests to reset a colleague admin's TOTP (044). Admin A requests, a third admin of another e-mail domain approves; approval clears secret, TANs and the enabled flag of the target and ends their sessions. The requester may cancel while PENDING; open requests expire after 7 days (CANCELLED, comment `expired`).
+
+| Column | Type | Nullable | Default | Key |
+|---|---|---|---|---|
+| id | CHAR(36) | no | — | PK |
+| target_email | VARCHAR(255) | no | — | |
+| requested_by | VARCHAR(255) | no | — | |
+| status | ENUM('PENDING','APPROVED','REJECTED','CANCELLED') | no | 'PENDING' | idx_trr_status_created (with created_at) |
+| decided_by | VARCHAR(255) | yes | NULL | |
+| decided_at | DATETIME(3) | yes | NULL | |
+| comment | TEXT | yes | NULL | |
+| created_at | DATETIME(3) | no | — | |
+| pending_target | VARCHAR(255) | generated | target_email while PENDING, else NULL | UNIQUE (uq_trr_one_pending_target): one pending request per target |
+
 ## instance_removal_requests
 
 Four-eyes requests to remove a whole site (039). Admin A requests, an admin of another e-mail domain confirms; the requester may cancel while PENDING. Executing it sets `instances.removed_at`. No FK: the row outlives a (never approved) instance that is deleted later.
