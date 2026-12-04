@@ -5,16 +5,18 @@
  * localStorage; on hover-capable screens the toggle shows on hover, focus or
  * when pinned), plus "New instance". Rows match the navigation rows: 36 px,
  * 13 px type, the accent pill on the active instance. Instances sort
- * alphabetically by label (pinned group first); with more than 5 instances a
+ * alphabetically by label (pinned group first); for admins the instances they own
+ * come first, followed by a divider and the rest; with more than 5 instances a
  * search field filters the list by label (Escape clears). Not shown in the rail.
- * Dependencies: canvas.store, i18n.store, useInstance, react-router-dom,
+ * Dependencies: canvas.store, i18n.store, useInstance, useMe, react-router-dom,
  * sidebarStyles, ui/Icon, ui/Button, InstanceCreateModal.
  */
 import { useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useCanvasStore } from '../../stores/canvas.store';
 import { useI18n } from '../../stores/i18n.store';
-import { useInstances } from '../../hooks/useInstance';
+import { useInstances, type InstanceRow } from '../../hooks/useInstance';
+import { useMe } from '../../hooks/useMe';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
 import { InstanceCreateModal } from '../modals/InstanceCreateModal';
@@ -42,6 +44,7 @@ export function InstanceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { data: instances = [] } = useInstances();
+  const { data: me } = useMe();
   const activeInstanceId = useCanvasStore((s) => s.activeInstanceId);
   const setActiveInstance = useCanvasStore((s) => s.setActiveInstance);
   const [showCreate, setShowCreate] = useState(false);
@@ -76,6 +79,51 @@ export function InstanceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
   const showSearch = instances.length > SEARCH_THRESHOLD;
   const needle = showSearch ? query.trim().toLowerCase() : '';
   const visible = needle ? sorted.filter((i) => i.label.toLowerCase().includes(needle)) : sorted;
+
+  // Admins see the instances they own first, a divider, then the rest.
+  const ownedRows = me?.isAdmin ? visible.filter((i) => i.is_owner === true) : [];
+  const otherRows = me?.isAdmin ? visible.filter((i) => i.is_owner !== true) : visible;
+
+  function renderRow(inst: InstanceRow) {
+    const isPinned = pinnedIds.includes(inst.id);
+    const isActive = inst.id === activeInstanceId && instanceScoped;
+    return (
+      <li
+        key={inst.id}
+        className={`group flex h-9 items-center rounded-control transition-colors duration-short ease-standard ${
+          isActive
+            ? ACTIVE
+            : 'text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-primary)]'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => select(inst.id)}
+          title={inst.label}
+          aria-current={isActive ? 'true' : undefined}
+          className={`h-full min-w-0 flex-1 truncate rounded-control pl-[10px] text-left ${SIDEBAR_TEXT} ${
+            isActive ? 'font-semibold' : 'font-medium'
+          } ${ROW_FOCUS}`}
+        >
+          {inst.label}
+        </button>
+        <button
+          type="button"
+          onClick={() => togglePin(inst.id)}
+          aria-pressed={isPinned}
+          aria-label={t('shellPinInstance', { label: inst.label })}
+          title={t(isPinned ? 'shellUnpin' : 'shellPinToTop')}
+          className={`press-effect mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-control hover:bg-black/5 focus-visible:opacity-100 group-hover:opacity-100 dark:hover:bg-white/10 ${
+            isPinned
+              ? 'text-warning-fg'
+              : 'text-[color:var(--text-muted)] [@media(hover:hover)]:opacity-0'
+          } ${ROW_FOCUS}`}
+        >
+          <Icon name="push_pin" size={16} filled={isPinned} />
+        </button>
+      </li>
+    );
+  }
 
   return (
     <section aria-labelledby={headingId} className="shrink-0 animate-fade-in px-3 pb-3 pt-1">
@@ -121,48 +169,24 @@ export function InstanceSwitcher({ onNavigate }: { onNavigate?: () => void }) {
           {t('searchInstancesNoMatch')}
         </p>
       )}
-      <ul className="flex max-h-[200px] flex-col gap-0.5 overflow-y-auto">
-        {visible.map((inst) => {
-          const isPinned = pinnedIds.includes(inst.id);
-          const isActive = inst.id === activeInstanceId && instanceScoped;
-          return (
-            <li
-              key={inst.id}
-              className={`group flex h-9 items-center rounded-control transition-colors duration-short ease-standard ${
-                isActive
-                  ? ACTIVE
-                  : 'text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-primary)]'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => select(inst.id)}
-                title={inst.label}
-                aria-current={isActive ? 'true' : undefined}
-                className={`h-full min-w-0 flex-1 truncate rounded-control pl-[10px] text-left ${SIDEBAR_TEXT} ${
-                  isActive ? 'font-semibold' : 'font-medium'
-                } ${ROW_FOCUS}`}
-              >
-                {inst.label}
-              </button>
-              <button
-                type="button"
-                onClick={() => togglePin(inst.id)}
-                aria-pressed={isPinned}
-                aria-label={t('shellPinInstance', { label: inst.label })}
-                title={t(isPinned ? 'shellUnpin' : 'shellPinToTop')}
-                className={`press-effect mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-control hover:bg-black/5 focus-visible:opacity-100 group-hover:opacity-100 dark:hover:bg-white/10 ${
-                  isPinned
-                    ? 'text-warning-fg'
-                    : 'text-[color:var(--text-muted)] [@media(hover:hover)]:opacity-0'
-                } ${ROW_FOCUS}`}
-              >
-                <Icon name="push_pin" size={16} filled={isPinned} />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex max-h-[200px] flex-col gap-0.5 overflow-y-auto">
+        {ownedRows.length > 0 && otherRows.length > 0 ? (
+          <>
+            <ul aria-label={t('shellOwnInstancesLabel')} className="flex flex-col gap-0.5">
+              {ownedRows.map(renderRow)}
+            </ul>
+            <div
+              role="separator"
+              className="mx-[10px] my-1 border-t border-[color:var(--border)]"
+            />
+            <ul aria-label={t('shellOtherInstancesLabel')} className="flex flex-col gap-0.5">
+              {otherRows.map(renderRow)}
+            </ul>
+          </>
+        ) : (
+          <ul className="flex flex-col gap-0.5">{visible.map(renderRow)}</ul>
+        )}
+      </div>
       <InstanceCreateModal open={showCreate} onClose={() => setShowCreate(false)} />
     </section>
   );
