@@ -20,7 +20,12 @@ import { isVerifiedAdminEmail } from '../lib/adminGrants';
 import { siteOfEmail } from '../lib/approvalState';
 import { logger } from '../lib/logger';
 import { canonicalCertificatePem } from '../lib/certFingerprint';
-import { AdminCertError, assertAcceptable, parseAdminCert } from './admin-certificates.service';
+import {
+  AdminCertError,
+  assertAcceptable,
+  notifyAdminCertAdded,
+  parseAdminCert,
+} from './admin-certificates.service';
 import { writeAuditLog } from './audit.service';
 import { sendAdminCertRequestEmail, type AdminCertRequestEvent } from './notification.service';
 
@@ -241,6 +246,7 @@ export async function approveRequest(id: string, approver: string, ip: string): 
   }
   await audit(by, 'APPROVE', row, 'approve', ip, { validUntil: parsed.validUntil });
   mail('approved', row, [row.requested_by, row.target_email], by, null);
+  void notifyAdminCertAdded(row.target_email, by, parsed.fingerprint);
 }
 
 /**
