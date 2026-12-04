@@ -13,7 +13,7 @@ import { useI18n } from '../../stores/i18n.store';
 import { Button } from '../ui/Button';
 import { StatusPill } from '../ui/StatusPill';
 
-export type ActionKind = 'add' | 'lock' | 'unlock' | 'demote' | 'remove' | 'promote';
+export type ActionKind = 'add' | 'lock' | 'unlock' | 'demote' | 'remove' | 'promote' | 'totpReset';
 
 /** "2 certificates, next expiry 12.03.2027" with a tone pill for the nearest expiry. */
 function CertSummary({ certs }: { certs: AdminCertificate[] }) {
@@ -118,6 +118,11 @@ export function AdminUserRow({
           {!u.is_admin && !isLocked && !isMe && (
             <Button size="sm" variant="secondary" onClick={() => onAction('promote')}>
               {t('adminUsersPromote')}
+            </Button>
+          )}
+          {u.is_admin && !isMe && (
+            <Button size="sm" variant="secondary" onClick={() => onAction('totpReset')}>
+              {t('adminUsersTotpReset')}
             </Button>
           )}
           {!isMe && (

@@ -54,6 +54,18 @@ vi.mock('../../api/adminCertificates.api', () => ({
   adminCertRequestsApi: reqApi,
 }));
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
+
+const totpApi = vi.hoisted(() => ({
+  list: vi.fn(),
+  create: vi.fn(),
+  approve: vi.fn(),
+  reject: vi.fn(),
+  cancel: vi.fn(),
+}));
+vi.mock('../../api/adminTotpResetRequests.api', () => ({ adminTotpResetRequestsApi: totpApi }));
+
 import { AdminUsersPage } from '../AdminUsersPage';
 
 function users(): WhitelistEntry[] {
@@ -98,6 +110,9 @@ describe('AdminUsersPage', () => {
     certApi.all.mockResolvedValue([]);
     Object.values(reqApi).forEach((f) => f.mockReset());
     reqApi.list.mockResolvedValue([]);
+    toast.error.mockClear();
+    Object.values(totpApi).forEach((f) => f.mockReset());
+    totpApi.list.mockResolvedValue([]);
     useMe.mockReturnValue({ data: { email: 'me@imi-a.example.de', isAdmin: true } });
   });
 
@@ -262,6 +277,63 @@ describe('AdminUsersPage', () => {
     expect(within(add).getByText('Request certificate for an admin')).toBeInTheDocument();
     expect(within(add).getByText(/another admin from a different site/)).toBeInTheDocument();
     expect(within(add).getByRole('button', { name: 'Request certificate' })).toBeDisabled();
+  });
+
+  describe('TOTP reset', () => {
+    const adminB = () => ({ ...users()[1], is_admin: true });
+
+    it('offers Reset TOTP on other admin rows only', async () => {
+      const carol = { ...users()[1], email: 'carol@imi-c.example.de', is_admin: true };
+      listMock.mockResolvedValue([users()[0], carol, users()[1]]);
+      renderWithProviders(<AdminUsersPage />);
+      const rowOf = async (email: string) =>
+        (await screen.findByText(email)).closest('tr') as HTMLElement;
+      expect(
+        within(await rowOf('carol@imi-c.example.de')).getByRole('button', { name: 'Reset TOTP' }),
+      ).toBeInTheDocument();
+      expect(
+        within(await rowOf('me@imi-a.example.de')).queryByRole('button', { name: 'Reset TOTP' }),
+      ).toBeNull();
+      expect(
+        within(await rowOf('bob@imi-b.example.de')).queryByRole('button', { name: 'Reset TOTP' }),
+      ).toBeNull();
+    });
+
+    it('requests the reset through the step-up dialog', async () => {
+      listMock.mockResolvedValue([users()[0], adminB()]);
+      totpApi.create.mockResolvedValue({});
+      renderWithProviders(<AdminUsersPage />);
+      const dialog = await openRowAction('Reset TOTP');
+      expect(within(dialog).getByText('bob@imi-b.example.de')).toBeInTheDocument();
+      fireEvent.change(within(dialog).getByPlaceholderText('000000'), {
+        target: { value: '123456' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reset TOTP' }));
+      await waitFor(() =>
+        expect(totpApi.create).toHaveBeenCalledWith('bob@imi-b.example.de', '123456'),
+      );
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it('shows the mapped message and keeps the dialog open when a request is already pending', async () => {
+      listMock.mockResolvedValue([users()[0], adminB()]);
+      totpApi.create.mockRejectedValue({
+        response: {
+          status: 409,
+          data: { error: { code: 'REQUEST_ALREADY_PENDING', message: 'x' } },
+        },
+      });
+      renderWithProviders(<AdminUsersPage />);
+      const dialog = await openRowAction('Reset TOTP');
+      const code = within(dialog).getByPlaceholderText('000000');
+      fireEvent.change(code, { target: { value: '123456' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reset TOTP' }));
+      await waitFor(() =>
+        expect(toast.error).toHaveBeenCalledWith('A reset request for this admin is already open.'),
+      );
+      await waitFor(() => expect(code).toHaveValue(''));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
   });
 
   describe('open certificate requests', () => {
