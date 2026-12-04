@@ -36,13 +36,13 @@ export function renderAccountNoticeMail(opts: {
   const de = {
     locked: 'gesperrt',
     unlocked: 'entsperrt',
-    removed: 'als Admin entfernt',
+    removed: 'vom Portal-Zugang entfernt',
     totp_reset: 'zurückgesetzt (TOTP)',
   }[opts.event];
   const en = {
     locked: 'locked',
     unlocked: 'unlocked',
-    removed: 'removed as admin',
+    removed: 'removed from portal access',
     totp_reset: 'reset (TOTP)',
   }[opts.event];
   const quorum = opts.event === 'removed' || opts.event === 'locked';
@@ -58,7 +58,16 @@ export function renderAccountNoticeMail(opts: {
     : quorum
       ? 'The admin quorum has changed.'
       : '';
-  return build(`Admin-Konto ${de}`, [
+  // The target may be a plain site user: only the admins' mail speaks of an admin account.
+  const subject = own
+    ? {
+        locked: 'Portal-Zugang gesperrt',
+        unlocked: 'Portal-Zugang entsperrt',
+        removed: 'Portal-Zugang entfernt',
+        totp_reset: 'TOTP zurückgesetzt',
+      }[opts.event]
+    : `Admin-Konto ${de}`;
+  return build(subject, [
     `${deAcc} wurde ${actor(opts.byAdmin, 'de')} ${de}. ${deTail}`.trim(),
     `${own ? 'Your account' : enAcc} was ${en} ${actor(opts.byAdmin, 'en')}. ${enTail}`.trim(),
   ]);

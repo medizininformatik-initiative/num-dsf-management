@@ -82,6 +82,35 @@ describe('account notice', () => {
       expect(renderAccountNoticeMail({ ...acct, event }).text).toContain('Quorum');
     }
   });
+  it('does not call a plain user an admin in the target mails', () => {
+    const subjects = {
+      locked: 'Portal-Zugang gesperrt',
+      unlocked: 'Portal-Zugang entsperrt',
+      removed: 'Portal-Zugang entfernt',
+      totp_reset: 'TOTP zurückgesetzt',
+    } as const;
+    for (const [event, subject] of Object.entries(subjects)) {
+      const m = renderAccountNoticeMail({
+        ...acct,
+        audience: 'target',
+        event: event as keyof typeof subjects,
+      });
+      expect(m.subject).toContain(subject);
+      expect(m.subject).not.toContain('Admin');
+    }
+    const removed = renderAccountNoticeMail({ ...acct, audience: 'target', event: 'removed' }).text;
+    expect(removed).toContain('vom Portal-Zugang entfernt');
+    expect(removed).toContain('removed from portal access');
+    expect(removed).not.toContain('als Admin');
+    expect(removed).not.toContain('as admin');
+  });
+  it('tells the admins about portal access and the quorum when an admin is removed', () => {
+    const m = renderAccountNoticeMail({ ...acct, event: 'removed' });
+    expect(m.subject).toContain('Admin-Konto');
+    expect(m.text).toContain('vom Portal-Zugang entfernt');
+    expect(m.text).toContain('removed from portal access');
+    expect(m.text).toContain('Quorum');
+  });
   it('renders the server-cli actor as operator, not as an address', () => {
     const t = renderAccountNoticeMail({ ...acct, byAdmin: 'server-cli' }).text;
     expect(t).not.toContain('server-cli');
