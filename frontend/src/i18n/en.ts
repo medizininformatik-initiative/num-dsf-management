@@ -1425,6 +1425,37 @@ export const en = {
   adminCertReqApprovedToast: 'Certificate approved and activated.',
   adminCertReqRejectedToast: 'Request rejected.',
   adminCertReqCancelledToast: 'Request cancelled.',
+  adminUsersTotpReset: 'Reset TOTP',
+  adminUsersConfirm_totpReset: 'Request TOTP reset',
+  adminUsersConfirmBody_totpReset:
+    'Another admin from a different site has to approve. The admin and all other admins are notified by e-mail. The request expires after 7 days.',
+  adminUsersTotpResetRequestedToast: 'Reset requested - another admin must approve.',
+  totpResetErr_REQUEST_ALREADY_PENDING: 'A reset request for this admin is already open.',
+  totpResetErr_TARGET_HAS_NO_TOTP: 'This admin has no TOTP set up, so there is nothing to reset.',
+  totpResetReqTitle: 'Open TOTP reset requests',
+  totpResetReqHint:
+    'An admin from a different site has to approve. Neither the requester nor the affected admin can do that. Requests expire after 7 days.',
+  totpResetReqFor: 'For {who}',
+  totpResetReqMeta: 'Requested by {who} · {when}',
+  totpResetReqApprove: 'Approve',
+  totpResetReqReject: 'Reject',
+  totpResetReqCancel: 'Cancel request',
+  totpResetReqOwnHint: 'You requested this reset; another admin has to decide.',
+  totpResetReqTargetHint: 'The request is for your own account; another admin has to decide.',
+  totpResetReqSameSiteHint: 'The approver must be from a different site than the requester.',
+  totpResetReqApproveTitle: 'Approve TOTP reset',
+  totpResetReqApproveBody:
+    'The TOTP of this admin is removed and all their sessions end. They set up a new authenticator at the next sign-in. Requester and admin are notified.',
+  totpResetReqRejectTitle: 'Reject TOTP reset',
+  totpResetReqRejectBody: 'The TOTP stays as it is. Requester and admin are notified.',
+  totpResetReqRejectReason: 'Reason',
+  totpResetReqRejectPlaceholder: 'Why are you rejecting this request?',
+  totpResetReqCancelTitle: 'Cancel TOTP reset request',
+  totpResetReqCancelBody: 'The request is withdrawn and the TOTP stays as it is.',
+  totpResetReqApprovedToast:
+    'TOTP reset. The admin sets up a new authenticator at the next sign-in.',
+  totpResetReqRejectedToast: 'Request rejected.',
+  totpResetReqCancelledToast: 'Request cancelled.',
   loginCertNotClinicHint:
     'Only certificates uploaded by the clinic itself can be allowed for login here. Every certificate becomes a login certificate automatically once its request is approved.',
   loginCertErrNotClinic:

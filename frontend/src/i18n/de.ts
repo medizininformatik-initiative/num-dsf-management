@@ -1450,6 +1450,43 @@ export const de: Record<TranslationKey, string> = {
   adminCertReqApprovedToast: 'Zertifikat freigegeben und aktiviert.',
   adminCertReqRejectedToast: 'Antrag abgelehnt.',
   adminCertReqCancelledToast: 'Antrag zurückgezogen.',
+  adminUsersTotpReset: 'TOTP zurücksetzen',
+  adminUsersConfirm_totpReset: 'TOTP-Zurücksetzung beantragen',
+  adminUsersConfirmBody_totpReset:
+    'Ein weiterer Admin eines anderen Standorts muss zustimmen. Der Admin und alle anderen Admins werden per E-Mail benachrichtigt. Der Antrag verfällt nach 7 Tagen.',
+  adminUsersTotpResetRequestedToast: 'Zurücksetzung beantragt – ein weiterer Admin muss zustimmen.',
+  totpResetErr_REQUEST_ALREADY_PENDING:
+    'Für diesen Admin liegt bereits ein Antrag zur Zurücksetzung vor.',
+  totpResetErr_TARGET_HAS_NO_TOTP:
+    'Dieser Admin hat kein TOTP eingerichtet, es gibt also nichts zurückzusetzen.',
+  totpResetReqTitle: 'Offene TOTP-Zurücksetzungen',
+  totpResetReqHint:
+    'Ein Admin eines anderen Standorts muss zustimmen. Weder die antragstellende Person noch der betroffene Admin können das. Anträge verfallen nach 7 Tagen.',
+  totpResetReqFor: 'Für {who}',
+  totpResetReqMeta: 'Beantragt von {who} · {when}',
+  totpResetReqApprove: 'Genehmigen',
+  totpResetReqReject: 'Ablehnen',
+  totpResetReqCancel: 'Antrag zurückziehen',
+  totpResetReqOwnHint:
+    'Sie haben diese Zurücksetzung beantragt; ein anderer Admin muss entscheiden.',
+  totpResetReqTargetHint:
+    'Der Antrag betrifft Ihr eigenes Konto; ein anderer Admin muss entscheiden.',
+  totpResetReqSameSiteHint:
+    'Die genehmigende Person muss von einem anderen Standort sein als die antragstellende.',
+  totpResetReqApproveTitle: 'TOTP-Zurücksetzung genehmigen',
+  totpResetReqApproveBody:
+    'Das TOTP des Admins wird entfernt und alle seine Sitzungen enden. Beim nächsten Login richtet er einen neuen Authenticator ein. Antragsteller und Admin werden benachrichtigt.',
+  totpResetReqRejectTitle: 'TOTP-Zurücksetzung ablehnen',
+  totpResetReqRejectBody:
+    'Das TOTP bleibt unverändert. Antragsteller und Admin werden benachrichtigt.',
+  totpResetReqRejectReason: 'Begründung',
+  totpResetReqRejectPlaceholder: 'Warum lehnen Sie diesen Antrag ab?',
+  totpResetReqCancelTitle: 'Antrag auf TOTP-Zurücksetzung zurückziehen',
+  totpResetReqCancelBody: 'Der Antrag wird zurückgezogen, das TOTP bleibt unverändert.',
+  totpResetReqApprovedToast:
+    'TOTP zurückgesetzt. Der Admin richtet beim nächsten Login einen neuen Authenticator ein.',
+  totpResetReqRejectedToast: 'Antrag abgelehnt.',
+  totpResetReqCancelledToast: 'Antrag zurückgezogen.',
   loginCertNotClinicHint:
     'Hier können nur von der Klinik selbst hochgeladene Zertifikate für den Login freigegeben werden. Mit der Freigabe des Antrags wird jedes Zertifikat automatisch zum Login-Zertifikat.',
   loginCertErrNotClinic:

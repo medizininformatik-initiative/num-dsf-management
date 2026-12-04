@@ -5,7 +5,7 @@
  * (StepUpConfirmDialog on the foundation Modal: Escape, focus trap and
  * restore, animation). A failed attempt keeps the dialog open and clears the
  * spent code.
- * Dependencies: adminUsersApi, adminPromotionsApi, useI18n, useMe,
+ * Dependencies: adminUsersApi, adminPromotionsApi, adminTotpResetRequestsApi, useI18n, useMe,
  * useToastMutation, AdminPageHeader, StepUpConfirmDialog, Button, StatusPill,
  * Icon, Skeleton, fieldClasses, tanstack-query, sonner
  */
@@ -30,6 +30,8 @@ import {
   AdminUserCertificatesDialog,
   ALL_ADMIN_CERTS_KEY,
 } from '../components/admin/AdminUserCertificatesDialog';
+import { adminTotpResetRequestsApi } from '../api/adminTotpResetRequests.api';
+import { PendingTotpResetRequestsCard } from '../components/admin/PendingTotpResetRequestsCard';
 import { PendingCertRequestsCard } from '../components/admin/PendingCertRequestsCard';
 import { AdminUserRow, type ActionKind } from '../components/admin/AdminUserRow';
 
@@ -45,6 +47,7 @@ const TITLE_KEY: Record<ActionKind, TranslationKey> = {
   demote: 'adminUsersConfirm_demote',
   remove: 'adminUsersConfirm_remove',
   promote: 'adminUsersConfirm_promote',
+  totpReset: 'adminUsersConfirm_totpReset',
 };
 
 const BODY_KEY: Record<ActionKind, TranslationKey> = {
@@ -54,6 +57,7 @@ const BODY_KEY: Record<ActionKind, TranslationKey> = {
   demote: 'adminUsersConfirmBody_demote',
   remove: 'adminUsersConfirmBody_remove',
   promote: 'adminUsersConfirmBody_promote',
+  totpReset: 'adminUsersConfirmBody_totpReset',
 };
 
 const CONFIRM_KEY: Record<ActionKind, TranslationKey> = {
@@ -63,6 +67,7 @@ const CONFIRM_KEY: Record<ActionKind, TranslationKey> = {
   demote: 'adminUsersDemote',
   remove: 'adminUsersRemove',
   promote: 'adminUsersPromote',
+  totpReset: 'adminUsersTotpReset',
 };
 
 const DESTRUCTIVE: ReadonlySet<ActionKind> = new Set(['lock', 'demote', 'remove']);
@@ -143,6 +148,18 @@ export function AdminUsersPage() {
     errorFallback,
   });
 
+  const mutTotpReset = useToastMutation({
+    mutationFn: (vars: { email: string; totpCode?: string }) =>
+      adminTotpResetRequestsApi.create(vars.email, vars.totpCode),
+    successMessage: t('adminUsersTotpResetRequestedToast'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'totp-reset-requests'] }),
+    errorFallback,
+    errorMessages: {
+      REQUEST_ALREADY_PENDING: t('totpResetErr_REQUEST_ALREADY_PENDING'),
+      TARGET_HAS_NO_TOTP: t('totpResetErr_TARGET_HAS_NO_TOTP'),
+    },
+  });
+
   if (me && !me.isAdmin) return <Navigate to="/app" replace />;
 
   // The confirm button fires a single-use TOTP-guarded mutation; gate it on the
@@ -154,7 +171,8 @@ export function AdminUsersPage() {
     (pending?.kind === 'unlock' && mutUnlock.isPending) ||
     (pending?.kind === 'demote' && mutDemote.isPending) ||
     (pending?.kind === 'remove' && mutRemove.isPending) ||
-    (pending?.kind === 'promote' && mutPromote.isPending);
+    (pending?.kind === 'promote' && mutPromote.isPending) ||
+    (pending?.kind === 'totpReset' && mutTotpReset.isPending);
 
   function close() {
     setPending(null);
@@ -189,6 +207,8 @@ export function AdminUsersPage() {
       mutRemove.mutate({ email, ...totpField }, settle);
     } else if (kind === 'promote') {
       mutPromote.mutate({ email, ...totpField }, settle);
+    } else if (kind === 'totpReset') {
+      mutTotpReset.mutate({ email, ...totpField }, settle);
     }
   }
 
@@ -231,6 +251,7 @@ export function AdminUsersPage() {
         </form>
 
         <PendingCertRequestsCard meEmail={me?.email ?? null} />
+        <PendingTotpResetRequestsCard meEmail={me?.email ?? null} />
 
         {isLoading && (
           <div className="surface-card p-5">

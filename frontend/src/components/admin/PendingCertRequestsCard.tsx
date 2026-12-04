@@ -29,7 +29,10 @@ const siteOf = (email: string) => (email.split('@')[1] || '').toLowerCase();
 const same = (a: string, b: string | null) => b != null && a.toLowerCase() === b.toLowerCase();
 
 /** Why this viewer cannot approve, as a translation key (null = may approve). */
-function approveBlocker(req: AdminCertRequest, me: string | null): TranslationKey | null {
+export function approveBlocker(
+  req: { requestedBy: string; targetEmail: string },
+  me: string | null,
+): TranslationKey | null {
   if (me == null) return null;
   if (same(req.requestedBy, me)) return 'adminCertReqOwnHint';
   if (same(req.targetEmail, me)) return 'adminCertReqTargetHint';
