@@ -145,4 +145,4 @@ networks:
   # The dev stack's network, so the proxies reach backend:3000 (and frontend).
   portal:
     external: true
-    name: num-dsf-allowlist_default
+    name: ${DEV_NETWORK:-num-dsf-allowlist_default}
