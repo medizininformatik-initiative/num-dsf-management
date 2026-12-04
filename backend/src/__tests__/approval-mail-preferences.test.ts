@@ -15,6 +15,7 @@ jest.mock('../services/notification.service', () => ({
   sendAdminFirstApprovalEmail: jest.fn().mockResolvedValue(undefined),
   sendSiteApprovalResultEmail: jest.fn().mockResolvedValue(undefined),
   sendApprovedBundleNotification: jest.fn().mockResolvedValue(undefined),
+  sendAccountNoticeEmail: jest.fn().mockResolvedValue(undefined),
 }));
 
 import { db } from '../db/connection';
