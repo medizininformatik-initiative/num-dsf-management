@@ -128,7 +128,7 @@ export function NavSection({
               role="status"
               data-testid="rail-dot"
               aria-label={railDotLabel}
-              className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-error ring-2 ring-white"
+              className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-error ring-2 ring-[color:var(--bg-card)]"
             />
           )}
         </span>

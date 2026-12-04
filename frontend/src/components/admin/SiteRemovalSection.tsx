@@ -73,6 +73,7 @@ export function SiteRemovalSection({ meEmail }: { meEmail: string | null }) {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: REMOVALS_KEY });
     qc.invalidateQueries({ queryKey: INSTANCES_KEY });
+    qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
   };
   const errorFallback = t('genericActionFailed');
   const request = useToastMutation({

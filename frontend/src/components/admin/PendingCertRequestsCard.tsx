@@ -48,7 +48,10 @@ export function PendingCertRequestsCard({ meEmail }: { meEmail: string | null })
   });
   const pending = (data ?? []).filter((r) => r.status === 'PENDING');
 
-  const done = () => qc.invalidateQueries({ queryKey: ['admin', 'certificates'] });
+  const done = () => {
+    qc.invalidateQueries({ queryKey: ['admin', 'certificates'] });
+    qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
+  };
   const errorFallback = t('genericActionFailed');
   const approve = useToastMutation({
     mutationFn: (v: { id: string; totpCode?: string }) =>
