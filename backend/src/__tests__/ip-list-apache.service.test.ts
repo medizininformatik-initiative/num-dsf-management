@@ -26,6 +26,8 @@ describe('isValidIpOrCidr', () => {
     'example.de',
     '10.0.0.1\nRequire all granted',
     ' 10.0.0.1',
+    'fe80::1%eth0',
+    'fe80::1%eth0/64',
   ])('rejects %j', (v) => expect(isValidIpOrCidr(v)).toBe(false));
 });
 
