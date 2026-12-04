@@ -22,11 +22,18 @@
 #                 affiliation deleted, both endpoints still present (DSF refuses to
 #                 create the new affiliation while one with the same parent, member
 #                 and role exists)
-#   leave-hub     a peer leaves the hub in the portal        -> completed, affiliation deleted
+#   leave-hub     a peer leaves the hub in the portal        -> completed; it shares no
+#                 network with the receiver any more, so its organization, endpoints
+#                 and affiliation are all deleted (receiver bundles are network-scoped)
 #   withdraw      a peer is withdrawn (deactivation approved) -> completed, peer deleted
 #   nginx         repository nginx/nginx.conf as front       -> completed
 #   untrusted     server cert from a CA the BPE does not trust
 #                 (stands in for Let's Encrypt)              -> failed
+#   scope         a second parent HUB2; the receiver endpoint is in HUB and HUB2, peer A
+#                 only in HUB2, peer B in HUB (endpoint b1) and HUB2 (endpoint b2) ->
+#                 completed, all present. The receiver leaves HUB2 -> completed; A (org,
+#                 endpoints, affiliation), b2, B's HUB2 affiliation and HUB2 are deleted,
+#                 B keeps b1 and its HUB affiliation; a repeat download changes nothing
 #
 # The portal sites are seeded with the production hackathon seed and approved
 # directly in the database (later changes are submitted as a request and
@@ -47,6 +54,9 @@ KEEP=0
 
 COMPOSE=(docker compose -p dsf-e2e -f "$HERE/docker-compose.yml")
 DEV=(docker compose -f "$ROOT/docker-compose.yml")
+# The dev stack's network: compose names it after the checkout directory.
+DEV_NETWORK="$(basename "$ROOT" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-')_default"
+export DEV_NETWORK
 
 RECEIVER=klinik-e2e.example.de
 RECEIVER_EP="fhir.$RECEIVER"
@@ -366,7 +376,12 @@ portal_js "await db('memberships').where({ organization_id: '$PEER2' }).update({
 approve_change "$PEER2"
 publish_version leave-hub
 scenario leave-hub "https://allowlist.portal-e2e.example.de/fhir/Bundle/$RECEIVER_EP" completed
-verify_peers 0
+# The bundle is scoped to the receiver's networks: PEER2 left the only network it shared
+# with the receiver, so it is deleted completely (organization, endpoints, affiliations).
+check "$PEER2 organization deleted" "$(total "Organization?identifier=$ORG_SID%7C$PEER2")" 0
+check "$PEER2 endpoint deleted" "$(total "Endpoint?identifier=$EP_SID%7C$PEER2_EP")" 0
+check "$PEER2 affiliations deleted" "$(total "$oa")" 0
+check "$PEER1 still present" "$(total "Organization?identifier=$ORG_SID%7C$PEER1")" 1
 
 portal_js "await db('organizations').where({ identifier: '$PEER1' }).update({ active: false });"
 approve_change "$PEER1"
@@ -376,10 +391,65 @@ check "$PEER1 organization deleted" "$(total "Organization?identifier=$ORG_SID%7
 check "$PEER1 endpoints deleted" "$(total "Endpoint?identifier=$EP_SID%7Cfhir.$PEER1")" 0
 check "$PEER1 affiliations deleted" \
   "$(total "OrganizationAffiliation?participating-organization:identifier=$ORG_SID%7C$PEER1")" 0
-check "$PEER2 still present" "$(total "Organization?identifier=$ORG_SID%7C$PEER2")" 1
 
 scenario nginx "https://allowlist-nginx.portal-e2e.example.de/fhir/Bundle/$RECEIVER_EP" completed
 scenario untrusted "https://untrusted.portal-e2e.example.de/fhir/Bundle/$RECEIVER_EP" failed
+
+# ---- scope: two parents (networks), the receiver leaves one of them.
+# A = PEER1 (only HUB2), B = PEER2 (HUB on its endpoint b1, HUB2 on its endpoint b2).
+HUB2=hackathon-hub2-e2e.example.de
+B1="fhir-two.$PEER2"
+B2="fhir-new.$PEER2"
+ALLOWLIST="https://allowlist.portal-e2e.example.de/fhir/Bundle/$RECEIVER_EP"
+member() { # member <org> <parent> <endpoint> <role>: an active membership row
+  echo "await db('memberships').insert({ id: require('crypto').randomUUID(), organization_id: '$1',
+    parent_organization: '$2', endpoint_id: '$3', roles: JSON.stringify(['$4']) });"
+}
+portal_js "
+  await db('organizations').where({ identifier: '$PEER1' }).update({ active: true });
+  await db('memberships').where({ organization_id: '$PEER1', parent_organization: '$HUB' })
+    .update({ deleted_at: new Date() });
+  await db('memberships').where({ organization_id: '$PEER2', parent_organization: '$HUB' })
+    .update({ deleted_at: null });
+  $(member "$RECEIVER" "$HUB2" "$RECEIVER_EP" DIC)
+  $(member "$PEER1" "$HUB2" "fhir.$PEER1" DIC)
+  $(member "$PEER2" "$HUB2" "$B2" DIC)"
+for org in "$RECEIVER" "$PEER1" "$PEER2"; do approve_change "$org"; done
+publish_version scope-two-networks
+scenario scope-all "$ALLOWLIST" completed
+oa1="OrganizationAffiliation?primary-organization:identifier=$ORG_SID%7C$HUB"
+oa2="OrganizationAffiliation?primary-organization:identifier=$ORG_SID%7C$HUB2"
+check "A organization present" "$(total "Organization?identifier=$ORG_SID%7C$PEER1")" 1
+check "A endpoint present" "$(total "Endpoint?identifier=$EP_SID%7Cfhir.$PEER1")" 1
+check "A HUB2 affiliation present" "$(total "$oa2&participating-organization:identifier=$ORG_SID%7C$PEER1")" 1
+check "B organization present" "$(total "Organization?identifier=$ORG_SID%7C$PEER2")" 1
+check "B endpoint b1 present" "$(total "Endpoint?identifier=$EP_SID%7C$B1")" 1
+check "B endpoint b2 present" "$(total "Endpoint?identifier=$EP_SID%7C$B2")" 1
+check "B HUB affiliation (b1)" "$(total "$oa1&participating-organization:identifier=$ORG_SID%7C$PEER2&endpoint:identifier=$EP_SID%7C$B1")" 1
+check "B HUB2 affiliation (b2)" "$(total "$oa2&participating-organization:identifier=$ORG_SID%7C$PEER2&endpoint:identifier=$EP_SID%7C$B2")" 1
+check "HUB present" "$(total "Organization?identifier=$ORG_SID%7C$HUB")" 1
+check "HUB2 present" "$(total "Organization?identifier=$ORG_SID%7C$HUB2")" 1
+
+portal_js "await db('memberships').where({ organization_id: '$RECEIVER', parent_organization: '$HUB2' })
+  .update({ deleted_at: new Date() });"
+approve_change "$RECEIVER"
+publish_version scope-receiver-left-hub2
+scope_checks() {
+  check "A organization deleted" "$(total "Organization?identifier=$ORG_SID%7C$PEER1")" 0
+  check "A FHIR endpoint deleted" "$(total "Endpoint?identifier=$EP_SID%7Cfhir.$PEER1")" 0
+  check "A BPE endpoint deleted" "$(total "Endpoint?identifier=$EP_SID%7Cbpe.$PEER1")" 0
+  check "no HUB2 affiliation left" "$(total "$oa2")" 0
+  check "HUB2 deleted" "$(total "Organization?identifier=$ORG_SID%7C$HUB2")" 0
+  check "B organization kept" "$(total "Organization?identifier=$ORG_SID%7C$PEER2")" 1
+  check "B endpoint b1 kept" "$(total "Endpoint?identifier=$EP_SID%7C$B1")" 1
+  check "B HUB affiliation kept" "$(total "$oa1&participating-organization:identifier=$ORG_SID%7C$PEER2&endpoint:identifier=$EP_SID%7C$B1")" 1
+  check "B endpoint b2 deleted" "$(total "Endpoint?identifier=$EP_SID%7C$B2")" 0
+  check "HUB kept" "$(total "Organization?identifier=$ORG_SID%7C$HUB")" 1
+}
+scenario scope-leave "$ALLOWLIST" completed
+scope_checks
+scenario scope-again "$ALLOWLIST" completed
+scope_checks
 
 log "Summary"
 printf '   %s\n' "${SUMMARY[@]}"
