@@ -1,6 +1,7 @@
 /**
  * approval-reminder.service.ts – Approval notification helpers
- * Dependencies: db/connection, notification.service, admin-mail-preferences.service, uuid
+ * Dependencies: db/connection, notification.service, site-bundle-notice.service,
+ *               admin-mail-preferences.service, uuid
  *
  * 1. notifyImiOnSubmit()         – on new approval request submitted
  * 2. notifySiteOnApproval()      – after approve/reject (inserts pending_notification row, 30-min delay)
@@ -14,14 +15,12 @@ import {
   sendAdminApprovalResultEmail,
   sendAdminFirstApprovalEmail,
   sendSiteApprovalResultEmail,
-  sendApprovedBundleNotification,
 } from './notification.service';
+import { sendApprovedBundleToContacts } from './site-bundle-notice.service';
 import { adminRecipientsFor } from './admin-mail-preferences.service';
 import { v4 as uuidv4 } from 'uuid';
-import { KEY_ID } from './bundle-signing.service';
 import { SITE_NOTIFY_DELAY_MS, DAY_MS, REMINDER_THROTTLE_MS } from '../lib/time';
 import { logger } from '../lib/logger';
-import { supportAddress } from './mail-templates/mailCommon';
 
 export async function notifyImiOnSubmit(
   requestId: string,
@@ -259,88 +258,12 @@ async function runPendingNotificationFlush(): Promise<void> {
               `[PendingNotify] No bundle_versions row for request ${requestId} — sent legacy mail`,
             );
           } else {
-            // Diff against the previous version for added/removed/changed counts.
-            const previous = await db('bundle_versions')
-              .where('version_number', '<', latest.version_number)
-              .orderBy('version_number', 'desc')
-              .first();
-            let changes:
-              | { addedOrgs: number; removedOrgs: number; changedOrgs: number }
-              | undefined;
-            if (previous) {
-              try {
-                const { diffVersions } = await import('./bundle-versions.service');
-                const diff = await diffVersions(previous.id, latest.id);
-                // The diff buckets hold every FHIR entry type (Endpoint,
-                // OrganizationAffiliation, DELETE). The mail labels these as
-                // organization counts, so keep only Organization resources.
-                // DELETE entries carry no resource and are excluded anyway.
-                const isOrg = (e: { resource?: { resourceType?: string } }) =>
-                  e.resource?.resourceType === 'Organization';
-                changes = {
-                  addedOrgs: diff.added.filter(isOrg).length,
-                  removedOrgs: diff.removed.filter(isOrg).length,
-                  changedOrgs: diff.changed.filter((c) => isOrg(c.after)).length,
-                };
-              } catch (e) {
-                logger.warn(
-                  { err: e },
-                  '[PendingNotify] diffVersions failed, sending mail without diff',
-                );
-              }
-            }
-
-            // Pick a representative endpoint for the headline. Sites with
-            // multiple endpoints still get a single mail; the recipient can
-            // see the rest by clicking the verify link.
-            const ep = await db('endpoints')
-              .where({ organization_id: payload.orgIdentifier })
-              .orderBy('created_at', 'asc')
-              .first();
-            const endpointIdentifier = ep?.identifier ?? payload.orgIdentifier;
-
-            const portalUrl = process.env.FRONTEND_URL || 'http://localhost';
-            const apiBase = process.env.API_BASE_URL || `${portalUrl}/api/v1`;
-            const supportEmail = supportAddress();
-            // Stamp the same kid the bundle JWT carries so the value in the
-            // mail matches the header the recipient inspects offline.
-            const signatureKid = KEY_ID;
-
-            for (const c of contacts as Array<{
-              email: string;
-              name: string | null;
-              language: string;
-            }>) {
-              const language: 'en' | 'de' = c.language === 'de' ? 'de' : 'en';
-              try {
-                await sendApprovedBundleNotification(
-                  { email: c.email, language },
-                  {
-                    endpointIdentifier,
-                    environment:
-                      process.env.DSF_ENVIRONMENT === 'PRODUCTION' ? 'PRODUCTION' : 'TEST',
-                    bundleVersionNumber: latest.version_number,
-                    contentHash: latest.content_hash,
-                    signatureKid,
-                    changes,
-                    // Site contacts are not IMI admins, so the admin-only
-                    // /admin/bundle-versions/:id/download (requireImiAdmin) would
-                    // 403 for them. Link the instance-scoped full-bundle export,
-                    // which is gated by requireAuth only.
-                    downloadUrl: `${apiBase}/instances/${instanceId}/download/full-bundle`,
-                    supportEmail,
-                  },
-                );
-              } catch (e) {
-                logger.error(
-                  { err: e, email: c.email },
-                  '[PendingNotify] sendApprovedBundleNotification failed',
-                );
-              }
-            }
-            logger.info(
-              `[PendingNotify] Notified ${contacts.length} contact(s) of APPROVED v${latest.version_number} for ${payload.orgIdentifier}`,
-            );
+            await sendApprovedBundleToContacts({
+              orgIdentifier: payload.orgIdentifier,
+              instanceId,
+              latest,
+              contacts: contacts as Array<{ email: string; language: string }>,
+            });
           }
         } else {
           const contactEmails = contacts.map((c: { email: string }) => c.email);
