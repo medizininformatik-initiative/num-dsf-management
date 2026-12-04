@@ -14,6 +14,7 @@ import { runCertExpiryCheck } from './cert-monitor.service';
 import { runExpiredCertificateCleanup } from './cert-cleanup.service';
 import { runAdminCertExpiryCheck } from './admin-cert-expiry.service';
 import { expireStaleRequests as expireAdminCertRequests } from './admin-cert-requests.service';
+import { expireStaleRequests as expireTotpResetRequests } from './admin-totp-reset-requests.service';
 import { runApprovalReminders, flushPendingNotifications } from './approval-reminder.service';
 import { runSilentConsentSweep } from './approval-silent-consent.service';
 import { runMembershipCleanup } from './membership-cleanup.service';
@@ -87,6 +88,12 @@ export function startScheduler(): void {
         if (n > 0) logger.info(`[Scheduler] expired ${n} admin certificate request(s)`);
       } catch (err) {
         logger.error({ err }, '[Scheduler] AdminCertRequest expiry failed');
+      }
+      try {
+        const n = await expireTotpResetRequests();
+        if (n > 0) logger.info(`[Scheduler] expired ${n} TOTP reset request(s)`);
+      } catch (err) {
+        logger.error({ err }, '[Scheduler] TotpResetRequest expiry failed');
       }
     },
     { timezone: 'UTC' },
