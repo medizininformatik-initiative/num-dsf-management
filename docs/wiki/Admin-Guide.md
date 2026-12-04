@@ -226,7 +226,8 @@ no waiting period.
    Blocking or withdrawing publishes one new allow-list version right away;
    if publishing fails nothing is marked as suspended and you can retry
    (withdrawing an already suspended site publishes again). The IP address
-   list and the network map leave a withdrawn site out as well. Each measure
+   list (Excel, CSV or Apache `Require ip` lines for the reverse proxy) and the
+   network map leave a withdrawn site out as well. Each measure
    and its result goes into the timeline.
 
    The owner of a suspended site can still sign in with the e-mail code
