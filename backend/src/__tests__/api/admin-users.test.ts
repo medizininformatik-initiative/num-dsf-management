@@ -96,6 +96,19 @@ describe('GET /api/v1/admin/users', () => {
     expect(emails).toContain(ADMIN_A_EMAIL);
   });
 
+  it('carries the organizations field on every entry', async () => {
+    const token = getTestToken(ADMIN_A_EMAIL, ADMIN_A_ID);
+
+    const res = await request(app)
+      .get('/api/v1/admin/users')
+      .set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    for (const entry of res.body.data) {
+      expect(Array.isArray(entry.organizations)).toBe(true);
+    }
+  });
+
   it('returns 403 for a non-admin caller', async () => {
     const token = getTestToken(NON_ADMIN_EMAIL, NON_ADMIN_ID);
 
