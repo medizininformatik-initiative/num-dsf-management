@@ -4,7 +4,12 @@
  * Dependencies: admin.api, caWhitelist.api, caBlacklist.api, tanstack/react-query
  */
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { adminApi, type AdminStats, type PendingRequest } from '../api/admin.api';
+import {
+  adminApi,
+  type AdminStats,
+  type PendingCounts,
+  type PendingRequest,
+} from '../api/admin.api';
 import { caWhitelistApi } from '../api/caWhitelist.api';
 import { caBlacklistApi } from '../api/caBlacklist.api';
 
@@ -33,6 +38,7 @@ export function useCaBlacklist() {
 // every instance refreshes (v5 invalidateQueries is prefix-matching by default).
 function invalidateAfterDecision(qc: QueryClient) {
   qc.invalidateQueries({ queryKey: ['admin', 'pending-approvals'] });
+  qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
   qc.invalidateQueries({ queryKey: ['network', 'map'] });
   qc.invalidateQueries({ queryKey: ['approval-status'] });
   qc.invalidateQueries({ queryKey: ['approval-history'] });
@@ -53,6 +59,18 @@ export function usePendingApprovals(enabled = true) {
     enabled,
     queryKey: ['admin', 'pending-approvals'],
     queryFn: () => adminApi.getPendingApprovals().then((r) => r.data.data),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: false,
+  });
+}
+
+/** Open four-eyes work per admin page, polled like the approvals badge. */
+export function usePendingCounts(enabled = true) {
+  return useQuery<PendingCounts>({
+    enabled,
+    queryKey: ['admin', 'pending-counts'],
+    queryFn: () => adminApi.getPendingCounts().then((r) => r.data.data),
     staleTime: 15_000,
     refetchInterval: 30_000,
     refetchIntervalInBackground: false,

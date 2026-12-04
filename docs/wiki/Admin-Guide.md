@@ -39,6 +39,16 @@ writes):
 | Incidents | `/app/admin/incidents` | Security incidents: confirm, suspend a site, close |
 | Audit Log | `/app/audit` | Append-only operations history |
 
+### Open-work dots
+
+Red count pills in the sidebar show four-eyes work you can act on: approval
+review (open requests plus site removals), User Management (certificate
+requests plus TOTP resets), Promotions and Bundle Versions (restore requests).
+The Administration header shows the total while collapsed; the collapsed
+sidebar rail shows a dot instead. Items you requested yourself, items that
+concern you, and requests from your own site are not counted because you cannot
+approve them. The numbers refresh every 30 seconds.
+
 ## Approval Workflow
 
 1. A site admin submits changes via "Send for Approval"

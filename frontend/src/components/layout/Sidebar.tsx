@@ -13,9 +13,10 @@
  * 'drawer' – the full layout inside the narrow-screen Drawer, its blocks
  * staggering in, with the close button in the header.
  * The root fills its box; AppPage owns width, position and motion.
- * Admins see the count of open approval requests as a pill on the approval
- * review link and on the Administration section.
- * Dependencies: auth.store, canvas.store, i18n.store, useMe, usePendingApprovals, authApi,
+ * Admins see open four-eyes work (usePendingCounts) as pills on the approval
+ * review, user, promotion and bundle-version links and, while collapsed, on the
+ * Administration section; the rail shows a dot on the section icon instead.
+ * Dependencies: auth.store, canvas.store, i18n.store, useMe, usePendingCounts, authApi,
  * react-router-dom, lib/environment, ui/Icon, ui/Button, BrandMark, Collapse,
  * InstanceSwitcher, sidebarStyles.
  */
@@ -25,7 +26,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../stores/auth.store';
 import { useI18n } from '../../stores/i18n.store';
 import { useMe } from '../../hooks/useMe';
-import { usePendingApprovals } from '../../hooks/useAdmin';
+import { usePendingCounts } from '../../hooks/useAdmin';
 import { authApi } from '../../api/auth.api';
 import { DSF_ENVIRONMENT, ENV_ACCENT, IS_PRODUCTION } from '../../lib/environment';
 import { Icon } from '../ui/Icon';
@@ -137,6 +138,7 @@ function NavSection({
   active,
   rail,
   badge = 0,
+  railDotLabel,
   onToggle,
   onNavigate,
 }: {
@@ -150,6 +152,8 @@ function NavSection({
   rail: boolean;
   /** Open-item count shown on the header while the section is collapsed. */
   badge?: number;
+  /** Accessible text of the rail dot shown when badge > 0. */
+  railDotLabel?: string;
   onToggle: () => void;
   onNavigate?: () => void;
 }) {
@@ -165,7 +169,17 @@ function NavSection({
         aria-controls={rail ? undefined : id}
         className={`${ROW} ${rail ? '' : ROW_WRAP} ${highlighted ? ACTIVE : `${IDLE} ${rail ? '' : SECTION_HEADER}`}`}
       >
-        <Icon name={icon} size={20} className={`shrink-0 ${iconTone(highlighted)}`} />
+        <span className="relative inline-flex shrink-0">
+          <Icon name={icon} size={20} className={`shrink-0 ${iconTone(highlighted)}`} />
+          {rail && badge > 0 && (
+            <span
+              role="status"
+              data-testid="rail-dot"
+              aria-label={railDotLabel}
+              className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-error ring-2 ring-white"
+            />
+          )}
+        </span>
         <span
           className={`min-w-0 flex-1 ${rail ? 'truncate' : 'whitespace-normal break-words'} ${fade(rail)}`}
         >
@@ -271,20 +285,36 @@ export function Sidebar({
     drawer: { icon: 'close', label: t('shellCloseNav') },
   }[variant];
 
-  const pendingCount = usePendingApprovals(!!me?.isAdmin).data?.length ?? 0;
+  const counts = usePendingCounts(!!me?.isAdmin).data;
+  const pendingCount = counts?.total ?? 0;
   const adminLinks: LinkItem[] = [
     {
       to: '/app/admin',
       icon: 'task_alt',
       label: t('approvalReview'),
       end: true,
-      badge: pendingCount,
+      badge: (counts?.approvals ?? 0) + (counts?.siteRemovals ?? 0),
     },
-    { to: '/app/admin/users', icon: 'group', label: t('sidebarUserManagement') },
+    {
+      to: '/app/admin/users',
+      icon: 'group',
+      label: t('sidebarUserManagement'),
+      badge: (counts?.certRequests ?? 0) + (counts?.totpResets ?? 0),
+    },
     { to: '/app/admin/certificates', icon: 'badge', label: t('adminCertTitle') },
-    { to: '/app/admin/promotions', icon: 'verified_user', label: t('sidebarPromotions') },
+    {
+      to: '/app/admin/promotions',
+      icon: 'verified_user',
+      label: t('sidebarPromotions'),
+      badge: counts?.promotions ?? 0,
+    },
     { to: '/app/admin/ca-blacklist', icon: 'block', label: t('caBlacklistNavLabel') },
-    { to: '/app/admin/bundle-versions', icon: 'history', label: t('bundleVersionsNavLabel') },
+    {
+      to: '/app/admin/bundle-versions',
+      icon: 'history',
+      label: t('bundleVersionsNavLabel'),
+      badge: counts?.bundleRestores ?? 0,
+    },
     { to: '/app/admin/onboarding', icon: 'upload', label: t('adminOnboardingNavLabel') },
     { to: '/app/admin/backups', icon: 'backup', label: t('backupNavLabel') },
     { to: '/app/admin/incidents', icon: 'gpp_maybe', label: t('incidentsAdminNavLabel') },
@@ -413,6 +443,7 @@ export function Sidebar({
                 active={isAdminRoute}
                 rail={rail}
                 badge={pendingCount}
+                railDotLabel={t('pendingRailDot')}
                 onToggle={() => toggleGroup('admin')}
                 onNavigate={onNavigate}
               />

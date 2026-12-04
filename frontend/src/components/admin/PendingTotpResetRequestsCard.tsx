@@ -51,7 +51,10 @@ export function PendingTotpResetRequestsCard({ meEmail }: { meEmail: string | nu
   });
   const pending = (data ?? []).filter((r) => r.status === 'PENDING');
 
-  const done = () => qc.invalidateQueries({ queryKey: TOTP_REQUESTS_KEY });
+  const done = () => {
+    qc.invalidateQueries({ queryKey: TOTP_REQUESTS_KEY });
+    qc.invalidateQueries({ queryKey: ['admin', 'pending-counts'] });
+  };
   const errorFallback = t('genericActionFailed');
   const approve = useToastMutation({
     mutationFn: (v: { id: string; totpCode?: string }) =>
