@@ -6,12 +6,13 @@
  *   admin-cert add <email> <cert.pem> [--label X]
  *   admin-cert list [email]
  *   admin-cert remove <fingerprint-prefix> --yes
- *   admin-cert totp-reset <email> --yes   (lost phone and TAN list)
+ *   admin-cert totp-reset <email> --yes   (lost phone and TAN list; the admin is mailed)
  * `add` only works for an e-mail that already has a verified admin grant:
  * granting admin rights stays a four-eyes process, this only restores access.
  * Dev:  docker compose exec backend npx ts-node src/scripts/admin-cert.ts ...
  * Prod: docker compose exec backend node dist/scripts/admin-cert.js ...
- * Wrapper: scripts/admin-cert.sh. Dependencies: services/admin-certificates.service
+ * Wrapper: scripts/admin-cert.sh. Dependencies: services/admin-certificates.service,
+ * notification.service
  */
 import fs from 'fs';
 import { db } from '../db/connection';
@@ -26,6 +27,7 @@ import {
 import { isVerifiedAdminEmail } from '../lib/adminGrants';
 import { resetTotp } from '../services/totp.service';
 import { writeAuditLog } from '../services/audit.service';
+import { sendAccountNoticeEmail } from '../services/notification.service';
 
 export const CLI_ACTOR = 'server-cli';
 
@@ -162,6 +164,17 @@ export async function runTotpReset(emailArg: string, yes: boolean): Promise<numb
     diffJson: { action: 'reset_by_server_cli' },
     ipAddress: 'server-cli',
   });
+  try {
+    await sendAccountNoticeEmail([email], {
+      event: 'totp_reset',
+      audience: 'target',
+      targetEmail: email,
+      byAdmin: CLI_ACTOR,
+    });
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : String(err);
+    console.error(`TOTP reset done, but the notice mail failed: ${reason}`);
+  }
   console.log(`TOTP of ${email} reset. They set it up again at the next certificate login.`);
   return 0;
 }
