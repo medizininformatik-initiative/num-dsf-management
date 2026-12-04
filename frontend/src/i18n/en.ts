@@ -69,6 +69,8 @@ export const en = {
   newInstance: 'New instance',
   searchInstances: 'Search instances',
   searchInstancesNoMatch: 'No matches',
+  shellOwnInstancesLabel: 'Your instances',
+  shellOtherInstancesLabel: 'Other instances',
   noInstanceSelected: 'No instance selected',
   sendForApproval: 'Send for approval',
   downloadAllowList: 'Download allow list',

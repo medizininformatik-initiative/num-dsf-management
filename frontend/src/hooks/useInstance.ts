@@ -12,6 +12,8 @@ export interface InstanceRow {
   id: string;
   label: string;
   owner_email?: string | null;
+  /** The caller owns the instance (set by the list endpoint). */
+  is_owner?: boolean;
 }
 
 export function useInstance(instanceId: string | null) {
@@ -37,7 +39,7 @@ export function useInstances() {
     queryFn: () =>
       api('_')
         .getInstances()
-        .then((r) => r.data.data as { id: string; label: string }[]),
+        .then((r) => r.data.data as InstanceRow[]),
     enabled: !!user,
     staleTime: 60_000,
   });

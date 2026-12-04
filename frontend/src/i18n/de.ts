@@ -71,6 +71,8 @@ export const de: Record<TranslationKey, string> = {
   newInstance: 'Neue Instanz',
   searchInstances: 'Instanz suchen',
   searchInstancesNoMatch: 'Keine Treffer',
+  shellOwnInstancesLabel: 'Eigene Instanzen',
+  shellOtherInstancesLabel: 'Weitere Instanzen',
   noInstanceSelected: 'Keine Instanz ausgewählt',
   sendForApproval: 'Zur Genehmigung senden',
   downloadAllowList: 'Allow-Liste herunterladen',
