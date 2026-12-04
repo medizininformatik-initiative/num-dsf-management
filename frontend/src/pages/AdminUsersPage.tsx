@@ -9,11 +9,11 @@
  * useToastMutation, AdminPageHeader, StepUpConfirmDialog, Button, StatusPill,
  * Icon, Skeleton, fieldClasses, tanstack-query, sonner
  */
-import { useId, useState, type CSSProperties, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { adminUsersApi, adminPromotionsApi, type WhitelistEntry } from '../api/admin.api';
+import { adminUsersApi, adminPromotionsApi } from '../api/admin.api';
 import { useI18n } from '../stores/i18n.store';
 import type { TranslationKey } from '../i18n/en';
 import { useMe } from '../hooks/useMe';
@@ -22,40 +22,16 @@ import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { StepUpConfirmDialog } from '../components/admin/StepUpConfirmDialog';
 import { FIELD_CLASS, LABEL_CLASS } from '../components/admin/fieldClasses';
 import { Button } from '../components/ui/Button';
-import { StatusPill } from '../components/ui/StatusPill';
 import { Icon } from '../components/ui/Icon';
 import { Skeleton } from '../components/ui/Skeleton';
 
-import { adminCertificatesApi, type AdminCertificate } from '../api/adminCertificates.api';
+import { adminCertificatesApi } from '../api/adminCertificates.api';
 import {
   AdminUserCertificatesDialog,
   ALL_ADMIN_CERTS_KEY,
 } from '../components/admin/AdminUserCertificatesDialog';
 import { PendingCertRequestsCard } from '../components/admin/PendingCertRequestsCard';
-import { certValidity, CERT_STATE_TONE } from '../lib/certStatus';
-import { formatDate } from '../lib/dateUtils';
-
-/** "2 certificates, next expiry 12.03.2027" with a tone pill for the nearest expiry. */
-function CertSummary({ certs }: { certs: AdminCertificate[] }) {
-  const { t, lang } = useI18n();
-  if (certs.length === 0) return <span className="text-warning-fg">{t('adminUsersNoCerts')}</span>;
-  const dated = certs.filter((c) => c.validUntil);
-  const next = dated.length
-    ? dated.reduce((a, b) => (new Date(a.validUntil!) <= new Date(b.validUntil!) ? a : b))
-    : null;
-  return (
-    <span className="flex flex-wrap items-center gap-1.5">
-      <span>{t('adminUsersCertCount', { n: certs.length })}</span>
-      {next?.validUntil && (
-        <StatusPill tone={CERT_STATE_TONE[certValidity(next.validUntil).state]}>
-          {formatDate(next.validUntil, lang)}
-        </StatusPill>
-      )}
-    </span>
-  );
-}
-
-type ActionKind = 'add' | 'lock' | 'unlock' | 'demote' | 'remove' | 'promote';
+import { AdminUserRow, type ActionKind } from '../components/admin/AdminUserRow';
 
 interface PendingAction {
   kind: ActionKind;
@@ -277,7 +253,7 @@ export function AdminUsersPage() {
               </thead>
               <tbody>
                 {users.map((u, i) => (
-                  <Row
+                  <AdminUserRow
                     key={u.email}
                     u={u}
                     index={i}
@@ -331,106 +307,5 @@ export function AdminUsersPage() {
         )}
       </StepUpConfirmDialog>
     </div>
-  );
-}
-
-function Row({
-  u,
-  index,
-  meEmail,
-  certs,
-  onCertificates,
-  onAction,
-}: {
-  u: WhitelistEntry;
-  index: number;
-  meEmail: string | null;
-  certs: AdminCertificate[];
-  onCertificates: () => void;
-  onAction: (k: ActionKind) => void;
-}) {
-  const { t } = useI18n();
-  const isMe = meEmail != null && u.email.toLowerCase() === meEmail.toLowerCase();
-  const isLocked = u.locked_at != null;
-
-  return (
-    <tr
-      style={{ '--stagger-index': index } as CSSProperties}
-      className="animate-list-item-in border-t border-[color:var(--border)] align-middle"
-    >
-      <td className="whitespace-nowrap px-4 py-3 text-[color:var(--text-primary)]">
-        <span>{u.email}</span>
-        {isMe && (
-          <span className="ml-1.5 text-2xs text-[color:var(--text-muted)]">
-            ({t('adminUsersYou')})
-          </span>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        {u.is_admin ? (
-          <StatusPill tone="info" icon="shield_person">
-            {t('adminUsersRoleAdmin')}
-          </StatusPill>
-        ) : (
-          <span className="text-xs text-[color:var(--text-muted)]">{t('adminUsersRoleUser')}</span>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        {isLocked ? (
-          <StatusPill tone="danger" icon="lock">
-            {t('adminUsersStatusLocked')}
-          </StatusPill>
-        ) : (
-          <StatusPill tone="success" icon="check_circle">
-            {t('adminUsersStatusActive')}
-          </StatusPill>
-        )}
-      </td>
-      <td className="px-4 py-3 text-xs text-[color:var(--text-secondary)]">
-        {u.is_admin ? <CertSummary certs={certs} /> : '—'}
-      </td>
-      <td className="whitespace-nowrap px-4 py-3 text-xs text-[color:var(--text-muted)]">
-        {u.created_by ?? '—'}
-      </td>
-      <td className="px-4 py-3">
-        <div className="flex flex-wrap gap-1.5 max-sm:flex-nowrap">
-          {!isLocked && !isMe && (
-            <Button size="sm" variant="secondary" onClick={() => onAction('lock')}>
-              {t('adminUsersLock')}
-            </Button>
-          )}
-          {isLocked && (
-            <Button size="sm" variant="secondary" onClick={() => onAction('unlock')}>
-              {t('adminUsersUnlock')}
-            </Button>
-          )}
-          {u.is_admin && !isMe && (
-            <Button size="sm" variant="secondary" onClick={() => onAction('demote')}>
-              {t('adminUsersDemote')}
-            </Button>
-          )}
-          {u.is_admin && !isMe && (
-            <Button size="sm" variant="secondary" onClick={onCertificates}>
-              {t('adminUsersCertificates')}
-            </Button>
-          )}
-          {!u.is_admin && !isLocked && !isMe && (
-            <Button size="sm" variant="secondary" onClick={() => onAction('promote')}>
-              {t('adminUsersPromote')}
-            </Button>
-          )}
-          {!isMe && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="text-danger-fg"
-              onClick={() => onAction('remove')}
-            >
-              {t('adminUsersRemove')}
-            </Button>
-          )}
-        </div>
-      </td>
-    </tr>
   );
 }
