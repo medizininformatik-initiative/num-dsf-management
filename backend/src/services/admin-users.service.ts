@@ -7,8 +7,10 @@
  * - Demotion and removal of a whitelist row also delete the e-mail's admin
  *   certificates (admin_cert_fingerprints), under the certificate floor guard
  *   (admin-certificates.service: another admin must keep a valid certificate).
+ * - Lock, unlock and removal mail the person; for a verified admin also the
+ *   other admins (quorum change), fire-and-forget.
  * Dependencies: db/connection, audit.service, lib/approvalState, lib/adminGrants,
- * admin-mail-preferences.service
+ * admin-mail-preferences.service, notification.service, lib/logger
  */
 import type { Knex } from 'knex';
 import { db } from '../db/connection';
@@ -17,7 +19,14 @@ import { writeAuditLog } from './audit.service';
 import { revokeAllSessions } from './auth.service';
 import { deleteMailPreferences } from './admin-mail-preferences.service';
 import { siteOfEmail } from '../lib/approvalState';
-import { verifyGrant, isVerifiedAdminEmail, listVerifiedAdminEmails } from '../lib/adminGrants';
+import {
+  verifyGrant,
+  isVerifiedAdminEmail,
+  listVerifiedAdminEmails,
+  adminsExcept,
+} from '../lib/adminGrants';
+import { logger } from '../lib/logger';
+import { sendAccountNoticeEmail, type AccountNoticeEvent } from './notification.service';
 import {
   AdminCertError,
   deleteAdminCertificates,
@@ -32,6 +41,32 @@ export interface WhitelistEntry {
   locked_by: string | null;
   locked_reason: string | null;
   is_admin: boolean;
+}
+
+/**
+ * Mail the person about a lock, unlock or removal; when they were a verified
+ * admin also the other admins. Fire-and-forget: a failing mail is only logged.
+ */
+function notifyAccountChange(
+  event: AccountNoticeEvent,
+  email: string,
+  actor: string,
+  wasAdmin: boolean,
+): void {
+  const base = { event, targetEmail: email, byAdmin: actor };
+  const toTarget = sendAccountNoticeEmail([email], { ...base, audience: 'target' });
+  const toAdmins = wasAdmin
+    ? adminsExcept(email).then((others) =>
+        others.length > 0
+          ? sendAccountNoticeEmail(others, { ...base, audience: 'admins' })
+          : undefined,
+      )
+    : Promise.resolve();
+  for (const p of [toTarget, toAdmins]) {
+    Promise.resolve(p).catch((err) =>
+      logger.error({ err }, `[AdminUsers] ${event} notice mail failed`),
+    );
+  }
 }
 
 export class AdminUsersError extends Error {
@@ -171,9 +206,10 @@ export async function lockWhitelistEntry(
   }
   const existing = await db('email_whitelist').where({ email }).first();
   if (!existing) throw new AdminUsersError('NOT_FOUND', 'Email not in whitelist');
+  const wasAdmin = await isVerifiedAdminEmail(email);
   await db.transaction(async (trx) => {
     // Locking an admin takes it out of the quorum like a demotion does.
-    if (await isVerifiedAdminEmail(email)) await assertQuorumWithout(trx, email, 'lock');
+    if (wasAdmin) await assertQuorumWithout(trx, email, 'lock');
     await trx('email_whitelist')
       .where({ email })
       .update({
@@ -191,6 +227,7 @@ export async function lockWhitelistEntry(
     diffJson: { whitelist_action: 'LOCK', email, reason },
     ipAddress,
   }).catch(() => {});
+  notifyAccountChange('locked', email, lockedBy, wasAdmin);
 }
 
 export async function unlockWhitelistEntry(
@@ -214,6 +251,8 @@ export async function unlockWhitelistEntry(
     diffJson: { whitelist_action: 'UNLOCK', email },
     ipAddress,
   }).catch(() => {});
+  const wasAdmin = await isVerifiedAdminEmail(email).catch(() => false);
+  notifyAccountChange('unlocked', email, unlockedBy, wasAdmin);
 }
 
 export async function demoteAdmin(
@@ -281,4 +320,5 @@ export async function removeFromWhitelist(
     },
     ipAddress,
   }).catch(() => {});
+  notifyAccountChange('removed', email, removedBy, adminFlag);
 }
