@@ -22,8 +22,8 @@ export type AccountNoticeEvent = 'locked' | 'unlocked' | 'removed' | 'totp_reset
 
 /** `server-cli` is the marker of the server operator acting through the CLI. */
 function actor(byAdmin: string, lang: 'de' | 'en'): string {
-  if (byAdmin !== 'server-cli') return byAdmin;
-  return lang === 'de' ? 'Der Server-Betreiber (per CLI)' : 'The server operator (via CLI)';
+  if (byAdmin !== 'server-cli') return lang === 'de' ? `von ${byAdmin}` : `by ${byAdmin}`;
+  return lang === 'de' ? 'vom Server-Betreiber (per CLI)' : 'by the server operator (via CLI)';
 }
 
 export function renderAccountNoticeMail(opts: {
@@ -59,8 +59,8 @@ export function renderAccountNoticeMail(opts: {
       ? 'The admin quorum has changed.'
       : '';
   return build(`Admin-Konto ${de}`, [
-    `${deAcc} wurde von ${actor(opts.byAdmin, 'de')} ${de}. ${deTail}`.trim(),
-    `${own ? 'Your account' : enAcc} was ${en} by ${actor(opts.byAdmin, 'en')}. ${enTail}`.trim(),
+    `${deAcc} wurde ${actor(opts.byAdmin, 'de')} ${de}. ${deTail}`.trim(),
+    `${own ? 'Your account' : enAcc} was ${en} ${actor(opts.byAdmin, 'en')}. ${enTail}`.trim(),
   ]);
 }
 
@@ -85,12 +85,12 @@ export function renderInstanceRemovalMail(opts: {
   const by = opts.decidedBy ? ` (${opts.decidedBy})` : '';
   const reasonDe = opts.reason ? `\nBegründung: ${opts.reason}` : '';
   const reasonEn = opts.reason ? `\nReason: ${opts.reason}` : '';
-  const link = `\nPrüfen / Review: ${portalUrl()}/app/admin`;
+  const link = `\nPrüfen: ${portalUrl()}/app/admin`;
   const copy = {
     requested: {
       subject: `Entfernung beantragt: ${orgName}`,
       de: `${requestedBy} hat die Entfernung von ${orgName} beantragt. Ein Admin eines anderen Standorts muss bestätigen.${reasonDe}${link}`,
-      en: `${requestedBy} requested the removal of ${orgName}. An admin of another site has to confirm.${reasonEn}`,
+      en: `${requestedBy} requested the removal of ${orgName}. An admin of another site has to confirm.${reasonEn}\nReview: ${portalUrl()}/app/admin`,
     },
     confirmed: {
       subject: `Entfernung bestätigt: ${orgName}`,
