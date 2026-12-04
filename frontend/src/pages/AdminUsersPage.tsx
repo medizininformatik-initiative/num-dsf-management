@@ -9,7 +9,7 @@
  * useToastMutation, AdminPageHeader, StepUpConfirmDialog, Button, StatusPill,
  * Icon, Skeleton, fieldClasses, tanstack-query, sonner
  */
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -96,6 +96,20 @@ export function AdminUsersPage() {
   const [totpCode, setTotpCode] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [lockReason, setLockReason] = useState('');
+  const [search, setSearch] = useState('');
+  const searchId = useId();
+
+  const visibleUsers = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users ?? [];
+    return (users ?? []).filter(
+      (u) =>
+        u.email.toLowerCase().includes(q) ||
+        u.organizations.some(
+          (o) => o.identifier.toLowerCase().includes(q) || o.name.toLowerCase().includes(q),
+        ),
+    );
+  }, [users, search]);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ['admin', 'users'] });
   const errorFallback = t('genericActionFailed');
@@ -260,12 +274,32 @@ export function AdminUsersPage() {
         )}
 
         {users && (
+          <input
+            id={searchId}
+            type="search"
+            autoComplete="off"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setSearch('');
+            }}
+            placeholder={t('adminUsersSearchPlaceholder')}
+            aria-label={t('adminUsersSearchPlaceholder')}
+            className={FIELD_CLASS}
+          />
+        )}
+
+        {users && visibleUsers.length === 0 && (
+          <p className="text-sm text-[color:var(--text-muted)]">{t('adminUsersSearchNoMatch')}</p>
+        )}
+
+        {users && visibleUsers.length > 0 && (
           <div className="surface-card overflow-x-auto">
             <table className="w-full min-w-[44rem] border-collapse text-left text-sm">
               <thead className="bg-[color:var(--bg-hover)]">
                 <tr className="text-2xs font-semibold uppercase tracking-wide text-[color:var(--text-secondary)]">
                   <th className="px-4 py-2.5">{t('adminUsersColEmail')}</th>
-                  <th className="px-4 py-2.5">{t('adminUsersColRole')}</th>
+                  <th className="px-4 py-2.5">{t('adminUsersColSite')}</th>
                   <th className="px-4 py-2.5">{t('adminUsersColStatus')}</th>
                   <th className="px-4 py-2.5">{t('adminUsersColCertificates')}</th>
                   <th className="px-4 py-2.5">{t('adminUsersColAddedBy')}</th>
@@ -273,7 +307,7 @@ export function AdminUsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u, i) => (
+                {visibleUsers.map((u, i) => (
                   <AdminUserRow
                     key={u.email}
                     u={u}

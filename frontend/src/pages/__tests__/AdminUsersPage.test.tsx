@@ -81,6 +81,7 @@ function users(): WhitelistEntry[] {
       locked_by: null,
       locked_reason: null,
       is_admin: true,
+      organizations: [{ identifier: 'imi-a.example.de', name: 'Institut A' }],
     },
     {
       email: 'bob@imi-b.example.de',
@@ -90,6 +91,10 @@ function users(): WhitelistEntry[] {
       locked_by: null,
       locked_reason: null,
       is_admin: false,
+      organizations: [
+        { identifier: 'klinik-b.example.de', name: 'Klinikum Bravo' },
+        { identifier: 'zweit.example.de', name: 'Zweitstandort' },
+      ],
     },
   ];
 }
@@ -131,6 +136,63 @@ describe('AdminUsersPage', () => {
     // The admin row shows the Admin role; the viewer's own row is marked "(you)".
     expect(screen.getByText('Admin')).toBeInTheDocument();
     expect(screen.getByText(/\(you\)/)).toBeInTheDocument();
+  });
+
+  it('shows the Admin badge in the e-mail cell of admins only, without a role column', async () => {
+    renderWithProviders(<AdminUsersPage />);
+    const meCell = (await screen.findByText('me@imi-a.example.de')).closest('td') as HTMLElement;
+    expect(within(meCell).getByText('Admin')).toBeInTheDocument();
+    const bobCell = screen.getByText('bob@imi-b.example.de').closest('td') as HTMLElement;
+    expect(within(bobCell).queryByText('Admin')).not.toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Role' })).not.toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Site' })).toBeInTheDocument();
+  });
+
+  it('shows the organization identifiers with the name as title, or a dash when none', async () => {
+    listMock.mockResolvedValue([
+      ...users(),
+      { ...users()[1], email: 'carl@x.example.de', organizations: [] },
+    ]);
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByText('bob@imi-b.example.de');
+    const first = screen.getByText('klinik-b.example.de');
+    expect(first).toHaveAttribute('title', 'Klinikum Bravo');
+    expect(screen.getByText('zweit.example.de')).toHaveAttribute('title', 'Zweitstandort');
+    const carlRow = screen.getByText('carl@x.example.de').closest('tr') as HTMLElement;
+    const cells = within(carlRow).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent('—');
+  });
+
+  it('filters by e-mail, organization identifier and name, case-insensitively', async () => {
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByText('bob@imi-b.example.de');
+    const search = screen.getByLabelText('Search by e-mail or organization');
+
+    fireEvent.change(search, { target: { value: 'BOB@' } });
+    expect(screen.queryByText('me@imi-a.example.de')).not.toBeInTheDocument();
+    expect(screen.getByText('bob@imi-b.example.de')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'IMI-A.example' } });
+    expect(screen.getByText('me@imi-a.example.de')).toBeInTheDocument();
+    expect(screen.queryByText('bob@imi-b.example.de')).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'klinikum bra' } });
+    expect(screen.getByText('bob@imi-b.example.de')).toBeInTheDocument();
+    expect(screen.queryByText('me@imi-a.example.de')).not.toBeInTheDocument();
+  });
+
+  it('shows the empty text when nothing matches and clears the field on Escape', async () => {
+    renderWithProviders(<AdminUsersPage />);
+    await screen.findByText('bob@imi-b.example.de');
+    const search = screen.getByLabelText('Search by e-mail or organization');
+    fireEvent.change(search, { target: { value: 'zzz-no-match' } });
+    expect(screen.getByText('No users match your search.')).toBeInTheDocument();
+    expect(screen.queryByText('bob@imi-b.example.de')).not.toBeInTheDocument();
+
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(search).toHaveValue('');
+    expect(screen.getByText('bob@imi-b.example.de')).toBeInTheDocument();
+    expect(screen.getByText('me@imi-a.example.de')).toBeInTheDocument();
   });
 
   it('removes a whitelisted user: the dialog explains it and sends the TOTP code', async () => {
