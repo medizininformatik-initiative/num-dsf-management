@@ -38,6 +38,20 @@ vi.mock('../../../hooks/useMemberships', () => ({ useMemberships: () => ({ data:
 // TopBar reads the active instance's approval status for its CTA.
 vi.mock('../../../hooks/useApproval', () => ({ useApprovalStatus: () => ({ data: null }) }));
 
+vi.mock('../../../hooks/useAdmin', () => ({
+  usePendingCounts: () => ({
+    data: {
+      approvals: 0,
+      promotions: 0,
+      certRequests: 0,
+      totpResets: 0,
+      siteRemovals: 0,
+      bundleRestores: 0,
+      total: 0,
+    },
+  }),
+}));
+
 import { Sidebar } from '../Sidebar';
 import { TopBar } from '../TopBar';
 import { SearchBar } from '../SearchBar';

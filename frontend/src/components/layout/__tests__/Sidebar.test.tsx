@@ -25,6 +25,20 @@ vi.mock('../../../hooks/useMe', () => ({
   useMe: () => ({ data: { email: 'op@imi-test.example.de', isAdmin: true }, isLoading: false }),
 }));
 
+vi.mock('../../../hooks/useAdmin', () => ({
+  usePendingCounts: () => ({
+    data: {
+      approvals: 0,
+      promotions: 0,
+      certRequests: 0,
+      totpResets: 0,
+      siteRemovals: 0,
+      bundleRestores: 0,
+      total: 0,
+    },
+  }),
+}));
+
 import { Sidebar } from '../Sidebar';
 
 beforeEach(() => {

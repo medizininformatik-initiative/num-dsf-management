@@ -5,6 +5,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, it, expect, vi } from 'vitest';
 import { Sidebar } from '../Sidebar';
 
+vi.mock('../../../hooks/useAdmin', () => ({
+  usePendingCounts: () => ({
+    data: {
+      approvals: 0,
+      promotions: 0,
+      certRequests: 0,
+      totpResets: 0,
+      siteRemovals: 0,
+      bundleRestores: 0,
+      total: 0,
+    },
+  }),
+}));
 vi.mock('../../../hooks/useInstance', () => ({
   useInstances: () => ({ data: [{ id: 'i1', label: 'Test Instance' }], isLoading: false }),
 }));
