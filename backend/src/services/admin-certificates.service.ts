@@ -11,6 +11,8 @@
  * service never grants them, it only requires them for a target.
  * The PEM is never stored and never logged, only fingerprint + metadata.
  *
+ * Certificate changes (added, removed) are mailed to the admin and all other
+ * admins (notifyAdminCertAdded / notifyAdminCertRemoved), fire-and-forget.
  * Dependencies: db/connection, audit.service, auth.service (revokeAllSessions),
  *               certificate.service (PEM checks),
  * ca-whitelist/blacklist, incident-blocks.service, lib/adminGrants, lib/certFingerprint
@@ -201,6 +203,7 @@ export async function addAdminCertificate(opts: AddOptions): Promise<AdminCertif
     },
     ipAddress: opts.ip,
   });
+  void notifyAdminCertAdded(email, opts.actor, parsed.fingerprint);
   return toApi(await db('admin_cert_fingerprints').where({ id }).first());
 }
 
@@ -287,10 +290,11 @@ export async function deleteAdminCertificates(
 }
 
 /**
- * Tell the affected admin and every other admin that a certificate was
- * removed, naming the actor. A failing mail never undoes the removal.
+ * Mail the affected admin and every other admin about certificate changes,
+ * naming the actor. A failing mail never undoes the change.
  */
-export async function notifyAdminCertRemoved(
+async function notifyAdminCertChange(
+  change: 'add' | 'remove',
   targetEmail: string,
   actor: string,
   fingerprints: string[],
@@ -303,7 +307,7 @@ export async function notifyAdminCertRemoved(
     logger.error({ err }, '[AdminCertificates] listing admins for the notice failed');
   }
   for (const fp of fingerprints) {
-    const opts = { change: 'remove' as const, byAdmin: actor, fingerprintPrefix: fp.slice(0, 16) };
+    const opts = { change, byAdmin: actor, fingerprintPrefix: fp.slice(0, 16) };
     const sends = [
       sendAdminCertChangedEmail(target, opts),
       ...[...new Set(others)].map((to) =>
@@ -314,6 +318,32 @@ export async function notifyAdminCertRemoved(
       await s.catch((err) => logger.error({ err }, '[AdminCertificates] notice mail failed'));
     }
   }
+}
+
+/**
+ * Tell the affected admin and every other admin that a certificate was
+ * removed, naming the actor. A failing mail never undoes the removal.
+ */
+export function notifyAdminCertRemoved(
+  targetEmail: string,
+  actor: string,
+  fingerprints: string[],
+): Promise<void> {
+  return notifyAdminCertChange('remove', targetEmail, actor, fingerprints);
+}
+
+/**
+ * Tell the affected admin and every other admin that a certificate was
+ * added, naming the actor. Never throws.
+ */
+export function notifyAdminCertAdded(
+  targetEmail: string,
+  actor: string,
+  fingerprint: string,
+): Promise<void> {
+  return notifyAdminCertChange('add', targetEmail, actor, [fingerprint]).catch((err) =>
+    logger.error({ err }, '[AdminCertificates] notice mail failed'),
+  );
 }
 
 /**
