@@ -840,9 +840,10 @@ export const de: Record<TranslationKey, string> = {
   downloadModalDownloading: 'Wird heruntergeladen…',
   downloadModalIpTitle: 'IP-Adressliste',
   downloadModalIpDesc:
-    'Enthält alle ausgehenden IP-Adressen der teilnehmenden Organisationen. Für die Firewall-Konfiguration verwenden.',
+    'Enthält alle ausgehenden IP-Adressen der teilnehmenden Organisationen. Für die Firewall-Konfiguration verwenden. Die Apache-Datei enthält Require-ip-Zeilen für den Reverse-Proxy.',
   downloadModalDownloadIp: 'IP-Adressliste herunterladen (Excel)',
   downloadModalDownloadIpCsv: 'IP-Adressliste herunterladen (CSV)',
+  downloadModalDownloadIpApache: 'IP-Adressliste herunterladen (Apache)',
   downloadModalClose: 'Schließen',
   downloadBundleSuccess: 'Bundle heruntergeladen.',
   downloadBundleFailed: 'Bundle konnte nicht heruntergeladen werden.',

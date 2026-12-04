@@ -826,9 +826,10 @@ export const en = {
   downloadModalDownloading: 'Downloading…',
   downloadModalIpTitle: 'IP address list',
   downloadModalIpDesc:
-    'Contains all outgoing IP addresses of participating organizations. Use for firewall configuration.',
+    'Contains all outgoing IP addresses of participating organizations. Use for firewall configuration. The Apache file contains Require ip lines for the reverse proxy.',
   downloadModalDownloadIp: 'Download IP address list (Excel)',
   downloadModalDownloadIpCsv: 'Download IP address list (CSV)',
+  downloadModalDownloadIpApache: 'Download IP address list (Apache)',
   downloadModalClose: 'Close',
   downloadBundleSuccess: 'Bundle downloaded.',
   downloadBundleFailed: 'Failed to download bundle.',
