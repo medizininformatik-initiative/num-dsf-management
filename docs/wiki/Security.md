@@ -48,6 +48,7 @@ The production deployment signs users in by client certificate only. With `AUTH_
 - **Request risk assessment** — every approval request is scored against the last approved state (certificate, endpoint, contact and membership changes, takeover patterns); a review hint for the two admins, see the [Admin Guide](Admin-Guide.md#request-risk-assessment)
 - **Per-certificate purpose** — each certificate is published in the allow list and/or used for login (`publish_in_allowlist`, `use_for_login`); a login-only certificate never appears in a bundle
 - **Four-eyes everywhere it matters** — approvals, admin promotions, admin certificates, bundle restores, site removal and lifting incident certificate blocks each need two admins of different sites (e-mail domains)
+- **TOTP reset by request** — resetting a colleague's TOTP needs a request by one admin and the approval of a third admin of another site (7-day expiry, audited, the target and all admins are mailed); the server CLI `totp-reset` stays the last resort
 - **Incident blocks** — a site incident blocks the site's certificate thumbprints for good; only two admins can lift the blocks of a false alarm
 - **PEM size cap** — Uploaded PEM is capped (20 KB) so oversized input cannot tie up the parser
 - **Redis fail-soft** — The idle-timeout check distinguishes a missing activity key from Redis being unreachable, so a transient Redis blip does not log every user out
