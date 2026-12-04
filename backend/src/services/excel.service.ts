@@ -1,5 +1,6 @@
 /**
- * excel.service.ts – IP Address List export as Excel and CSV (same rows and columns)
+ * excel.service.ts – IP Address List export as Excel and CSV (same rows and columns);
+ * loadIpRows also feeds the Apache export
  * Contains ALL outgoing IPs of all organizations, as approved: per site the
  * endpoints and IPs of its latest APPROVED request (same rule as the allow
  * list), never unreviewed live edits. Sites the incident register withdraws
@@ -20,7 +21,7 @@ import {
 import { incidentWithdrawnOrganizations } from './fhir.service';
 import { toCsv } from '../lib/csvExport';
 
-interface IpRow {
+export interface IpRow {
   orgIdentifier: string;
   orgName: string;
   endpointIdentifier: string;
@@ -63,7 +64,7 @@ async function liveEndpoints(sites: ApprovedSite[]): Promise<Map<string, Snapsho
 
 const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-async function loadIpRows(): Promise<IpRow[]> {
+export async function loadIpRows(): Promise<IpRow[]> {
   // Firewall allow-list parity with fhir.service.generateFullBundle: only IPs
   // of sites that are active in their latest APPROVED request, taken from
   // that request's snapshot. A newer pending/rejected/withdrawn request does

@@ -1,12 +1,13 @@
 /**
  * download.routes.ts – FHIR-Bundle and IP-list export endpoints
  * Dependencies: auth/instance middleware, bundle-versions.service,
- *               excel.service, bundle-signing.service, audit.service, sanitizeError
+ *               excel.service, ip-list-apache.service, bundle-signing.service, audit.service, sanitizeError
  *
  * /bundle             — tenant export of the current version (or `?version=`),
  *                       signed with kid + content hash, X-Bundle-Version
  * /full-bundle        — network-wide bundle of the current version (authenticated download)
- * /ip-address-list    — Excel (default) or `?format=csv` export of all allow-listed IPs (organization names, endpoint
+ * /ip-address-list    — Excel (default), `?format=csv` or `?format=apache` (Require ip lines for the
+ *                       reverse proxy) export of all allow-listed IPs (organization names, endpoint
  *                       URLs, IPs; no contact data) for every signed-in user, sites need it
  *                       for their firewalls
  */
@@ -18,6 +19,7 @@ import {
   getPublishedReceiverBundle,
 } from '../services/bundle-versions.service';
 import { generateIpAddressListCsv, generateIpAddressListExcel } from '../services/excel.service';
+import { generateIpAddressListApache } from '../services/ip-list-apache.service';
 import { signBundle } from '../services/bundle-signing.service';
 import { writeAuditLog } from '../services/audit.service';
 import { recordAllowListFetchSafe } from '../services/allowlist-freshness.service';
@@ -110,31 +112,40 @@ downloadRouter.get('/bundle', requireAuth, requireInstanceOwnership, async (req,
 
 downloadRouter.get('/ip-address-list', requireAuth, async (req, res) => {
   try {
-    const csv = req.query.format === 'csv';
-    const buffer = csv ? await generateIpAddressListCsv() : await generateIpAddressListExcel();
+    const date = new Date().toISOString().split('T')[0];
+    let format: 'xlsx' | 'csv' | 'apache';
+    let buffer: Buffer;
+    let contentType: string;
+    let filename: string;
+    switch (req.query.format) {
+      case 'csv':
+        format = 'csv';
+        buffer = await generateIpAddressListCsv();
+        contentType = 'text/csv; charset=utf-8';
+        filename = `dsf-ip-address-list-${date}.csv`;
+        break;
+      case 'apache':
+        format = 'apache';
+        buffer = await generateIpAddressListApache();
+        contentType = 'text/plain; charset=utf-8';
+        filename = `dsf-allowed-networks-${date}.conf`;
+        break;
+      default:
+        format = 'xlsx';
+        buffer = await generateIpAddressListExcel();
+        contentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        filename = `dsf-ip-address-list-${date}.xlsx`;
+    }
     writeAuditLog({
       userEmail: req.user!.email,
       instanceId: req.user!.scopeInstanceId,
       resourceType: 'AUTH',
       operation: 'CREATE',
-      diffJson: {
-        action: 'ip_address_list_download',
-        format: csv ? 'csv' : 'xlsx',
-        byteSize: buffer.length,
-      },
+      diffJson: { action: 'ip_address_list_download', format, byteSize: buffer.length },
       ipAddress: req.ip || 'unknown',
     }).catch(() => {});
-    const date = new Date().toISOString().split('T')[0];
-    res.setHeader(
-      'Content-Type',
-      csv
-        ? 'text/csv; charset=utf-8'
-        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    );
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="dsf-ip-address-list-${date}.${csv ? 'csv' : 'xlsx'}"`,
-    );
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buffer);
   } catch (err: unknown) {
     res.status(500).json({ error: { code: 'EXPORT_FAILED', message: 'Export failed' } });
