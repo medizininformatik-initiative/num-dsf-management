@@ -148,6 +148,29 @@ describe('admin certificate added', () => {
     expect(certChanged.mock.calls.some((c) => c[0] === A && c[1].targetEmail === C)).toBe(true);
   });
 
+  it('resolves only after the add mails went out (the CLI exits right after)', async () => {
+    let finished = 0;
+    certChanged.mockClear();
+    certChanged.mockImplementation(
+      () =>
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            finished += 1;
+            resolve();
+          }, 30),
+        ),
+    );
+    await addAdminCertificate({
+      email: C,
+      pem: makeCertPem(`am.wait.${sfx}`),
+      actor: 'server-cli',
+      ip: 'server-cli',
+      self: false,
+    });
+    expect(certChanged.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(finished).toBe(certChanged.mock.calls.length);
+  });
+
   it('a rejecting mail does not fail the add', async () => {
     certChanged.mockRejectedValue(new Error('smtp down'));
     await expect(

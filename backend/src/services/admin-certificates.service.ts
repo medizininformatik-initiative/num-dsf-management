@@ -203,7 +203,8 @@ export async function addAdminCertificate(opts: AddOptions): Promise<AdminCertif
     },
     ipAddress: opts.ip,
   });
-  void notifyAdminCertAdded(email, opts.actor, parsed.fingerprint);
+  // Awaited (never throws): the CLI exits right after and would drop an in-flight mail.
+  await notifyAdminCertAdded(email, opts.actor, parsed.fingerprint);
   return toApi(await db('admin_cert_fingerprints').where({ id }).first());
 }
 
