@@ -4,7 +4,7 @@
  * Dependencies: mail-templates/{security-mails,approval-mails,mailCommon}.
  */
 import { renderAdminPromotionTargetMail } from '../services/mail-templates/approval-mails';
-import { SIGNATURE_TEXT } from '../services/mail-templates/mailCommon';
+import { SIGNATURE_LINES, SIGNATURE_TEXT } from '../services/mail-templates/mailCommon';
 import {
   renderAccountNoticeMail,
   renderBundleRestoreMail,
@@ -61,6 +61,8 @@ describe.each(Object.entries(mails))('%s mail', (_n, [m, de, en]) => {
     expect(m.text).toContain(en);
     expect(m.text.endsWith(SIGNATURE_TEXT)).toBe(true);
     expect(m.html).toContain('Albert-Schweitzer-Campus 1');
+    expect(m.html.trimEnd().endsWith('</body>\n</html>')).toBe(true);
+    expect(m.html).toContain(`${SIGNATURE_LINES[SIGNATURE_LINES.length - 1]}</p>`);
   });
 });
 
@@ -71,6 +73,10 @@ describe('account notice', () => {
     expect(t).toContain('Ihr Konto');
     expect(t).toMatch(/your account/i);
   });
+  it('links the review page in both languages of the removal request', () => {
+    const t = renderInstanceRemovalMail({ ...removal }).text;
+    expect(t.match(/https:\/\/portal\.example\.de\/app\/admin/g)).toHaveLength(2);
+  });
   it('mentions the quorum change for removed/locked admins audience', () => {
     for (const event of ['removed', 'locked'] as const) {
       expect(renderAccountNoticeMail({ ...acct, event }).text).toContain('Quorum');
@@ -80,6 +86,9 @@ describe('account notice', () => {
     const t = renderAccountNoticeMail({ ...acct, byAdmin: 'server-cli' }).text;
     expect(t).not.toContain('server-cli');
     expect(t).toContain('CLI');
+    expect(t).toContain('vom Server-Betreiber (per CLI)');
+    expect(t).not.toContain('von Der');
+    expect(t).toContain('by the server operator (via CLI)');
   });
 });
 
