@@ -8,8 +8,9 @@
 import { isIP } from 'net';
 import { loadIpRows } from './excel.service';
 
-/** IPv4 or IPv6 address with an optional `/prefix` (digits only, 0-32 / 0-128). */
+/** IPv4 or IPv6 address with an optional `/prefix` (digits only, 0-32 / 0-128); no zone ids. */
 export function isValidIpOrCidr(value: string): boolean {
+  if (value.includes('%')) return false;
   const slash = value.indexOf('/');
   const addr = slash === -1 ? value : value.slice(0, slash);
   const version = isIP(addr);
