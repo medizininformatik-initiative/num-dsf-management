@@ -1179,7 +1179,7 @@ export const de: Record<TranslationKey, string> = {
   approvalModalOpenItemsHint: 'Wählen Sie einen fehlenden Punkt, um zu seiner Karte zu springen.',
   approvalModalOrgMissing: 'Richten Sie vor dem Einreichen die Organisation ein.',
   approvalModalNoCertificate:
-    'Laden Sie vor dem Einreichen ein Zertifikat hoch und veröffentlichen Sie es in der Allow-List: Die Allow-List braucht mindestens einen Zertifikat-Fingerabdruck.',
+    'Laden Sie Ihr DSF-Zertifikat hoch (öffentliches PEM, ohne privaten Schlüssel), markieren Sie es für die Allow List und den Login und reichen Sie dann ein.',
   approvalModalExpired: 'Abgelaufen am {date}',
   readinessItemDone: 'Erledigt',
   readinessItemMissing: 'Fehlt',
@@ -3001,6 +3001,8 @@ export const de: Record<TranslationKey, string> = {
     'der Standort hat den Besitz des privaten Schlüssels von Zertifikat {cn} noch nicht nachgewiesen',
   riskCertNoLogin:
     'kein Zertifikat ist für den Login freigegeben und der Standort hat keinen anderen Login-Eintrag, danach wäre keine Anmeldung per Zertifikat mehr möglich',
+  riskThumbprintRemoved:
+    '{n} bisher veröffentlichte(r) Fingerabdruck/Fingerabdrücke würde(n) aus der Allow List verschwinden ({prefixes})',
   certNoLoginWarning:
     'Kein Zertifikat ist für den Login freigegeben. Sie können sich danach nicht mehr per Zertifikat anmelden.',
   loginCertErrNotForLogin:
