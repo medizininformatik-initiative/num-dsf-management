@@ -38,8 +38,10 @@ ARGS=("$@")
 TARGET=""
 if [ "$CMD" = "add" ] && [ "${#ARGS[@]}" -ge 2 ] && [ -f "${ARGS[1]}" ]; then
   TARGET="/tmp/admin-cert-$$.pem"
-  # shellcheck disable=SC2086
-  $DSF_COMPOSE cp "${ARGS[1]}" "backend:${TARGET}"
+  # The backend runs with a read-only root filesystem, where `compose cp` is refused even
+  # into the /tmp tmpfs; stream the file through exec instead.
+  # shellcheck disable=SC2086,SC2016
+  $DSF_COMPOSE exec -T backend sh -c 'cat > "$1"' sh "$TARGET" < "${ARGS[1]}"
   ARGS[1]="$TARGET"
 fi
 
