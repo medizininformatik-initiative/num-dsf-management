@@ -4,6 +4,7 @@
 import { db } from '../../db/connection';
 import { signGrant } from '../../lib/adminGrants';
 import { v4 as uuidv4 } from 'uuid';
+import { makeCertPem } from './allowListSites';
 
 export const TEST_USER_ID = '00000000-0000-0000-0000-000000000001';
 export const TEST_INSTANCE_ID = '00000000-0000-0000-0000-000000000010';
@@ -136,4 +137,20 @@ export async function seedEndpoint(): Promise<string> {
     is_bpe: false,
   });
   return identifier;
+}
+
+/** A published, login-capable certificate for the seeded organization (a submission needs one). */
+export async function seedCertificate(): Promise<string> {
+  const id = uuidv4();
+  const pem = makeCertPem(`dsf-client.${TEST_ORG_ID}`);
+  await db('certificates').insert({
+    id,
+    organization_id: TEST_ORG_ID,
+    pem,
+    subject: `CN=dsf-client.${TEST_ORG_ID}`,
+    thumbprint: uuidv4().replace(/-/g, ''),
+    valid_until: new Date('2035-01-01'),
+    created_at: new Date(),
+  });
+  return id;
 }

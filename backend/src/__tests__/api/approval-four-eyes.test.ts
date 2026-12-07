@@ -21,7 +21,13 @@ import request from 'supertest';
 import { app } from '../../app';
 import { db } from '../../db/connection';
 import { runSilentConsentSweep } from '../../services/approval-silent-consent.service';
-import { cleanTestData, seedTestUser, seedOrganization, TEST_INSTANCE_ID } from '../helpers/seed';
+import {
+  cleanTestData,
+  seedTestUser,
+  seedOrganization,
+  seedCertificate,
+  TEST_INSTANCE_ID,
+} from '../helpers/seed';
 import { getTestToken } from '../helpers/auth';
 import { signGrant } from '../../lib/adminGrants';
 import { v4 as uuidv4 } from 'uuid';
@@ -94,6 +100,7 @@ beforeEach(async () => {
   await cleanTestData();
   const { email } = await seedTestUser();
   await seedOrganization();
+  await seedCertificate();
   await seedAdminUsers();
   // Store user token on the describe-level variable via closure (see each describe block).
   (beforeEach as any).__userEmail = email;
