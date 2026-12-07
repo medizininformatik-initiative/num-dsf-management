@@ -116,7 +116,7 @@ Mounted at `/api/v1/instances/:instanceId/certificates`. All endpoints `requireO
 | DELETE | /api/v1/instances/:instanceId/certificates/:cid | requireOwner | Delete a certificate → `{ deleted: true }`. |
 | POST | /api/v1/instances/:instanceId/certificates/:cid/renew | requireOwner | Replace/renew a certificate's PEM; the new certificate inherits the purpose flags. |
 | POST | /api/v1/instances/:instanceId/certificates/:cid/verify-possession | requireOwner | Proof of private-key possession: the browser must present certificate `:cid` as TLS client certificate on this request (read from the trusted proxy headers `X-Client-Cert` / `X-Client-Verify` / `X-Proxy-Auth`). Sets `possessionVerifiedAt` and returns the certificate. `409 NO_CLIENT_CERTIFICATE` when none is presented, `409 CLIENT_CERTIFICATE_MISMATCH` when it is another certificate, `404 CERTIFICATE_NOT_FOUND`. A certificate login sets the same timestamp. Informational: not part of the approval snapshot. |
-| PATCH | /api/v1/instances/:instanceId/certificates/:cid/purpose | requireOwner | Body `{ publishInAllowlist?, useForLogin? }` (at least one): per certificate, publish the thumbprint in the allow list and/or use it for login → the certificate (also carries both flags in the list). Applies with the next approved request (the approval snapshot stores both). Submitting an approval fails with `NO_PUBLISHED_CERTIFICATE` when certificates exist but none is published. |
+| PATCH | /api/v1/instances/:instanceId/certificates/:cid/purpose | requireOwner | Body `{ publishInAllowlist?, useForLogin? }` (at least one): per certificate, publish the thumbprint in the allow list and/or use it for login → the certificate (also carries both flags in the list). Applies with the next approved request (the approval snapshot stores both). Submitting an approval fails with `NO_PUBLISHED_CERTIFICATE` when certificates exist but none is published, and with `NO_CERTIFICATE` when an active site has no thumbprint at all (a site without uploaded certificates keeps the thumbprints of its last approved request). |
 
 POST body (`createCertificateSchema`): `{ pem }` — must contain `-----BEGIN CERTIFICATE-----`. PEM containing private-key material is rejected with `400 PRIVATE_KEY_REJECTED`; PEM content is never logged.
 
@@ -182,7 +182,7 @@ Mounted at `/api/v1/admin/approval`.
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | GET | /api/v1/admin/approval/pending | requireAdmin | List pending requests, enriched with collected signatures and a `risk` assessment: `{ level: "LOW"\|"MEDIUM"\|"HIGH", score, firstRequest, findings: [{ code, severity: "info"\|"low"\|"medium"\|"high", weight, params }] }` (findings sorted by severity, highest first; rules in the Admin Guide). `risk` is `null` if the assessment could not be computed; an unreadable snapshot yields the single finding `SNAPSHOT_UNREADABLE`. |
-| POST | /api/v1/admin/approval/:rid/approve | requireAdmin + requireTotp | Approve a request (4-eyes; same-site/double-decision guarded). Body `{ totpCode }`. |
+| POST | /api/v1/admin/approval/:rid/approve | requireAdmin + requireTotp | Approve a request (4-eyes; same-site/double-decision guarded). Body `{ totpCode }`. `409 APPROVAL_WITHOUT_THUMBPRINT` when the request is for an active site but publishes no thumbprint (reject it and ask the site to upload its certificate and resubmit). |
 | POST | /api/v1/admin/approval/:rid/reject | requireAdmin + requireTotp | Reject a request. Body `{ totpCode, comment? }`. |
 
 ### Users (whitelist)
