@@ -217,6 +217,8 @@ export function ApprovalModal({ open, onClose, instanceId }: Props) {
         toast.error(t('approvalModalAlreadyPending'));
       } else if (code === 'ORGANIZATION_NOT_FOUND' || msg === 'ORGANIZATION_NOT_FOUND') {
         toast.error(t('approvalModalOrgMissing'));
+      } else if (code === 'NO_CERTIFICATE') {
+        toast.error(t('approvalModalNoCertificate'));
       } else {
         toast.error(msg || t('approvalModalSubmitFailed'));
       }
