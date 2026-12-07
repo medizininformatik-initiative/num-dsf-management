@@ -1,6 +1,6 @@
 /**
  * router.tsx – React Router v6 configuration
- * Public routes: /login, /otp, /totp-setup, /totp
+ * Public routes: /login, /otp, /totp-setup, /totp, /verify-contact
  * Protected routes: /app (canvas), /app/audit
  */
 import { createBrowserRouter, Navigate } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { LoginPage } from './pages/LoginPage';
 import { OtpPage } from './pages/OtpPage';
 import { TotpSetupPage } from './pages/TotpSetupPage';
 import { TotpPage } from './pages/TotpPage';
+import { VerifyContactPage } from './pages/VerifyContactPage';
 import { AppPage } from './pages/AppPage';
 import { AuditPage } from './pages/AuditPage';
 import { AdminPage } from './pages/AdminPage';
@@ -77,6 +78,8 @@ export const router = createBrowserRouter([
     element: isCertMode() ? <Navigate to="/" replace /> : <TotpSetupPage />,
   },
   { path: '/totp', element: isCertMode() ? <Navigate to="/" replace /> : <TotpPage /> },
+  // Public in both deployment variants: a contact confirms an address from a mail link.
+  { path: '/verify-contact', element: <VerifyContactPage /> },
   // Forced one-time TOTP setup of a certificate admin (see RequireAuth).
   {
     path: '/totp-enrolment',
