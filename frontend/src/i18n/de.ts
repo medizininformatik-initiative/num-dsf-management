@@ -529,6 +529,17 @@ export const de: Record<TranslationKey, string> = {
   contactVerificationSent: 'Bestätigungs-E-Mail gesendet.',
   contactVerificationFailed: 'Bestätigungs-E-Mail konnte nicht gesendet werden.',
 
+  // Öffentliche Seite zur Bestätigung der Kontakt-E-Mail-Adresse (/verify-contact)
+  contactVerifyTitle: 'E-Mail-Adresse bestätigen',
+  contactVerifySubtitle:
+    'Eine Einrichtung hat diese Adresse im DSF Allow List Portal als Kontakt hinterlegt. Bestätigen Sie, dass die Adresse Ihnen gehört.',
+  contactVerifyBtn: 'E-Mail-Adresse bestätigen',
+  contactVerifyBusy: 'Wird bestätigt…',
+  contactVerifySuccess: 'Vielen Dank. Ihre E-Mail-Adresse ist für {org} bestätigt.',
+  contactVerifyInvalid:
+    'Dieser Link ist ungültig oder abgelaufen. Bitten Sie die Einrichtung, im Portal „Bestätigung erneut senden“ zu wählen.',
+  contactVerifyFailed: 'Die Adresse konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.',
+
   // Certificate login ("Login" flag), shared allow-list link
   loginCertBadge: 'Login',
   loginCertBadgeHint: 'Dieses Zertifikat darf sich als Ihre Organisation anmelden.',

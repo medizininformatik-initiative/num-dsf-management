@@ -516,6 +516,17 @@ export const en = {
   contactVerificationSent: 'Verification email sent.',
   contactVerificationFailed: 'Failed to send verification email.',
 
+  // Public page that confirms a contact's e-mail address (/verify-contact)
+  contactVerifyTitle: 'Confirm e-mail address',
+  contactVerifySubtitle:
+    'An organization listed this address as a contact in the DSF Allow List portal. Confirm that the address is yours.',
+  contactVerifyBtn: 'Confirm e-mail address',
+  contactVerifyBusy: 'Confirming…',
+  contactVerifySuccess: 'Thank you. Your e-mail address is confirmed for {org}.',
+  contactVerifyInvalid:
+    'This link is invalid or has expired. Ask the organization to press "Resend verification" in the portal.',
+  contactVerifyFailed: 'The address could not be confirmed. Please try again.',
+
   // Certificate login ("Login" flag), shared allow-list link
   loginCertBadge: 'Login',
   loginCertBadgeHint: 'This certificate may sign in as your organization.',
