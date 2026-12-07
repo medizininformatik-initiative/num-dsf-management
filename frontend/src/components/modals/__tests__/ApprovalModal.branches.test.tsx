@@ -165,6 +165,20 @@ describe('ApprovalModal — submit + empty-state branches', () => {
     });
   });
 
+  it('maps NO_CERTIFICATE to a translated message', async () => {
+    seedPassingData();
+    mutateAsync.mockRejectedValueOnce({
+      response: { data: { error: { code: 'NO_CERTIFICATE', message: 'NO_CERTIFICATE' } } },
+    });
+
+    renderWithProviders(<ApprovalModal open onClose={vi.fn()} instanceId="i1" />);
+    fireEvent.click(submitButton());
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(t('approvalModalNoCertificate')), {
+      timeout: 4000,
+    });
+  });
+
   it('surfaces a generic backend error message on the failure path', async () => {
     seedPassingData();
     mutateAsync.mockRejectedValueOnce({
