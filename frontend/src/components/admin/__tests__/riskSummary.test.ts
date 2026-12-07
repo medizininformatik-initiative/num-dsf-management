@@ -19,6 +19,7 @@ const RULES: Record<string, Pick<RiskFinding, 'severity' | 'weight'>> = {
   NOTHING_CHANGED: { severity: 'info', weight: 0 },
   CERT_CA_BLACKLISTED: { severity: 'high', weight: 6 },
   CERT_NO_LOGIN: { severity: 'medium', weight: 2 },
+  THUMBPRINT_REMOVED: { severity: 'medium', weight: 2 },
 };
 
 function f(code: string, params: Record<string, string | number> = {}): RiskFinding {
@@ -118,6 +119,15 @@ describe('buildRiskSummary (de)', () => {
     const text = buildRiskSummary(risk('MEDIUM', [f('CERT_NO_LOGIN')]), t());
     expect(text).toContain('Anmeldung per Zertifikat');
     expect(text).not.toContain('CERT_NO_LOGIN');
+  });
+
+  it('explains THUMBPRINT_REMOVED with the dropped prefixes', () => {
+    const text = buildRiskSummary(
+      risk('MEDIUM', [f('THUMBPRINT_REMOVED', { n: 1, prefixes: 'bbbbbbbbbbbb' })]),
+      t(),
+    );
+    expect(text).toContain('bbbbbbbbbbbb');
+    expect(text).not.toContain('THUMBPRINT_REMOVED');
   });
 
   it('shows a code it does not know generically instead of skipping it', () => {
