@@ -96,6 +96,7 @@ export const RISK_RULES: Record<string, Rule> = {
   CERT_UNPUBLISHED: { severity: 'low', weight: 1 },
   CERT_POSSESSION_UNVERIFIED: { severity: 'info', weight: 0 },
   CERT_NO_LOGIN: { severity: 'medium', weight: 2 },
+  THUMBPRINT_REMOVED: { severity: 'medium', weight: 2 },
   ENDPOINT_ADDRESS_CHANGED: { severity: 'medium', weight: 2 },
   ENDPOINT_SCHEME_DOWNGRADE: { severity: 'medium', weight: 2 },
   ENDPOINT_URL_CHANGED: { severity: 'low', weight: 1 },
@@ -173,6 +174,22 @@ export function assessRequest(input: RiskInput): RiskAssessment {
     cur.certs.every((c) => !c.login)
   ) {
     add('CERT_NO_LOGIN');
+  }
+  // A site imported from an allow list has no certificate rows in its approved snapshot, so the
+  // certificate rules above cannot see its published thumbprints disappear (e.g. it uploaded only
+  // one of two certificates). Compare the thumbprints themselves in that case.
+  if (prev && prev.certs.length === 0 && prev.thumbprints && cur.thumbprints) {
+    const kept = new Set(cur.thumbprints);
+    const dropped = prev.thumbprints.filter((t) => !kept.has(t));
+    if (dropped.length > 0) {
+      add('THUMBPRINT_REMOVED', {
+        n: dropped.length,
+        prefixes: dropped
+          .slice(0, 3)
+          .map((t) => t.slice(0, 12))
+          .join(', '),
+      });
+    }
   }
   addAll(analyzeEndpoints({ cur, prev, otherOrgsByIp: context.otherOrgsByIp }));
 
