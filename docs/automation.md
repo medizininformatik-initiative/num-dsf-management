@@ -71,7 +71,7 @@ To find the row of your current certificate, compare `thumbprintSha512` with the
 | `CERT_REGISTERED_ELSEWHERE`, `CERT_BLOCKED` | 409 | The certificate belongs to another site or was blocked after an incident. |
 | `CERTIFICATE_NOT_FOUND` | 400 | `:cid` does not belong to this instance. |
 | `NO_PUBLISHED_CERTIFICATE` | 400 | On submit: certificates exist but none is published in the allow list. |
-| `NO_CERTIFICATE` | 400 | On submit: an active site has no certificate thumbprint at all (no uploaded certificate and none approved before). Upload a certificate first. |
+| `NO_CERTIFICATE` | 400 | On submit: an active site has not uploaded any certificate. Upload the public DSF certificate (PEM, no private key) and publish it in the allow list first. |
 | `APPROVAL_ALREADY_PENDING` | 400 | On submit: a request is already open; nothing to do. |
 | `INSTANCE_REMOVED` | 400 | The site was removed by two admins and can no longer be approved. |
 
