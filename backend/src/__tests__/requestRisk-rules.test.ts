@@ -399,3 +399,54 @@ describe('CERT_NO_LOGIN', () => {
     expect(codes(r)).not.toContain('CERT_NO_LOGIN');
   });
 });
+
+describe('THUMBPRINT_REMOVED', () => {
+  const A = 'a'.repeat(128);
+  const B = 'b'.repeat(128);
+  // An imported site: approved thumbprints, no certificate rows in the old snapshot.
+  const imported = { certs: [], thumbprints: [A, B] };
+
+  it('flags a published thumbprint of the approved snapshot that the request no longer lists', () => {
+    const r = run({
+      current: { certs: [{ id: 'n', days: 300 }], thumbprints: [A] },
+      previous: imported,
+    });
+    const f = r.findings.find((x) => x.code === 'THUMBPRINT_REMOVED');
+    expect(f).toMatchObject({
+      severity: 'medium',
+      weight: 2,
+      params: { n: 1, prefixes: 'bbbbbbbbbbbb' },
+    });
+  });
+
+  it('lists up to three prefixes', () => {
+    const many = ['1', '2', '3', '4'].map((c) => c.repeat(128));
+    const r = run({
+      current: { certs: [{ id: 'n', days: 300 }], thumbprints: [A] },
+      previous: { certs: [], thumbprints: [A, ...many] },
+    });
+    const f = r.findings.find((x) => x.code === 'THUMBPRINT_REMOVED');
+    expect(f?.params).toEqual({ n: 4, prefixes: '111111111111, 222222222222, 333333333333' });
+  });
+
+  it('is quiet when every approved thumbprint is still published', () => {
+    const r = run({
+      current: { certs: [{ id: 'n', days: 300 }], thumbprints: [B, A, 'c'.repeat(128)] },
+      previous: imported,
+    });
+    expect(codes(r)).not.toContain('THUMBPRINT_REMOVED');
+  });
+
+  it('is left to the certificate rules when the old snapshot has certificate rows', () => {
+    const r = run({ current: { thumbprints: [A] }, previous: { thumbprints: [A, B] } });
+    expect(codes(r)).not.toContain('THUMBPRINT_REMOVED');
+  });
+
+  it('is quiet when a snapshot has no allowList section', () => {
+    const r = run({
+      current: { certs: [{ id: 'n', days: 300 }] },
+      previous: { certs: [], thumbprints: [A] },
+    });
+    expect(codes(r)).not.toContain('THUMBPRINT_REMOVED');
+  });
+});

@@ -75,6 +75,8 @@ export interface SnapSpec {
   contacts?: Array<{ id: string; types?: string[]; validated?: boolean }>;
   memberships?: Array<{ parent: string; roles: string[] }>;
   digest?: string | null;
+  /** SHA-512 thumbprints of allowList.member; the section is left out when undefined. */
+  thumbprints?: string[];
 }
 
 export function snap(s: SnapSpec = {}) {
@@ -95,6 +97,20 @@ export function snap(s: SnapSpec = {}) {
       parent_organization: m.parent,
       roles: m.roles,
     })),
+    ...(s.thumbprints === undefined
+      ? {}
+      : {
+          allowList: {
+            version: 1,
+            active: s.active ?? true,
+            member: {
+              identifier: ORG,
+              thumbprints: s.thumbprints,
+              endpoints: [],
+              affiliations: [],
+            },
+          },
+        }),
     ...(s.digest === null ? {} : { editableDigest: s.digest ?? 'd1' }),
   };
 }
