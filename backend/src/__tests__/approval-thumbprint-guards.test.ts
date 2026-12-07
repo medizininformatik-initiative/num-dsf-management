@@ -1,16 +1,13 @@
 /**
  * approval-thumbprint-guards.test.ts – Sites imported from an existing allow list have approved
- * thumbprints but no certificate rows. A new submission carries those thumbprints over from the
- * latest approved snapshot (uploaded certificates stay authoritative), a submission without any
- * thumbprint is refused (NO_CERTIFICATE), and approving a snapshot without a thumbprint for an
- * active site is refused (APPROVAL_WITHOUT_THUMBPRINT).
- * Dependencies: db, approval.service, login-certificate-sync, helpers/allowListSites
+ * thumbprints but no certificate rows. They must upload a certificate before submitting
+ * (NO_CERTIFICATE; nothing is carried over from the approved snapshot), and approving a
+ * snapshot without a thumbprint for an active site is refused (APPROVAL_WITHOUT_THUMBPRINT).
+ * Dependencies: db, approval.service, helpers/allowListSites
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { approveRequest, getApprovalStatus, submitApproval } from '../services/approval.service';
-import { syncLoginCertificatesFromApproval } from '../services/login-certificate-sync.service';
-import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import { makeCertPem, removeSites, seedSite, type Site } from './helpers/allowListSites';
 
 const ip = '127.0.0.1';
@@ -69,64 +66,20 @@ async function seedImported(label: string, thumbprints: string[]) {
   return { site, requestId };
 }
 
-describe('submit carries the approved thumbprints over', () => {
-  it('takes them from the latest approved snapshot when no certificate row exists', async () => {
-    const t = [sha512Like(), sha512Like()];
-    const { site } = await seedImported('carry', t);
-    const request = await submitApproval(site.instanceId, site.email, ip);
-    const snap = await snapshotOf(request.id);
-    expect([...snap.allowList.member.thumbprints].sort()).toEqual([...t].sort());
-    expect([...snap.allowList.loginThumbprints].sort()).toEqual([...t].sort());
-    expect(snap.certificates).toEqual([]);
+describe('submitting without a certificate', () => {
+  it('is refused with NO_CERTIFICATE for an active site, also with approved thumbprints', async () => {
+    const { site } = await seedImported('nocert-imported', [sha512Like()]);
+    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
   });
 
-  it('does not read as a change since the approval', async () => {
-    const { site } = await seedImported('carry-diff', [sha512Like()]);
-    // Approve a submission that carried the thumbprints over: nothing changed afterwards.
-    const request = await submitApproval(site.instanceId, site.email, ip);
-    await db('approval_requests')
-      .where({ id: request.id })
-      .update({ status: 'APPROVED', resolved_at: new Date() });
-    expect((await getApprovalStatus(site.instanceId))?.changedSinceApproval).toBe(false);
+  it('is refused with NO_CERTIFICATE for a site that never had one', async () => {
+    const site = await seedSite({ label: 'nocert', certificate: false, approval: null });
+    sites.push(site);
+    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
   });
 
-  it('keeps the onboarding login entries through approval and the login sync', async () => {
-    const t = [sha512Like()];
-    const { site } = await seedImported('carry-login', t);
-    const request = await submitApproval(site.instanceId, site.email, ip);
-    await db('approval_requests')
-      .where({ id: request.id })
-      .update({ status: 'APPROVED', resolved_at: new Date() });
-    const result = await syncLoginCertificatesFromApproval(request.id);
-    expect(result).toEqual({ added: [], removed: [] });
-    const rows = await db('org_login_certificates')
-      .where({ organization_id: site.orgId })
-      .select('fingerprint', 'source');
-    expect(rows).toEqual([{ fingerprint: t[0], source: 'ONBOARDING' }]);
-  });
-
-  it('prefers uploaded certificates over the approved thumbprints', async () => {
-    const { site } = await seedImported('carry-own', [sha512Like()]);
-    const pem = makeCertPem(`own.${site.orgId}`);
-    await db('certificates').insert({
-      id: uuidv4(),
-      organization_id: site.orgId,
-      pem,
-      subject: 'CN=own',
-      thumbprint: uuidv4().replace(/-/g, ''),
-      valid_until: new Date('2035-01-01'),
-      created_at: new Date(),
-      uploaded_by_admin: 0,
-      publish_in_allowlist: 1,
-      use_for_login: 1,
-    });
-    const request = await submitApproval(site.instanceId, site.email, ip);
-    const snap = await snapshotOf(request.id);
-    expect(snap.allowList.member.thumbprints).toEqual([sha512FingerprintFromPem(pem)]);
-  });
-
-  it('does not carry over when certificates exist but none is published', async () => {
-    const { site } = await seedImported('carry-unpub', [sha512Like()]);
+  it('keeps NO_PUBLISHED_CERTIFICATE when certificates exist but none is published', async () => {
+    const { site } = await seedImported('nopub', [sha512Like()]);
     await db('certificates').insert({
       id: uuidv4(),
       organization_id: site.orgId,
@@ -143,30 +96,19 @@ describe('submit carries the approved thumbprints over', () => {
       'NO_PUBLISHED_CERTIFICATE',
     );
   });
-});
 
-describe('submit without any thumbprint', () => {
-  it('is refused with NO_CERTIFICATE for an active site', async () => {
-    const site = await seedSite({ label: 'nocert', certificate: false, approval: null });
-    sites.push(site);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
-  });
-
-  it('is refused when the approved snapshot has no thumbprints either', async () => {
-    const { site } = await seedImported('nocert-empty', []);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
-  });
-
-  it('is allowed for an inactive site (withdrawal)', async () => {
-    const site = await seedSite({
+  it('is allowed for an inactive site (withdrawal) and for a site with a published certificate', async () => {
+    const inactive = await seedSite({
       label: 'nocert-inactive',
       certificate: false,
       approval: null,
       active: false,
     });
-    sites.push(site);
-    const request = await submitApproval(site.instanceId, site.email, ip);
-    expect(request.status).toBe('PENDING');
+    sites.push(inactive);
+    expect((await submitApproval(inactive.instanceId, inactive.email, ip)).status).toBe('PENDING');
+    const withCert = await seedSite({ label: 'withcert', approval: null });
+    sites.push(withCert);
+    expect((await submitApproval(withCert.instanceId, withCert.email, ip)).status).toBe('PENDING');
   });
 });
 
