@@ -4,6 +4,7 @@
  */
 import { db } from '../db/connection';
 import { writeAuditLog } from './audit.service';
+import { sendContactVerification } from './contact-verification.service';
 import { v4 as uuidv4 } from 'uuid';
 
 /**
@@ -62,6 +63,7 @@ export async function createContact(
     created_at: now,
     updated_at: now,
   });
+  await sendContactVerification({ id, email: data.email }, org);
   await writeAuditLog({
     userEmail,
     instanceId,
@@ -106,7 +108,10 @@ export async function updateContact(
   const updates: Record<string, any> = { updated_at: new Date() };
   if (data.types) updates.types = JSON.stringify(data.types);
   if (data.name !== undefined) updates.name = data.name;
+  const emailChanged =
+    !!data.email && data.email.trim().toLowerCase() !== String(contact.email).trim().toLowerCase();
   if (data.email) updates.email = data.email;
+  if (emailChanged) updates.email_validated = 0;
   if (data.phone !== undefined) updates.phone = data.phone;
   if (data.addressLine !== undefined) updates.address_line = data.addressLine;
   if (data.city !== undefined) updates.city = data.city;
@@ -114,6 +119,7 @@ export async function updateContact(
   if (data.countryCode !== undefined) updates.country_code = data.countryCode;
 
   await db('contacts').where({ id: contactId }).update(updates);
+  if (emailChanged) await sendContactVerification({ id: contactId, email: data.email! }, org);
   await writeAuditLog({
     userEmail,
     instanceId,
@@ -154,9 +160,10 @@ export async function deleteContact(
 }
 
 /**
- * Re-trigger email verification for an unvalidated contact (currently audit-only; real send is TODO).
+ * Mail a fresh verification link to an unvalidated contact (the previous link stops working).
  * Throws ORGANIZATION_NOT_FOUND if no org, CONTACT_NOT_FOUND if not in this org,
- * ALREADY_VALIDATED if the contact's email is already validated.
+ * ALREADY_VALIDATED if the contact's email is already validated,
+ * MAIL_SEND_FAILED if the mail could not be sent.
  */
 export async function resendVerification(
   instanceId: string,
@@ -172,8 +179,7 @@ export async function resendVerification(
   if (!contact) throw new Error('CONTACT_NOT_FOUND');
   if (contact.email_validated) throw new Error('ALREADY_VALIDATED');
 
-  // In production, this would send a real verification email.
-  // For now, log the action.
+  await sendContactVerification(contact, org, { strict: true });
   await writeAuditLog({
     userEmail,
     instanceId,
