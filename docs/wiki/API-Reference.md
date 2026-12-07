@@ -82,9 +82,12 @@ Mounted at `/api/v1/instances/:instanceId/contacts`. All endpoints `requireOwner
 | POST | /api/v1/instances/:instanceId/contacts | requireOwner | Create a contact (201). |
 | PUT | /api/v1/instances/:instanceId/contacts/:cid | requireOwner | Update a contact. |
 | DELETE | /api/v1/instances/:instanceId/contacts/:cid | requireOwner | Delete a contact → `{ deleted: true }`. |
-| POST | /api/v1/instances/:instanceId/contacts/:cid/resend-verification | requireOwner | Re-send the email-verification message. |
+| POST | /api/v1/instances/:instanceId/contacts/:cid/resend-verification | requireOwner | Mail a fresh verification link (the previous one stops working). |
+| POST | /api/v1/contact-verification/confirm | public | Confirm a contact's e-mail address with the one-time token from the mail. |
 
 Create/update body (`createContactSchema`): `{ types: ["MEDIC"|"DSF_ADMIN"|"SECURITY"] (≥1), email, name?, phone?, addressLine?, city?, postalCode?, countryCode? }`.
+
+E-mail verification: creating a contact, changing its address (which also resets `email_validated`) and "resend" each mail a link to `${FRONTEND_URL}/verify-contact?token=…`. The token is valid 7 days, works once, and only its SHA-256 hash is kept (Redis `contactverify:`). A failing mail never fails create/update; `resend-verification` answers an error instead. `POST /contact-verification/confirm` takes `{ token }`, is limited to 10 requests per 15 minutes per IP and answers `{ data: { organizationName } }`, or 400 `TOKEN_INVALID_OR_EXPIRED` for an unknown, expired or used token, a deleted contact or an address changed since the mail was sent.
 
 ---
 
