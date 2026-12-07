@@ -1161,7 +1161,7 @@ export const en = {
   approvalModalOpenItemsHint: 'Select a missing item to go to its card.',
   approvalModalOrgMissing: 'Set up the organization before submitting.',
   approvalModalNoCertificate:
-    'Upload a certificate and publish it in the allow list before submitting: the allow list needs at least one certificate thumbprint.',
+    'Upload your DSF certificate (public PEM, no private key), mark it for the allow list and for login, then submit.',
   approvalModalExpired: 'Expired {date}',
   readinessItemDone: 'Done',
   readinessItemMissing: 'Missing',
@@ -2927,6 +2927,8 @@ export const en = {
     'the site has not yet proven it holds the private key of certificate {cn}',
   riskCertNoLogin:
     'no certificate is marked for login and the site has no other login entry, so it could not sign in by certificate afterwards',
+  riskThumbprintRemoved:
+    '{n} thumbprint(s) published so far would disappear from the allow list ({prefixes})',
   certNoLoginWarning:
     'No certificate is marked for login. You will no longer be able to sign in with a certificate after this request is approved.',
   loginCertErrNotForLogin: 'The site excluded this certificate from login (Use for login is off).',

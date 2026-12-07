@@ -35,6 +35,7 @@ const TEMPLATE: Record<string, TranslationKey> = {
   CERT_UNPUBLISHED: 'riskCertUnpublished',
   CERT_POSSESSION_UNVERIFIED: 'riskCertPossessionUnverified',
   CERT_NO_LOGIN: 'riskCertNoLogin',
+  THUMBPRINT_REMOVED: 'riskThumbprintRemoved',
   ENDPOINT_ADDRESS_CHANGED: 'riskEndpointAddressChanged',
   ENDPOINT_SCHEME_DOWNGRADE: 'riskEndpointSchemeDowngrade',
   ENDPOINT_URL_CHANGED: 'riskEndpointUrlChanged',
