@@ -26,6 +26,7 @@ import {
   seedTestUser,
   seedAdminUser,
   seedOrganization,
+  seedCertificate,
   TEST_INSTANCE_ID,
   TEST_ADMIN_EMAIL,
   TEST_EMAIL,
@@ -51,6 +52,7 @@ describe('Approval withdraw', () => {
     const { email } = await seedTestUser();
     await seedAdminUser();
     await seedOrganization();
+    await seedCertificate();
     userToken = getTestToken(email);
     adminToken = getTestToken(TEST_ADMIN_EMAIL, '00000000-0000-0000-0000-000000000002');
   });
