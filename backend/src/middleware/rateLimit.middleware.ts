@@ -38,6 +38,18 @@ export const otpRateLimit = rateLimit({
   },
 });
 
+// Public contact e-mail confirmation: per source IP, so link guessing is bounded.
+export const contactVerifyRateLimit = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_CONTACT_VERIFY_WINDOW_MS || '900000'),
+  max: parseInt(process.env.RATE_LIMIT_CONTACT_VERIFY_MAX || '10'),
+  store: createRedisStore('contact-verify'),
+  handler: auditedLimitHandler('contact-verify'),
+  keyGenerator: (req) => req.ip || 'unknown',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Please wait.' } },
+});
+
 // /auth/client-cert-login: the SPA calls it on every reload and new tab in cert
 // mode, so it must not share the tight per-IP OTP bucket (everyone behind one
 // NAT would lock each other out). Keyed by the presented certificate's SHA-512
