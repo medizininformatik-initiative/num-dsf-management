@@ -16,6 +16,7 @@ import { meMailPreferencesRouter } from './routes/me-mail-preferences.routes';
 import { instancesRouter } from './routes/instances.routes';
 import { organizationRouter } from './routes/organization.routes';
 import { contactsRouter } from './routes/contacts.routes';
+import { contactVerificationRouter } from './routes/contact-verification.routes';
 import { endpointsRouter } from './routes/endpoints.routes';
 import { certificatesRouter } from './routes/certificates.routes';
 import { membershipsRouter } from './routes/memberships.routes';
@@ -148,6 +149,8 @@ app.use('/api/v1/me/totp', meTotpRouter);
 // Rate-limited by the app-wide apiRateLimit on /api above.
 app.use('/api/v1/me/mail-preferences', meMailPreferencesRouter);
 app.use('/auth', authRouter);
+// Public (token is the credential); has its own per-IP limiter in addition to the /api one.
+app.use('/api/v1/contact-verification', contactVerificationRouter);
 app.use('/api/v1/instances', instancesRouter);
 
 // Entity routes under /api/v1/instances/:instanceId/
