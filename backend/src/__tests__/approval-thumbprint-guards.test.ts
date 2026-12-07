@@ -8,11 +8,7 @@
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
-import {
-  approveRequest,
-  getApprovalStatus,
-  submitApproval,
-} from '../services/approval.service';
+import { approveRequest, getApprovalStatus, submitApproval } from '../services/approval.service';
 import { syncLoginCertificatesFromApproval } from '../services/login-certificate-sync.service';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import { makeCertPem, removeSites, seedSite, type Site } from './helpers/allowListSites';
@@ -23,7 +19,6 @@ const sites: Site[] = [];
 afterAll(async () => {
   await removeSites(sites);
 });
-
 
 function sha512Like(): string {
   return (uuidv4() + uuidv4() + uuidv4() + uuidv4()).replace(/-/g, '').slice(0, 128);
@@ -87,6 +82,11 @@ describe('submit carries the approved thumbprints over', () => {
 
   it('does not read as a change since the approval', async () => {
     const { site } = await seedImported('carry-diff', [sha512Like()]);
+    // Approve a submission that carried the thumbprints over: nothing changed afterwards.
+    const request = await submitApproval(site.instanceId, site.email, ip);
+    await db('approval_requests')
+      .where({ id: request.id })
+      .update({ status: 'APPROVED', resolved_at: new Date() });
     expect((await getApprovalStatus(site.instanceId))?.changedSinceApproval).toBe(false);
   });
 
@@ -149,16 +149,12 @@ describe('submit without any thumbprint', () => {
   it('is refused with NO_CERTIFICATE for an active site', async () => {
     const site = await seedSite({ label: 'nocert', certificate: false, approval: null });
     sites.push(site);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow(
-      'NO_CERTIFICATE',
-    );
+    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
   });
 
   it('is refused when the approved snapshot has no thumbprints either', async () => {
     const { site } = await seedImported('nocert-empty', []);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow(
-      'NO_CERTIFICATE',
-    );
+    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
   });
 
   it('is allowed for an inactive site (withdrawal)', async () => {
@@ -190,7 +186,13 @@ describe('approving a snapshot without a thumbprint', () => {
   const member = (site: Site, thumbprints: string[]) => ({
     version: 1,
     active: true,
-    member: { identifier: site.orgId, name: site.name, thumbprints, endpoints: [], affiliations: [] },
+    member: {
+      identifier: site.orgId,
+      name: site.name,
+      thumbprints,
+      endpoints: [],
+      affiliations: [],
+    },
   });
 
   it('is refused for an active site and leaves the request pending', async () => {
@@ -202,8 +204,9 @@ describe('approving a snapshot without a thumbprint', () => {
     );
     const row = await db('approval_requests').where({ id }).first('status');
     expect(row.status).toBe('PENDING');
-    expect(await db('approval_signatures').where({ approval_request_id: id }).count('* as n'))
-      .toEqual([{ n: 0 }]);
+    expect(
+      await db('approval_signatures').where({ approval_request_id: id }).count('* as n'),
+    ).toEqual([{ n: 0 }]);
   });
 
   it('is not refused for a legacy snapshot without an allowList section', async () => {

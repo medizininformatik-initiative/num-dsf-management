@@ -23,7 +23,11 @@ import { extractApprovedIps } from '../lib/approvedIps';
 import { snapshotsDiffer } from '../lib/snapshotCompare';
 import { describeCertificate } from '../lib/certDescribe';
 import { syncLoginCertificatesAfterApproval } from './login-certificate-sync.service';
-import type { AllowListSection } from './approved-snapshot.service';
+import {
+  allowListSection,
+  parseSnapshot,
+  type AllowListSection,
+} from './approved-snapshot.service';
 import { errCode } from '../lib/errMessage';
 import { logger } from '../lib/logger';
 import type { OrganizationRow, EndpointRow, EndpointIpRow } from '../types/rows';
@@ -102,7 +106,7 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
   }));
   // SHA-512 thumbprints of the certificates marked for login: the login sync reads these, the
   // allow list only publishes member.thumbprints (published certificates).
-  const loginThumbprints = certRows.filter((c) => c.use_for_login).map((c) => dsfThumbprint(c));
+  let loginThumbprints = certRows.filter((c) => c.use_for_login).map((c) => dsfThumbprint(c));
   const memberships = await trx('memberships')
     .where({ organization_id: org.identifier })
     .whereNull('deleted_at');
@@ -117,6 +121,24 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
   // What the allow list publishes for this site once the request is approved:
   // thumbprints only, never the certificate PEMs.
   const [member] = await loadMembers([{ identifier: org.identifier, name: org.name }], trx);
+  // A site imported from an existing allow list has approved thumbprints but no certificate rows
+  // (the import had no PEMs). Without this carry-over its next approval would publish no
+  // thumbprint and drop it from the allow list. Uploaded certificates stay authoritative.
+  if (certRows.length === 0) {
+    const approved = await trx('approval_requests')
+      .where({ instance_id: instanceId, status: 'APPROVED' })
+      .orderBy([
+        { column: 'created_at', order: 'desc' },
+        { column: 'id', order: 'desc' },
+      ])
+      .first('snapshot_json');
+    const section = allowListSection(parseSnapshot(approved?.snapshot_json));
+    if (section) {
+      member.thumbprints = [...section.member.thumbprints];
+      // Snapshots before the login flags: every published thumbprint may log in.
+      loginThumbprints = [...(section.loginThumbprints ?? section.member.thumbprints)];
+    }
+  }
   const allowList: AllowListSection = {
     version: 1,
     active: !!org.active,
