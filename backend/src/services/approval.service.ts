@@ -106,7 +106,7 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
   }));
   // SHA-512 thumbprints of the certificates marked for login: the login sync reads these, the
   // allow list only publishes member.thumbprints (published certificates).
-  let loginThumbprints = certRows.filter((c) => c.use_for_login).map((c) => dsfThumbprint(c));
+  const loginThumbprints = certRows.filter((c) => c.use_for_login).map((c) => dsfThumbprint(c));
   const memberships = await trx('memberships')
     .where({ organization_id: org.identifier })
     .whereNull('deleted_at');
@@ -121,24 +121,6 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
   // What the allow list publishes for this site once the request is approved:
   // thumbprints only, never the certificate PEMs.
   const [member] = await loadMembers([{ identifier: org.identifier, name: org.name }], trx);
-  // A site imported from an existing allow list has approved thumbprints but no certificate rows
-  // (the import had no PEMs). Without this carry-over its next approval would publish no
-  // thumbprint and drop it from the allow list. Uploaded certificates stay authoritative.
-  if (certRows.length === 0) {
-    const approved = await trx('approval_requests')
-      .where({ instance_id: instanceId, status: 'APPROVED' })
-      .orderBy([
-        { column: 'created_at', order: 'desc' },
-        { column: 'id', order: 'desc' },
-      ])
-      .first('snapshot_json');
-    const section = allowListSection(parseSnapshot(approved?.snapshot_json));
-    if (section) {
-      member.thumbprints = [...section.member.thumbprints];
-      // Snapshots before the login flags: every published thumbprint may log in.
-      loginThumbprints = [...(section.loginThumbprints ?? section.member.thumbprints)];
-    }
-  }
   const allowList: AllowListSection = {
     version: 1,
     active: !!org.active,
@@ -169,8 +151,7 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
  * @throws INSTANCE_REMOVED if two admins removed the site.
  * @throws NO_PUBLISHED_CERTIFICATE if the site has certificates but published none of them
  *   (DSF needs at least one thumbprint).
- * @throws NO_CERTIFICATE if an active site has no thumbprint at all (no certificate and none
- *   approved before).
+ * @throws NO_CERTIFICATE if an active site has not uploaded any certificate.
  */
 export async function submitApproval(instanceId: string, userEmail: string, ipAddress: string) {
   return db.transaction(async (trx) => {
@@ -189,17 +170,18 @@ export async function submitApproval(instanceId: string, userEmail: string, ipAd
     if (pending) throw new Error('APPROVAL_ALREADY_PENDING');
     const snapshot = await buildSnapshot(instanceId, trx);
     if (!snapshot) throw new Error('ORGANIZATION_NOT_FOUND');
-    // DSF needs one published thumbprint: certificates exist, but none is published.
+    // DSF needs one published thumbprint, and the portal wants the certificate itself (expiry
+    // etc.), not just a thumbprint taken over from an import: an active site must upload one.
+    if (snapshot.organization.active && snapshot.certificates.length === 0) {
+      throw new Error('NO_CERTIFICATE');
+    }
+    // Certificates exist, but none is published.
     if (
       snapshot.organization.active &&
       snapshot.certificates.length > 0 &&
       !snapshot.certificates.some((c) => c.publish_in_allowlist)
     ) {
       throw new Error('NO_PUBLISHED_CERTIFICATE');
-    }
-    // After the carry-over of imported sites there is still no thumbprint to publish.
-    if (snapshot.organization.active && snapshot.allowList.member.thumbprints.length === 0) {
-      throw new Error('NO_CERTIFICATE');
     }
     const id = uuidv4();
     const now = new Date();
