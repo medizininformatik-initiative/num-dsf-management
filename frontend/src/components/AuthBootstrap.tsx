@@ -140,6 +140,13 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
       return;
     }
 
+    // The public contact-verification page needs no session; in cert mode a
+    // contact has no certificate, so the cert login must not run for it.
+    if (window.location.pathname === '/verify-contact') {
+      setReady(true);
+      return;
+    }
+
     // Try to restore session via refresh token cookie.
     // On failure in a Vite dev build, try DEV_AUTO_LOGIN as a last-resort
     // shortcut. The backend refuses unless NODE_ENV !== 'production' AND
