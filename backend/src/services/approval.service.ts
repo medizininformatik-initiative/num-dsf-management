@@ -402,6 +402,13 @@ export async function approveRequest(
       .whereNotNull('removed_at')
       .first('id');
     if (removedInstance) throw new Error('INSTANCE_REMOVED');
+    // An active site whose snapshot publishes no thumbprint would drop out of the allow list
+    // (requests submitted before the submit guard existed). Snapshots without an allowList
+    // section (legacy) fall back to live data elsewhere and are not blocked.
+    const section = allowListSection(parseSnapshot(request.snapshot_json));
+    if (section?.active && section.member.thumbprints.length === 0) {
+      throw new Error('APPROVAL_WITHOUT_THUMBPRINT');
+    }
 
     const sigs = (await trx('approval_signatures').where({
       approval_request_id: requestId,
