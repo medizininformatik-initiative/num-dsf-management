@@ -320,8 +320,12 @@ describe('certificate-only mode (AUTH_MODE=cert)', () => {
         }
       };
       walk((app as unknown as { _router: { stack: Layer[] } })._router.stack, '');
+      // Deliberately public: the one-time token from the verification mail is the
+      // credential, and the route returns nothing but the organization name.
+      const publicRoutes = new Set(['post /api/v1/contact-verification/confirm']);
       const apiRoutes = found
         .filter((r) => r.path.startsWith('/api/'))
+        .filter((r) => !publicRoutes.has(`${r.method} ${r.path}`))
         .map((r) => ({ ...r, path: r.path.replace(/:\w+/g, 'x') }));
       expect(apiRoutes.length).toBeGreaterThan(40);
       const agent = request(app) as unknown as Record<string, (p: string) => request.Test>;
