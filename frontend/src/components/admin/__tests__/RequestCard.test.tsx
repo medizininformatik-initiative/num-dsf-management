@@ -202,7 +202,9 @@ describe('RequestCard', () => {
   it('explains a refused approval without thumbprint and asks to reject instead', async () => {
     approveMutateAsync.mockRejectedValueOnce({
       response: {
-        data: { error: { code: 'APPROVAL_WITHOUT_THUMBPRINT', message: 'The request publishes none.' } },
+        data: {
+          error: { code: 'APPROVAL_WITHOUT_THUMBPRINT', message: 'The request publishes none.' },
+        },
       },
     });
     renderWithProviders(<RequestCard request={makeRequest()} meEmail="op@imi.de" />);
@@ -212,10 +214,9 @@ describe('RequestCard', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: t('adminApproveBtn') }));
 
-    await waitFor(
-      () => expect(toastError).toHaveBeenCalledWith(t('adminApproveNoThumbprint')),
-      { timeout: 4000 },
-    );
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(t('adminApproveNoThumbprint')), {
+      timeout: 4000,
+    });
   });
 
   it('approve without a complete TOTP code errors and never calls the mutation', () => {

@@ -200,6 +200,8 @@ export const de: Record<TranslationKey, string> = {
   adminViewDetails: 'Eingereichte Daten anzeigen',
   adminToastApproveSuccess: 'Antrag genehmigt.',
   adminToastApproveFailed: 'Antrag konnte nicht genehmigt werden.',
+  adminApproveNoThumbprint:
+    'Dieser Antrag veröffentlicht keinen Zertifikat-Fingerabdruck, die Genehmigung würde den Standort aus der Allow-List entfernen. Lehnen Sie ihn ab und bitten Sie den Standort, sein Zertifikat hochzuladen und erneut einzureichen.',
   adminToastRejectSuccess: 'Antrag abgelehnt.',
   adminToastRejectFailed: 'Antrag konnte nicht abgelehnt werden.',
   adminToastTotpRequired: 'Bitte geben Sie Ihren 6-stelligen Authentifizierungscode ein.',
@@ -1176,6 +1178,8 @@ export const de: Record<TranslationKey, string> = {
     'Ein erneutes Einreichen sendet Ihre aktuellen Daten zur erneuten Prüfung.',
   approvalModalOpenItemsHint: 'Wählen Sie einen fehlenden Punkt, um zu seiner Karte zu springen.',
   approvalModalOrgMissing: 'Richten Sie vor dem Einreichen die Organisation ein.',
+  approvalModalNoCertificate:
+    'Laden Sie vor dem Einreichen ein Zertifikat hoch und veröffentlichen Sie es in der Allow-List: Die Allow-List braucht mindestens einen Zertifikat-Fingerabdruck.',
   approvalModalExpired: 'Abgelaufen am {date}',
   readinessItemDone: 'Erledigt',
   readinessItemMissing: 'Fehlt',

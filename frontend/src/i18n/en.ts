@@ -196,6 +196,8 @@ export const en = {
   adminViewDetails: 'View submitted data',
   adminToastApproveSuccess: 'Request approved.',
   adminToastApproveFailed: 'Failed to approve request.',
+  adminApproveNoThumbprint:
+    'This request publishes no certificate thumbprint, so approving it would remove the site from the allow list. Reject it and ask the site to upload its certificate and submit again.',
   adminToastRejectSuccess: 'Request rejected.',
   adminToastRejectFailed: 'Failed to reject request.',
   adminToastTotpRequired: 'Please enter your 6-digit authenticator code.',
@@ -1158,6 +1160,8 @@ export const en = {
   approvalModalApprovedHint: 'Submitting again sends your current data for a new review.',
   approvalModalOpenItemsHint: 'Select a missing item to go to its card.',
   approvalModalOrgMissing: 'Set up the organization before submitting.',
+  approvalModalNoCertificate:
+    'Upload a certificate and publish it in the allow list before submitting: the allow list needs at least one certificate thumbprint.',
   approvalModalExpired: 'Expired {date}',
   readinessItemDone: 'Done',
   readinessItemMissing: 'Missing',

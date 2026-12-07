@@ -17,7 +17,7 @@ import { useApproveRequest, useRejectRequest } from '../../hooks/useAdmin';
 import { useConfirm } from '../../hooks/useConfirm';
 import type { ApprovalSignature, RiskAssessment } from '../../api/admin.api';
 import { useI18n } from '../../stores/i18n.store';
-import { getErrorMessageForStepUp } from '../../lib/getErrorMessage';
+import { getErrorCode, getErrorMessageForStepUp } from '../../lib/getErrorMessage';
 import { needsTotpStepUp } from '../../lib/authMode';
 import { formatDate, relTime } from '../../lib/dateUtils';
 import { Button } from '../ui/Button';
@@ -115,6 +115,11 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
       toast.success(t('adminToastApproveSuccess'));
       setTotpCode('');
     } catch (err: unknown) {
+      // The request publishes no thumbprint: approving it would drop the site from the allow list.
+      if (getErrorCode(err) === 'APPROVAL_WITHOUT_THUMBPRINT') {
+        toast.error(t('adminApproveNoThumbprint'));
+        return;
+      }
       const msg = getErrorMessageForStepUp(
         err,
         t('adminToastApproveFailed'),
