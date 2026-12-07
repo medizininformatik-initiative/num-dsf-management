@@ -56,7 +56,7 @@ function isObject(value: unknown): value is Json {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseSnapshot(raw: unknown): Json | null {
+export function parseSnapshot(raw: unknown): Json | null {
   let value = raw;
   if (typeof raw === 'string') {
     try {
