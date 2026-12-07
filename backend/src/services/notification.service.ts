@@ -15,6 +15,7 @@
  *   sendAccountNoticeEmail, sendInstanceRemovalEmail, sendBundleRestoreEmail,
  *   sendTotpResetRequestEmail, sendAdminPromotionTargetEmail – security and four-eyes mails
  *   sendIncidentEmail            – incident register notices (admins, sites)
+ *   sendContactVerificationEmail – e-mail verification link to one site contact
  */
 import nodemailer from 'nodemailer';
 import { skipUndeliverableRecipients } from '../lib/mailRecipients';
@@ -50,6 +51,7 @@ import {
   renderApprovedBundleMail,
   type ApprovedBundleMailContext,
 } from './mail-templates/approved-bundle-mail';
+import { renderContactVerificationMail } from './mail-templates/contact-mails';
 import { renderIncidentMail, type IncidentMailContext } from './mail-templates/incident-mail';
 import type { RenderedMail } from './mail-templates/mailCommon';
 
@@ -307,4 +309,13 @@ export async function sendIncidentEmail(
     await deliver(recipient, mail);
   }
   return recipients.length;
+}
+
+/** Verification link for one contact address; sends nothing under NODE_ENV=test. */
+export async function sendContactVerificationEmail(
+  to: string,
+  opts: Opts<typeof renderContactVerificationMail>,
+): Promise<void> {
+  if (IS_TEST) return;
+  await deliver(to, renderContactVerificationMail(opts));
 }
