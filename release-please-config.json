@@ -5,8 +5,7 @@
       "package-name": "dsf-allowlist",
       "include-component-in-tag": false,
       "changelog-path": "CHANGELOG.md",
-      "bump-minor-pre-major": true,
-      "bump-patch-for-minor-pre-major": true
+      "release-as": "1.0.0"
     }
   }
 }

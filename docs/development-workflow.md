@@ -51,6 +51,10 @@ Security problems are reported privately, see `SECURITY.md`.
 3. `release.yml` builds and publishes the Docker images for that tag.
 4. Deploy the tag to production (below).
 
+Versions follow [Semantic Versioning](https://semver.org): `fix:` bumps the
+patch, `feat:` the minor and a breaking change (`feat!:` or a
+`BREAKING CHANGE:` footer) the major version.
+
 Pull requests opened by `GITHUB_TOKEN` do not trigger workflows, so for the
 release PR close and reopen it (or push an empty commit) to get the required
 checks, then merge as admin.
