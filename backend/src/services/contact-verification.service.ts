@@ -39,28 +39,35 @@ export async function issueContactToken(contactId: string, email: string): Promi
 }
 
 /**
- * Issue a token and mail the link to the contact address. With `strict` a failure
- * is thrown (MAIL_SEND_FAILED); otherwise it is logged without the address.
+ * Issue a token and mail the link to the contact address. With `strict` the mail
+ * is awaited and a failure is thrown (MAIL_SEND_FAILED); otherwise the mail goes
+ * out in the background, so a slow SMTP relay never holds up saving the contact,
+ * and a failure is logged without the address.
  */
 export async function sendContactVerification(
   contact: { id: string; email: string },
   org: { name: string; identifier: string },
   opts: { strict?: boolean } = {},
 ): Promise<void> {
-  try {
-    const token = await issueContactToken(contact.id, contact.email);
-    const base = process.env.FRONTEND_URL || 'http://localhost:5173';
-    await sendContactVerificationEmail(contact.email, {
-      orgName: org.name,
-      orgIdentifier: org.identifier,
-      verifyUrl: `${base}/verify-contact?token=${token}`,
-    });
-  } catch (err) {
+  const fail = (err: unknown): void => {
     logger.error(
       { contactId: contact.id, code: (err as { code?: string }).code },
       'contact verification mail failed',
     );
     if (opts.strict) throw new Error('MAIL_SEND_FAILED');
+  };
+  try {
+    const token = await issueContactToken(contact.id, contact.email);
+    const base = process.env.FRONTEND_URL || 'http://localhost:5173';
+    const sending = sendContactVerificationEmail(contact.email, {
+      orgName: org.name,
+      orgIdentifier: org.identifier,
+      verifyUrl: `${base}/verify-contact?token=${token}`,
+    });
+    if (opts.strict) await sending;
+    else sending.catch(fail);
+  } catch (err) {
+    fail(err);
   }
 }
 
