@@ -169,6 +169,8 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
  * @throws INSTANCE_REMOVED if two admins removed the site.
  * @throws NO_PUBLISHED_CERTIFICATE if the site has certificates but published none of them
  *   (DSF needs at least one thumbprint).
+ * @throws NO_CERTIFICATE if an active site has no thumbprint at all (no certificate and none
+ *   approved before).
  */
 export async function submitApproval(instanceId: string, userEmail: string, ipAddress: string) {
   return db.transaction(async (trx) => {
@@ -194,6 +196,10 @@ export async function submitApproval(instanceId: string, userEmail: string, ipAd
       !snapshot.certificates.some((c) => c.publish_in_allowlist)
     ) {
       throw new Error('NO_PUBLISHED_CERTIFICATE');
+    }
+    // After the carry-over of imported sites there is still no thumbprint to publish.
+    if (snapshot.organization.active && snapshot.allowList.member.thumbprints.length === 0) {
+      throw new Error('NO_CERTIFICATE');
     }
     const id = uuidv4();
     const now = new Date();
