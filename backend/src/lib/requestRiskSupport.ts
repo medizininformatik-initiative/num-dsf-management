@@ -54,6 +54,8 @@ export interface NSnap {
   /** Keyed by the lower-cased parent identifier. */
   memberships: Map<string, NMembership>;
   digest: string | null;
+  /** allowList.member.thumbprints (what the allow list publishes); null for older snapshots. */
+  thumbprints: string[] | null;
 }
 
 function rec(v: unknown): Record<string, unknown> {
@@ -103,7 +105,11 @@ export function normalize(raw: unknown): NSnap {
     memberships.set(parent.toLowerCase(), entry);
   }
   const orgId = str(org.identifier).toLowerCase();
+  const published = rec(rec(rec(s.allowList).member)).thumbprints;
   return {
+    thumbprints: Array.isArray(published)
+      ? published.filter((t): t is string => typeof t === 'string')
+      : null,
     readable: orgId !== '',
     orgId,
     orgName: typeof org.name === 'string' ? org.name : null,
