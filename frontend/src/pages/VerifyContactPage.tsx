@@ -16,7 +16,9 @@ import { Button } from '../components/ui/Button';
 import { Icon } from '../components/ui/Icon';
 
 type Result =
-  { kind: 'idle' } | { kind: 'done'; org: string } | { kind: 'error'; invalid: boolean };
+  | { kind: 'idle' }
+  | { kind: 'done'; org: string }
+  | { kind: 'error'; invalid: boolean };
 
 export function VerifyContactPage() {
   const { t } = useI18n();
