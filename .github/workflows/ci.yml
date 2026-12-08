@@ -339,7 +339,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: shellcheck
         run: |
-          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0             -S warning $(git ls-files '*.sh')
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0 -S warning $(git ls-files '*.sh')
 
   build:
     name: Docker Image (build + downloadable bundle)
