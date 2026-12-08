@@ -7,8 +7,6 @@ export const de: Record<TranslationKey, string> = {
   signIn: 'Anmelden',
   signOut: 'Abmelden',
   email: 'E-Mail-Adresse',
-  sendCode: 'Code senden →',
-  sendingCode: 'Code wird gesendet…',
   darkMode: 'Dunkelmodus',
   lightMode: 'Hellmodus',
   approvalReview: 'Genehmigungen prüfen',
@@ -33,24 +31,18 @@ export const de: Record<TranslationKey, string> = {
   marketplaceStatusExperimental: 'Experimentell',
   marketplaceStatusDeprecated: 'Veraltet',
   marketplaceFilterAll: 'Alle',
-  marketplaceSyncedAgo: 'synchron. {ago}',
-  marketplaceLastUpdated: 'Letzter Commit {ago}',
-  marketplaceSyncFailed: 'Synchronisierung fehlgeschlagen',
   marketplaceFieldGitUrl: 'GitHub-URL',
   marketplaceFieldStatus: 'Status',
   marketplaceInvalidUrl: 'Muss eine https://github.com/owner/repo URL sein',
   marketplaceVerified: 'Verifiziert',
   marketplaceDsfVersion: 'DSF',
   marketplaceSearchPlaceholder: 'Prozesse suchen…',
-  marketplaceDsfMetadata: 'DSF-Metadaten',
   marketplaceProcessId: 'Prozess-Identifier',
   marketplaceRequiredRoles: 'Erforderliche Rollen',
   marketplaceMessageNames: 'Nachrichtennamen',
   marketplaceArtifact: 'Plugin-Artefakt',
   marketplaceMetaSource: 'Metadatenquelle',
-  marketplaceLifecycleTrust: 'Lebenszyklus & Vertrauen',
   marketplaceAdvisory: 'Hinweis',
-  marketplaceVersionHistory: 'Versionsverlauf',
   marketplaceLicenseOk: 'OSI-Lizenz',
   marketplaceStale: 'Veraltet',
   marketplaceEditMeta: 'Metadaten bearbeiten',
@@ -100,7 +92,6 @@ export const de: Record<TranslationKey, string> = {
   networkMap: 'Verbundkarte',
   gettingStarted: 'Erste Schritte',
   pageNotFound: 'Seite nicht gefunden',
-  backToDashboard: 'Zurück zum Dashboard',
   approvalStatus: 'Genehmigungsstatus',
   overview: 'Übersicht',
   recentActivity: 'Letzte Aktivitäten',
@@ -112,14 +103,8 @@ export const de: Record<TranslationKey, string> = {
   approvalHistory: 'Genehmigungsverlauf',
   noApprovalRequests: 'Noch keine Genehmigungsanträge.',
   currentStatus: 'Aktueller Status',
-  awaitingVerification: 'Ausstehende Änderungen warten auf Prüfung.',
   lastApproved: 'Zuletzt genehmigt',
-  instanceOverview: 'Instanzübersicht',
   noOrgConfigured: 'Keine Organisation konfiguriert',
-  statusNoRequest: 'KEIN ANTRAG',
-  statusDaysSuffix: 'Tage',
-  renewButtonHint:
-    'Klicke Verlängern auf der Zertifikatskarte, um ein Ersatz-Zertifikat hochzuladen.',
   relJustNow: 'gerade eben',
   relAgoMinutes: 'vor {n}m',
   relAgoHours: 'vor {n}h',
@@ -129,7 +114,6 @@ export const de: Record<TranslationKey, string> = {
   noNotificationsYet: 'Noch keine Benachrichtigungen.',
   notifications: 'Benachrichtigungen',
   clearAll: 'Alle löschen',
-  certExpiresIn: 'Zertifikat läuft ab in',
   nextExpiry: 'Nächster Ablauf',
   serverError: 'Serverfehler. Bitte versuche es später erneut.',
   rateLimited: 'Zu viele Anfragen. Bitte warte einen Moment.',
@@ -296,8 +280,6 @@ export const de: Record<TranslationKey, string> = {
   requestCardSectionContacts: 'Kontakte ({n})',
 
   // AuditPage
-  auditPageSubtitle: 'Alle Änderungen dieser Instanz · {n} Einträge',
-  auditExportPdf: 'Als PDF exportieren',
   auditAllResources: 'Alle Ressourcen',
   auditAllOperations: 'Alle Operationen',
   auditColTimestamp: 'Zeitstempel',
@@ -312,9 +294,6 @@ export const de: Record<TranslationKey, string> = {
   auditLoadFailed: 'Audit-Protokoll konnte nicht geladen werden.',
   auditScopeAdmin: 'Alle Instanzen · Admin-Sicht',
   auditScopeOwner: 'Ihre Instanzen',
-  auditPageOf: 'Seite {page} von {pages} · {total} Einträge',
-  auditPrev: '← Zurück',
-  auditNext: 'Weiter →',
   paginationShowing: 'Seite {page} von {total}',
   prev: 'Vorherige',
   next: 'Nächste',
@@ -850,8 +829,6 @@ export const de: Record<TranslationKey, string> = {
   downloadModalTitle: 'Allow-Liste herunterladen',
   downloadModalSelectEndpoint: 'Endpoint',
   downloadModalSelectEndpointPlaceholder: 'Endpoint auswählen…',
-  downloadModalBundleTitle: 'Allow-List-Bundle',
-  downloadModalSelectAbove: 'Oben einen Endpoint auswählen.',
   downloadModalDownloadBundle: 'Bundle herunterladen (JSON)',
   downloadModalDownloading: 'Wird heruntergeladen…',
   downloadModalIpTitle: 'IP-Adressliste',
@@ -861,11 +838,8 @@ export const de: Record<TranslationKey, string> = {
   downloadModalDownloadIpCsv: 'IP-Adressliste herunterladen (CSV)',
   downloadModalDownloadIpApache: 'IP-Adressliste herunterladen (Apache)',
   downloadModalClose: 'Schließen',
-  downloadBundleSuccess: 'Bundle heruntergeladen.',
-  downloadBundleFailed: 'Bundle konnte nicht heruntergeladen werden.',
   downloadIpSuccess: 'IP-Adressliste heruntergeladen.',
   downloadIpFailed: 'IP-Adressliste konnte nicht heruntergeladen werden.',
-  downloadNoEndpoint: 'Bitte einen Endpoint auswählen.',
   downloadFullBundleTitle: 'Netzwerkweite Allow-List (DSF-Bundle)',
   downloadFullBundleHelp:
     'Ein signiertes FHIR-Transaktions-Bundle mit allen genehmigten Organisationen, deren Endpoints und Zertifikats-Thumbprints – zur Einsicht oder für einen manuellen Import. Ihr DSF selbst sollte das Endpoint-Bundle verwenden.',
@@ -908,7 +882,6 @@ export const de: Record<TranslationKey, string> = {
     'Klicken Sie auf den Task „dsf.dev | downloadAllowList | 1.x“, tragen Sie folgende URL ein und klicken Sie auf „Submit“:',
 
   // Download dialog: legacy-style variant 1
-  dsfTaskPluginLink: 'Releases des DSF-Allow-List-Plugins',
   dsfTaskSharedHint:
     'Alternativ, für Standorte mit genau einem FHIR-Endpunkt, funktioniert derselbe Link für jeden Standort:',
 
@@ -980,7 +953,6 @@ export const de: Record<TranslationKey, string> = {
   formCertPreviewChecking: 'Zertifikat wird geprüft…',
   formCertPreviewSubject: 'Inhaber (Subject)',
   formCertPreviewValidUntil: 'Gültig bis',
-  formCertPreviewFingerprint: 'DSF-Fingerabdruck (SHA-512)',
   formCertPreviewIssuer: 'Aussteller',
   formCertPreviewDsfCa: 'DSF-CA',
   formCertCopyFingerprint: 'Fingerabdruck kopieren',
@@ -1096,9 +1068,6 @@ export const de: Record<TranslationKey, string> = {
   mapLoadFailed: 'Verbundkarte konnte nicht geladen werden.',
 
   // Map — graph
-  mapCentralTitle: 'DSF ALLOW LIST',
-  mapCentralSubtitleOne: 'aktive Organisation',
-  mapCentralSubtitleMany: 'aktive Organisationen',
   mapEmptyState: 'Noch keine freigegebenen Organisationen in der Allow-Liste.',
   mapSonstigeLabel: 'Sonstige',
   mapClusterCity: '{n} Standorte in {city}',
@@ -1108,7 +1077,6 @@ export const de: Record<TranslationKey, string> = {
   mapFilterAll: 'alle',
   mapFilterActive: 'aktiv',
   mapFilterInactive: 'inaktiv',
-  mapFilterShowingOf: 'Zeige {visible} von {total}',
   mapFilterShowingOfCities: 'Zeige {visible} von {total} Standorten in {cities} Städten',
   mapShowAllEdges: 'Alle Verbindungen anzeigen',
 
@@ -1147,22 +1115,13 @@ export const de: Record<TranslationKey, string> = {
   mapCloseDetails: 'Details schließen',
 
   // Map — expiry banner
-  mapBannerExpiredOne: '1 Zertifikat ist abgelaufen',
-  mapBannerExpiredMany: '{n} Zertifikate sind abgelaufen',
-  mapBannerExpiringOne: '1 läuft innerhalb von 30 Tagen ab',
-  mapBannerExpiringMany: '{n} laufen innerhalb von 30 Tagen ab',
-  mapBannerDismiss: 'Warnung schließen',
 
   // Map — remaining keys
-  mapClusterMatchedHint: '{matched} treffend · {hidden} durch Filter ausgeblendet',
   mapInternationalCount: 'International ({n}): {countries}',
   mapCityUnknown: 'Position unbekannt — im "Sonstige"-Bereich platziert',
   footerAffiliation: 'Institut für Medizinische Informatik, Universität Münster',
 
   // Approval and download flows, readiness, right panel, top bar (UI overhaul)
-  approvalWaitingLabel: 'Wartet auf Genehmigung',
-  approvalPendingBlocked:
-    'Ein Antrag wird bereits geprüft. Sie können erneut einreichen, sobald das IMI entschieden hat.',
   approvalWithdrawalTitle: 'Austritt aus der Allow-Liste',
   approvalWithdrawalNote:
     'Ihre Organisation ist deaktiviert. Sobald dieser Antrag genehmigt ist, entfernen alle anderen Einrichtungen sie samt Endpoints und Mitgliedschaften aus ihrer Allow-Liste.',
@@ -1684,17 +1643,11 @@ export const de: Record<TranslationKey, string> = {
   // ─── Bundle-Versionen (Föderationshärtung 2026-05-18) ────────────────────
   download: 'Herunterladen',
   bundleVersionsTitle: 'Bundle-Versionen',
-  bundleVersionsIntro:
-    'Jede Freigabe speichert einen vollständigen Snapshot des Föderations-Bundles. Wählen Sie zwei Versionen, um zu vergleichen, oder laden Sie eine beliebige Version unverändert herunter.',
   bundleVersionsEmpty:
     'Noch keine Bundle-Versionen. Bei jeder genehmigten Freigabe wird automatisch eine Version gespeichert.',
   bundleVersionsNavLabel: 'Bundle-Versionen',
-  bundleVersionsColVersion: 'Version',
   createdAt: 'Erstellt',
   triggeredBy: 'Auslöser',
-  triggeredByEmail: 'von',
-  diffPickA: 'A wählen',
-  diffPickB: 'B wählen',
   diff: 'Vergleich',
   added: 'Hinzugefügt',
   removed: 'Entfernt',
@@ -1702,7 +1655,6 @@ export const de: Record<TranslationKey, string> = {
   details: 'Details',
 
   // ─── Allow-list history, diff and download (wave 4) ───────────────────────
-  historyTitle: 'Allow-List-Verlauf',
   historyIntro:
     'Jede veröffentlichte Allow List bleibt erhalten. Wählen Sie eine Version, um die Änderungen gegenüber ihrer Vorgängerin zu sehen, oder stellen Sie eine ältere wieder her.',
   historyTimeline: 'Versionen',
@@ -1824,9 +1776,6 @@ export const de: Record<TranslationKey, string> = {
   adminOnboardingTitle: 'Massen-Onboarding-Import',
   adminOnboardingIntro:
     'Legen Sie mehrere Standorte auf einmal an: Tragen Sie sie in die Tabelle ein, fügen Sie Zeilen aus Excel ein oder laden Sie eine CSV- oder XLSX-Datei hoch. Jeder Standort braucht einen Identifier, einen Namen, eine Kontakt-E-Mail und den SHA-512-Fingerabdruck seines Client-Zertifikats.',
-  adminOnboardingFileLabel: 'Datei',
-  adminOnboardingNoFileChosen: 'Keine Datei ausgewählt',
-  adminOnboardingImportBtn: 'Importieren',
   adminOnboardingImporting: 'Importiere…',
   adminOnboardingSuccessToast: 'Onboarding-Import abgeschlossen.',
   adminOnboardingSummary: '{created} erstellt, {updated} aktualisiert, {failed} fehlgeschlagen',
@@ -1912,7 +1861,6 @@ export const de: Record<TranslationKey, string> = {
 
   // Marketplace redesign
   marketplaceSubtitle: 'Geprüfte DSF-Prozess-Plugins für Ihr Forschungsnetz.',
-  marketplaceFilterStatus: 'Status',
   marketplaceFilterTopic: 'Thema',
   marketplaceFilterAllTopics: 'Alle Themen',
   marketplaceFilterDsf: 'DSF-Version',
@@ -1952,7 +1900,6 @@ export const de: Record<TranslationKey, string> = {
   marketplaceArchived: 'Archiviert',
   marketplaceIssuesLink: 'Issue-Tracker',
   marketplaceReleasesLink: 'Alle Versionen auf GitHub',
-  marketplaceLastSync: 'Letzte Synchronisierung',
   marketplaceStarsLabel: '{n} Sterne',
   marketplaceForksLabel: '{n} Forks',
   marketplaceIssuesLabel: '{n} offene Issues',
@@ -1970,8 +1917,6 @@ export const de: Record<TranslationKey, string> = {
 
   // ARIA labels
   ariaClose: 'Schließen',
-  ariaEditContact: 'Kontakt bearbeiten',
-  ariaDeleteContact: 'Kontakt löschen',
   ariaNotifications: 'Benachrichtigungen',
   ariaClearNotifications: 'Alle Benachrichtigungen löschen',
   ariaToggleTheme: 'Design umschalten',
@@ -1979,9 +1924,6 @@ export const de: Record<TranslationKey, string> = {
 
   // Glass polish: status page, map list, info hint
   infoHintLabel: 'Weitere Informationen',
-  approvalStatusApproved: 'Freigegeben',
-  approvalStatusPending: 'In Prüfung',
-  approvalStatusRejected: 'Abgelehnt',
   mapOrgListTitle: 'Organisationen',
   mapOrgListCount: '{n} gesamt · {v} Gruppen',
   mapOrgNoVerbund: 'Keine Gruppe',
@@ -2090,22 +2032,10 @@ export const de: Record<TranslationKey, string> = {
   orgCardSaving: 'Wird gespeichert…',
 
   // Guided canvas — glossary
-  glossaryDic:
-    'DIC = Data Integration Center: integriert und stellt die klinischen Daten eines Standorts im Netzwerk bereit.',
-  glossaryHrp: 'HRP = Health Research Platform: betreibt standortübergreifende Forschungsprozesse.',
-  glossaryDts: 'DTS = Data Transfer Site: vermittelt Daten zwischen Teilnehmern.',
   glossaryFhirEndpoint:
     'Ein FHIR-Endpoint ist die URL, unter der deine DSF-Instanz für das Netzwerk erreichbar ist.',
-  glossaryMtls:
-    'mTLS = mutual TLS: beide Seiten weisen sich per Zertifikat aus, um die Verbindung zu authentifizieren.',
-  glossaryThumbprint:
-    'Der Thumbprint ist der SHA-256-Fingerabdruck eines Zertifikats und dient zu dessen Identifikation.',
   glossaryParentOrg:
     'Die übergeordnete Organisation ist der Verbund, zu dem diese Mitgliedschaft gehört.',
-  glossaryBundle:
-    'Das Allow-List-Bundle ist das FHIR-Dokument, das das Netzwerk einliest; es listet freigegebene Teilnehmer.',
-  glossaryIdentifier:
-    'Der Identifier ist eine stabile FQDN-artige ID (z. B. ukm.de) — Buchstaben, Ziffern, Punkt, Doppelpunkt, Bindestrich.',
   glossaryRoles:
     'Rollen beschreiben, welche Aufgabe deine Organisation im Netzwerk übernimmt (z. B. DIC, HRP, DTS).',
 
@@ -2477,7 +2407,6 @@ export const de: Record<TranslationKey, string> = {
   incidentNis2RequestedAtLabel: 'Das BSI hat angefordert am',
   incidentNis2RequestSave: 'Anforderung erfassen',
   incidentNis2RequestSaved: 'Anforderung erfasst.',
-  incidentNis2RequestPrompt: 'Das BSI hat eine Zwischenmeldung angefordert',
   incidentNis2RequestFuture: 'Darf nicht in der Zukunft liegen',
   incidentNis2RequestRequired: 'Geben Sie das Datum der Anforderung an',
   incidentNis2Fields: 'Angaben',
