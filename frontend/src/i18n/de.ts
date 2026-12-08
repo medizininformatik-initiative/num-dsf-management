@@ -2224,6 +2224,16 @@ export const de: Record<TranslationKey, string> = {
     'Kontakte erhalten außerdem die Erinnerungen vor dem Ablauf eines Zertifikats.',
   helpS_contacts_1_2:
     'Kontaktdaten werden nie in der Allow-List veröffentlicht, die das DSF liest.',
+  helpS_contactVerify_title: 'E-Mail-Adressen von Kontakten bestätigen',
+  helpS_contactVerify_toc: 'E-Mail-Bestätigung',
+  helpS_contactVerify_0:
+    'Wenn Sie einen Kontakt anlegen, sendet das Portal dieser Person eine E-Mail mit einem Bestätigungslink. Der Link ist 7 Tage gültig und lässt sich nur einmal verwenden. Er öffnet die Seite „E-Mail-Adresse bestätigen“; die Adresse gilt erst als bestätigt, wenn die Person dort die Schaltfläche drückt. Die Kontaktkarte zeigt danach „✓ bestätigt“.',
+  helpS_contactVerify_1_0:
+    'Ist die Mail nicht angekommen oder der Link abgelaufen, drücken Sie auf der Kontaktkarte „Bestätigung erneut senden“. Der neue Link ersetzt den alten, der dann nicht mehr funktioniert.',
+  helpS_contactVerify_1_1:
+    'Ändern Sie die E-Mail-Adresse eines Kontakts, wird der Bestätigungsstatus zurückgesetzt und ein neuer Link an die neue Adresse gesendet.',
+  helpS_contactVerify_1_2:
+    'Ein unbestätigter DSF-Admin-Kontakt blockiert einen Antrag nicht, wird den prüfenden Admins aber angezeigt.',
   helpS_endpoints_title: 'Endpunkte und IP-Adressen',
   helpS_endpoints_toc: 'Endpunkte',
   helpS_endpoints_0:

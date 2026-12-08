@@ -71,6 +71,19 @@ export const HELP_SECTIONS: HelpSection[] = [
     ],
   },
   {
+    id: 'contactVerify',
+    icon: 'mark_email_read',
+    titleKey: 'helpS_contactVerify_title',
+    tocKey: 'helpS_contactVerify_toc',
+    blocks: [
+      { kind: 'p', key: 'helpS_contactVerify_0' },
+      {
+        kind: 'ul',
+        keys: ['helpS_contactVerify_1_0', 'helpS_contactVerify_1_1', 'helpS_contactVerify_1_2'],
+      },
+    ],
+  },
+  {
     id: 'endpoints',
     icon: 'dns',
     titleKey: 'helpS_endpoints_title',
