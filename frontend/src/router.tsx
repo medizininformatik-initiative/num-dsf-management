@@ -1,5 +1,5 @@
 /**
- * router.tsx – React Router v6 configuration
+ * router.tsx – React Router v7 configuration
  * Public routes: /login, /otp, /totp-setup, /totp, /verify-contact
  * Protected routes: /app (canvas), /app/audit
  */
