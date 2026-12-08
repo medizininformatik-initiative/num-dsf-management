@@ -6,8 +6,6 @@ export const en = {
   signIn: 'Sign in',
   signOut: 'Sign out',
   email: 'Email address',
-  sendCode: 'Send code →',
-  sendingCode: 'Sending code…',
   darkMode: 'Dark mode',
   lightMode: 'Light mode',
   approvalReview: 'Approval review',
@@ -32,24 +30,18 @@ export const en = {
   marketplaceStatusExperimental: 'Experimental',
   marketplaceStatusDeprecated: 'Deprecated',
   marketplaceFilterAll: 'All',
-  marketplaceSyncedAgo: 'synced {ago}',
-  marketplaceLastUpdated: 'Last commit {ago}',
-  marketplaceSyncFailed: 'Sync failed',
   marketplaceFieldGitUrl: 'GitHub URL',
   marketplaceFieldStatus: 'Status',
   marketplaceInvalidUrl: 'Must be a https://github.com/owner/repo URL',
   marketplaceVerified: 'Verified',
   marketplaceDsfVersion: 'DSF',
   marketplaceSearchPlaceholder: 'Search processes…',
-  marketplaceDsfMetadata: 'DSF metadata',
   marketplaceProcessId: 'Process identifiers',
   marketplaceRequiredRoles: 'Required roles',
   marketplaceMessageNames: 'Message names',
   marketplaceArtifact: 'Plugin artifact',
   marketplaceMetaSource: 'Metadata source',
-  marketplaceLifecycleTrust: 'Lifecycle & trust',
   marketplaceAdvisory: 'Advisory',
-  marketplaceVersionHistory: 'Version history',
   marketplaceLicenseOk: 'OSI license',
   marketplaceStale: 'Stale',
   marketplaceEditMeta: 'Edit metadata',
@@ -98,7 +90,6 @@ export const en = {
   networkMap: 'Federation map',
   gettingStarted: 'Getting Started',
   pageNotFound: 'Page not found',
-  backToDashboard: 'Back to Dashboard',
   approvalStatus: 'Approval status',
   overview: 'Overview',
   recentActivity: 'Recent activity',
@@ -110,13 +101,8 @@ export const en = {
   approvalHistory: 'Approval history',
   noApprovalRequests: 'No approval requests yet.',
   currentStatus: 'Current Status',
-  awaitingVerification: 'Awaiting verification for pending changes.',
   lastApproved: 'Last approved',
-  instanceOverview: 'Instance Overview',
   noOrgConfigured: 'No organization configured',
-  statusNoRequest: 'NO REQUEST',
-  statusDaysSuffix: 'days',
-  renewButtonHint: 'Use the Renew button on the Certificates card to upload a replacement.',
   relJustNow: 'just now',
   relAgoMinutes: '{n}m ago',
   relAgoHours: '{n}h ago',
@@ -126,7 +112,6 @@ export const en = {
   noNotificationsYet: 'No notifications yet.',
   notifications: 'Notifications',
   clearAll: 'Clear all',
-  certExpiresIn: 'Certificate expires in',
   nextExpiry: 'Next expiry',
   serverError: 'Server error. Please try again later.',
   rateLimited: 'Too many requests. Please wait a moment.',
@@ -288,8 +273,6 @@ export const en = {
   requestCardSectionContacts: 'Contacts ({n})',
 
   // AuditPage
-  auditPageSubtitle: 'All changes to this instance · {n} entries',
-  auditExportPdf: 'Export PDF',
   auditAllResources: 'All Resources',
   auditAllOperations: 'All Operations',
   auditColTimestamp: 'Timestamp',
@@ -304,9 +287,6 @@ export const en = {
   auditLoadFailed: 'Failed to load audit log.',
   auditScopeAdmin: 'All instances · admin scope',
   auditScopeOwner: 'Your instances',
-  auditPageOf: 'Page {page} of {pages} · {total} entries',
-  auditPrev: '← Prev',
-  auditNext: 'Next →',
   paginationShowing: 'Page {page} of {total}',
   prev: 'Previous',
   next: 'Next',
@@ -836,8 +816,6 @@ export const en = {
   downloadModalTitle: 'Download Allow List',
   downloadModalSelectEndpoint: 'Endpoint',
   downloadModalSelectEndpointPlaceholder: 'Select endpoint…',
-  downloadModalBundleTitle: 'Allow-list bundle',
-  downloadModalSelectAbove: 'Select an endpoint above.',
   downloadModalDownloadBundle: 'Download bundle (JSON)',
   downloadModalDownloading: 'Downloading…',
   downloadModalIpTitle: 'IP address list',
@@ -847,11 +825,8 @@ export const en = {
   downloadModalDownloadIpCsv: 'Download IP address list (CSV)',
   downloadModalDownloadIpApache: 'Download IP address list (Apache)',
   downloadModalClose: 'Close',
-  downloadBundleSuccess: 'Bundle downloaded.',
-  downloadBundleFailed: 'Failed to download bundle.',
   downloadIpSuccess: 'IP address list downloaded.',
   downloadIpFailed: 'Failed to download IP address list.',
-  downloadNoEndpoint: 'Please select an endpoint.',
   downloadFullBundleTitle: 'Network-wide allow list (DSF Bundle)',
   downloadFullBundleHelp:
     'One signed FHIR transaction Bundle with every approved organization, its endpoints and certificate thumbprints — for inspection or a manual import. Your DSF itself should use the endpoint bundle.',
@@ -894,7 +869,6 @@ export const en = {
     'Click the task "dsf.dev | downloadAllowList | 1.x", enter the following URL and click "Submit":',
 
   // Download dialog: legacy-style variant 1
-  dsfTaskPluginLink: 'DSF allow list plugin releases',
   dsfTaskSharedHint:
     'Alternatively, for sites with exactly one FHIR endpoint, the same link works for every site:',
 
@@ -964,7 +938,6 @@ export const en = {
   formCertPreviewChecking: 'Checking certificate…',
   formCertPreviewSubject: 'Subject',
   formCertPreviewValidUntil: 'Valid until',
-  formCertPreviewFingerprint: 'DSF fingerprint (SHA-512)',
   formCertPreviewIssuer: 'Issuer',
   formCertPreviewDsfCa: 'DSF-CA',
   formCertCopyFingerprint: 'Copy fingerprint',
@@ -1080,9 +1053,6 @@ export const en = {
   mapLoadFailed: 'Failed to load federation map.',
 
   // Map — graph
-  mapCentralTitle: 'DSF ALLOW LIST',
-  mapCentralSubtitleOne: 'active organization',
-  mapCentralSubtitleMany: 'active organizations',
   mapEmptyState: 'No approved organizations in the allow list yet.',
   mapSonstigeLabel: 'Other',
   mapClusterCity: '{n} sites in {city}',
@@ -1092,7 +1062,6 @@ export const en = {
   mapFilterAll: 'all',
   mapFilterActive: 'active',
   mapFilterInactive: 'inactive',
-  mapFilterShowingOf: 'Showing {visible} of {total}',
   mapFilterShowingOfCities: 'Showing {visible} of {total} sites in {cities} cities',
   mapShowAllEdges: 'Show all connections',
 
@@ -1130,22 +1099,13 @@ export const en = {
   mapCloseDetails: 'Close details',
 
   // Map — expiry banner
-  mapBannerExpiredOne: '1 certificate has expired',
-  mapBannerExpiredMany: '{n} certificates have expired',
-  mapBannerExpiringOne: '1 expires within 30 days',
-  mapBannerExpiringMany: '{n} expire within 30 days',
-  mapBannerDismiss: 'Dismiss warning',
 
   // Map — remaining keys
-  mapClusterMatchedHint: '{matched} matching · {hidden} hidden by filter',
   mapInternationalCount: 'International ({n}): {countries}',
   mapCityUnknown: 'Position unknown — placed in "Other" zone',
   footerAffiliation: 'Institute of Medical Informatics, University of Münster',
 
   // Approval and download flows, readiness, right panel, top bar (UI overhaul)
-  approvalWaitingLabel: 'Waiting for approval',
-  approvalPendingBlocked:
-    'A request is already being reviewed. You can submit again once IMI has decided.',
   approvalWithdrawalTitle: 'Withdrawal from the allow list',
   approvalWithdrawalNote:
     'Your organization is deactivated. Once this request is approved, every other site removes it from its allow list, together with its endpoints and memberships.',
@@ -1644,17 +1604,11 @@ export const en = {
   // ─── Bundle Versions (federation hardening 2026-05-18) ────────────────────
   download: 'Download',
   bundleVersionsTitle: 'Bundle versions',
-  bundleVersionsIntro:
-    'Every approval persists a full snapshot of the federation bundle. Pick two snapshots to diff, or download any version verbatim.',
   bundleVersionsEmpty:
     'No bundle versions yet. A version is saved automatically each time an approval request is approved.',
   bundleVersionsNavLabel: 'Bundle versions',
-  bundleVersionsColVersion: 'Version',
   createdAt: 'Created',
   triggeredBy: 'Trigger',
-  triggeredByEmail: 'By',
-  diffPickA: 'Pick A',
-  diffPickB: 'Pick B',
   diff: 'Diff',
   added: 'Added',
   removed: 'Removed',
@@ -1662,7 +1616,6 @@ export const en = {
   details: 'Details',
 
   // ─── Allow-list history, diff and download (wave 4) ───────────────────────
-  historyTitle: 'Allow-list history',
   historyIntro:
     'Every published allow list is kept. Select a version to see what changed against its predecessor, or restore an older one.',
   historyTimeline: 'Versions',
@@ -1781,9 +1734,6 @@ export const en = {
   adminOnboardingTitle: 'Bulk onboarding import',
   adminOnboardingIntro:
     'Add several sites at once: type them into the table, paste rows from Excel, or upload a CSV or XLSX file. Each site needs an identifier, a name, a contact e-mail and the SHA-512 fingerprint of its client certificate.',
-  adminOnboardingFileLabel: 'File',
-  adminOnboardingNoFileChosen: 'No file chosen',
-  adminOnboardingImportBtn: 'Import',
   adminOnboardingImporting: 'Importing…',
   adminOnboardingSuccessToast: 'Onboarding import completed.',
   adminOnboardingSummary: '{created} created, {updated} updated, {failed} failed',
@@ -1868,7 +1818,6 @@ export const en = {
 
   // Marketplace redesign
   marketplaceSubtitle: 'Vetted DSF process plugins for your research network.',
-  marketplaceFilterStatus: 'Status',
   marketplaceFilterTopic: 'Topic',
   marketplaceFilterAllTopics: 'All topics',
   marketplaceFilterDsf: 'DSF version',
@@ -1908,7 +1857,6 @@ export const en = {
   marketplaceArchived: 'Archived',
   marketplaceIssuesLink: 'Issue tracker',
   marketplaceReleasesLink: 'All releases on GitHub',
-  marketplaceLastSync: 'Last sync',
   marketplaceStarsLabel: '{n} stars',
   marketplaceForksLabel: '{n} forks',
   marketplaceIssuesLabel: '{n} open issues',
@@ -1926,8 +1874,6 @@ export const en = {
 
   // ARIA labels
   ariaClose: 'Close',
-  ariaEditContact: 'Edit contact',
-  ariaDeleteContact: 'Delete contact',
   ariaNotifications: 'Notifications',
   ariaClearNotifications: 'Clear all notifications',
   ariaToggleTheme: 'Toggle theme',
@@ -1935,9 +1881,6 @@ export const en = {
 
   // Glass polish: status page, map list, info hint
   infoHintLabel: 'More information',
-  approvalStatusApproved: 'Approved',
-  approvalStatusPending: 'Pending',
-  approvalStatusRejected: 'Rejected',
   mapOrgListTitle: 'Organizations',
   mapOrgListCount: '{n} total · {v} groups',
   mapOrgNoVerbund: 'No group',
@@ -2041,21 +1984,9 @@ export const en = {
   orgCardSaving: 'Saving…',
 
   // Guided canvas — glossary
-  glossaryDic:
-    'DIC = Data Integration Center: integrates and provides a site’s clinical data into the network.',
-  glossaryHrp: 'HRP = Health Research Platform: hosts cross-site research processes.',
-  glossaryDts: 'DTS = Data Transfer Site: relays data between participants.',
   glossaryFhirEndpoint:
     'A FHIR Endpoint is the URL where your DSF instance is reachable for the network.',
-  glossaryMtls:
-    'mTLS = mutual TLS: both sides present a certificate to authenticate the connection.',
-  glossaryThumbprint:
-    'The thumbprint is the SHA-256 fingerprint of a certificate, used to identify it.',
   glossaryParentOrg: 'The parent organization is the network this membership belongs to.',
-  glossaryBundle:
-    'The allow list bundle is the FHIR document the network consumes; it lists approved participants.',
-  glossaryIdentifier:
-    'The identifier is a stable FQDN-style id (e.g. ukm.de) — letters, digits, dot, colon, hyphen.',
   glossaryRoles: 'Roles describe what your organization does in the network (e.g. DIC, HRP, DTS).',
 
   // Onboarding — guided bulk entry (templates, editor, 3-step flow)
@@ -2420,7 +2351,6 @@ export const en = {
   incidentNis2RequestedAtLabel: 'The BSI asked for it on',
   incidentNis2RequestSave: 'Record request',
   incidentNis2RequestSaved: 'Request recorded.',
-  incidentNis2RequestPrompt: 'The BSI requested an interim report',
   incidentNis2RequestFuture: 'Must not be in the future',
   incidentNis2RequestRequired: 'Enter the date of the request',
   incidentNis2Fields: 'Details',
