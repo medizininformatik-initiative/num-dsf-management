@@ -253,7 +253,7 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
       .status(400)
       .json({ error: { code: 'INVALID_JSON', message: 'Malformed request body' } });
   }
-  logger.error({ err, requestId: (req as Request & { id?: string }).id }, 'Unhandled error');
+  const requestId = (req as Request & { id?: string }).id;
 
   // Narrow err
   const errObj = err as { name?: string; message?: string; issues?: unknown } | null;
@@ -261,18 +261,23 @@ app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
   const message = errObj?.message;
 
   if (name === 'ZodError') {
+    logger.warn({ requestId }, 'Invalid input');
     return res.status(400).json({
       error: { code: 'VALIDATION', message: 'Invalid input', details: errObj?.issues },
     });
   }
   if (message === 'PRIVATE_KEY_REJECTED') {
+    logger.warn({ requestId }, 'Private key material rejected');
     return res
       .status(400)
       .json({ error: { code: 'SECURITY', message: 'Private key material detected.' } });
   }
   if (message && NOT_FOUND_CODES.has(message)) {
+    // An expected 404 (unknown id), not a server fault: no error-level log.
+    logger.info({ requestId, code: message }, 'Resource not found');
     return res.status(404).json({ error: { code: message, message: 'Resource not found' } });
   }
+  logger.error({ err, requestId }, 'Unhandled error');
   res.status(500).json({
     error: {
       code: 'INTERNAL_ERROR',
