@@ -28,6 +28,7 @@ import { useI18n } from '../../stores/i18n.store';
 import { useMe } from '../../hooks/useMe';
 import { usePendingCounts } from '../../hooks/useAdmin';
 import { authApi } from '../../api/auth.api';
+import { signedOutPath } from '../../lib/authMode';
 import { DSF_ENVIRONMENT, ENV_ACCENT, IS_PRODUCTION } from '../../lib/environment';
 import { Icon } from '../ui/Icon';
 import { Button } from '../ui/Button';
@@ -196,7 +197,7 @@ export function Sidebar({
     } finally {
       clearAuth();
       queryClient.clear();
-      navigate('/login', { replace: true });
+      navigate(signedOutPath(), { replace: true });
     }
   }
 

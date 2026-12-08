@@ -520,6 +520,13 @@ export const de: Record<TranslationKey, string> = {
     'Dieser Link ist ungültig oder abgelaufen. Bitten Sie die Einrichtung, im Portal „Bestätigung erneut senden“ zu wählen.',
   contactVerifyFailed: 'Die Adresse konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.',
 
+  // Öffentliche Seite nach der Abmeldung im Zertifikats-Betrieb (/signed-out)
+  signedOutTitle: 'Abgemeldet',
+  signedOutSubtitle: 'Ihre Sitzung wurde beendet.',
+  signedOutCertHint:
+    'Ihr Browser verwendet das ausgewählte Zertifikat weiter, bis alle Browserfenster geschlossen sind. Um sich mit einem anderen Zertifikat anzumelden, schließen Sie den Browser vollständig (alle Fenster) und öffnen Sie das Portal erneut.',
+  signedOutSignInAgain: 'Erneut anmelden',
+
   // Certificate login ("Login" flag), shared allow-list link
   loginCertBadge: 'Login',
   loginCertBadgeHint: 'Dieses Zertifikat darf sich als Ihre Organisation anmelden.',

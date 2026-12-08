@@ -19,7 +19,7 @@ import { authApi } from '../api/auth.api';
 import { getRetryAfterSeconds } from '../lib/getErrorMessage';
 import { useI18n } from '../stores/i18n.store';
 import { useAuthStore } from '../stores/auth.store';
-import { isCertMode, reauthRedirect } from '../lib/authMode';
+import { isCertMode, isPublicPath, reauthRedirect, signedOutPath } from '../lib/authMode';
 import { CertStatusPage } from '../pages/CertStatusPage';
 import { AuthAmbient } from './auth/AuthAmbient';
 import { AuthHero } from './auth/AuthHero';
@@ -140,9 +140,10 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
       return;
     }
 
-    // The public contact-verification page needs no session; in cert mode a
-    // contact has no certificate, so the cert login must not run for it.
-    if (window.location.pathname === '/verify-contact') {
+    // Public pages need no session. In cert mode a contact has no certificate
+    // (/verify-contact), and after sign-out (/signed-out) the cert login must
+    // not run again until the user asks for it.
+    if (isPublicPath(window.location.pathname)) {
       setReady(true);
       return;
     }
@@ -216,7 +217,10 @@ export function AuthBootstrap({ children }: { children: ReactNode }) {
       idleTimer = setTimeout(() => {
         useAuthStore.getState().clearAuth();
         toast.error(useI18n.getState().t('sessionExpired'));
-        reauthRedirect();
+        // Cert mode: land on /signed-out instead of silently logging the same
+        // certificate straight back in.
+        if (isCertMode()) window.location.replace(signedOutPath());
+        else reauthRedirect();
       }, IDLE_MS);
     }
 

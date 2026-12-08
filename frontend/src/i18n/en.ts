@@ -508,6 +508,13 @@ export const en = {
     'This link is invalid or has expired. Ask the organization to press "Resend verification" in the portal.',
   contactVerifyFailed: 'The address could not be confirmed. Please try again.',
 
+  // Public page after sign-out in the certificate deployment (/signed-out)
+  signedOutTitle: 'Signed out',
+  signedOutSubtitle: 'Your session has ended.',
+  signedOutCertHint:
+    'Your browser keeps using the selected certificate until all browser windows are closed. To sign in with a different certificate, close the browser completely (all windows) and open the portal again.',
+  signedOutSignInAgain: 'Sign in again',
+
   // Certificate login ("Login" flag), shared allow-list link
   loginCertBadge: 'Login',
   loginCertBadgeHint: 'This certificate may sign in as your organization.',

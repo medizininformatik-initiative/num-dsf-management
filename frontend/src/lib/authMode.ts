@@ -11,6 +11,22 @@ export function isCertMode(): boolean {
   return import.meta.env.VITE_AUTH_MODE === 'cert';
 }
 
+/** Pages that need no session: AuthBootstrap neither restores one nor logs in for them. */
+const PUBLIC_PATHS = ['/verify-contact', '/signed-out'];
+
+export function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.includes(pathname);
+}
+
+/**
+ * Where a deliberate sign-out (or idle timeout) lands. OTP mode has the login
+ * page; the certificate deployment has none (/login would bounce to / and log
+ * the same certificate straight in again), so it gets the /signed-out page.
+ */
+export function signedOutPath(): string {
+  return isCertMode() ? '/signed-out' : '/login';
+}
+
 /**
  * Where to send the browser after a lost/expired session. In cert mode there is
  * no login screen — a full reload to `/` re-runs AuthBootstrap, which re-attempts
