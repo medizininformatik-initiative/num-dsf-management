@@ -31,6 +31,7 @@ DEFAULT_BRANCH="main"
 CHECKS=(
   "Security Audit" "Backend Lint" "Backend Tests" "Frontend Lint" "Frontend Tests"
   "frontend-e2e" "frontend-contract" "frontend-bundle" "Format Check" "Secret Scan"
+  "Shell Scripts (shellcheck)"
   "Docker Image (build + downloadable bundle)" "PR Title"
 )
 
