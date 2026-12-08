@@ -1,6 +1,6 @@
 /**
  * AdminHelpPage.test.tsx — the static admin reference manual. Asserts the page
- * heading, the seven section headings, the in-page table-of-contents links with
+ * heading, the eleven section headings, the in-page table-of-contents links with
  * their anchor hrefs, and the IMI affiliation line render with real English
  * i18n text. The page reads only the i18n store (no network), so the providers
  * supply the ambient context and no hooks need mocking. There is no admin gate
@@ -20,7 +20,7 @@ describe('AdminHelpPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders all seven section headings', () => {
+  it('renders all eleven section headings', () => {
     renderWithProviders(<AdminHelpPage />, { route: '/app/admin/help' });
     expect(
       screen.getByRole('heading', { name: 'Approval workflow (4-eyes principle)' }),
@@ -30,6 +30,14 @@ describe('AdminHelpPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Audit log' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bundle download' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Bundle versions (allow-list history)' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Backups' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Risk assessment of requests' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mail preferences' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Certificates' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Sign in with a client certificate' }),
@@ -53,6 +61,14 @@ describe('AdminHelpPage', () => {
       'href',
       '#download',
     );
+    for (const [name, id] of [
+      ['Risk assessment', '#risk'],
+      ['Bundle versions', '#bundleVersions'],
+      ['Backups', '#backups'],
+      ['Mail preferences', '#mailPrefs'],
+    ]) {
+      expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', id);
+    }
     expect(within(nav).getByRole('link', { name: 'Certificates' })).toHaveAttribute(
       'href',
       '#certs',
@@ -62,6 +78,12 @@ describe('AdminHelpPage', () => {
       '#mtls',
     );
     expect(within(nav).getByRole('link', { name: 'Support' })).toHaveAttribute('href', '#support');
+  });
+
+  it('describes the backup restore script and the risk flag THUMBPRINT_REMOVED', () => {
+    renderWithProviders(<AdminHelpPage />, { route: '/app/admin/help' });
+    expect(screen.getByText(/restore-backup.sh <file> --dry-run/)).toBeInTheDocument();
+    expect(screen.getByText(/THUMBPRINT_REMOVED/)).toBeInTheDocument();
   });
 
   it('renders the support paragraph and the IMI affiliation line', () => {
