@@ -267,6 +267,19 @@ describe('POST /api/v1/admin/promotions/:id/reject', () => {
     expect(res.body.error.code).toBe('REASON_REQUIRED');
   });
 
+  it('reject with a reason over 2000 characters → 400 VALIDATION', async () => {
+    const id = await createRequest();
+    const tokenC = getTestToken(ADMIN_C_EMAIL, ADMIN_C_ID);
+
+    const res = await request(app)
+      .post(`/api/v1/admin/promotions/${id}/reject`)
+      .set('Authorization', `Bearer ${tokenC}`)
+      .send({ totpCode: '000000', reason: 'x'.repeat(2001) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION');
+  });
+
   it('reject with reason → status REJECTED, no admin_grants row created', async () => {
     const id = await createRequest();
     const tokenC = getTestToken(ADMIN_C_EMAIL, ADMIN_C_ID);

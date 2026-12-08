@@ -218,6 +218,7 @@ export function AdminPromotionsPage() {
               placeholder={t('adminPromotionsRejectReasonPlaceholder')}
               rows={3}
               required
+              maxLength={2000}
               className={`${FIELD_CLASS} resize-y`}
             />
           </div>

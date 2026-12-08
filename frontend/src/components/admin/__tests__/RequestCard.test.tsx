@@ -257,6 +257,19 @@ describe('RequestCard', () => {
     expect(toastSuccess).toHaveBeenCalledWith(t('adminToastRejectSuccess'));
   });
 
+  it('caps the reject comment at 2000 characters and shows a live counter', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<RequestCard request={makeRequest()} meEmail="op@imi.de" />);
+
+    await user.click(screen.getByRole('button', { name: t('adminRejectBtn') }));
+    const textarea = screen.getByPlaceholderText(t('adminRejectionReasonPlaceholder'));
+    expect(textarea).toHaveAttribute('maxlength', '2000');
+    expect(screen.getByText(t('commentCharCounter', { n: 0, max: 2000 }))).toBeInTheDocument();
+
+    fireEvent.change(textarea, { target: { value: 'abcde' } });
+    expect(screen.getByText(t('commentCharCounter', { n: 5, max: 2000 }))).toBeInTheDocument();
+  });
+
   it('reject without a reason errors and never calls the mutation', async () => {
     const user = userEvent.setup();
     renderWithProviders(<RequestCard request={makeRequest()} meEmail="op@imi.de" />);

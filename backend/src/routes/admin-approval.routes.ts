@@ -9,6 +9,7 @@
  * throttle each other, so it is not used here.
  */
 import { Router, NextFunction } from 'express';
+import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.middleware';
 import { requireImiAdmin } from '../middleware/admin.middleware';
 import { requireStepUp } from '../middleware/stepUp.middleware';
@@ -22,6 +23,11 @@ import { logger } from '../lib/logger';
 export const adminApprovalRouter = Router();
 
 const totpLimiter = process.env.NODE_ENV === 'test' ? [] : [stepUpTotpRateLimit];
+
+// The comment is optional (as before) but capped: it is stored, mailed to the site and audited.
+const rejectSchema = z.object({
+  comment: z.string().trim().max(2000, 'comment must be at most 2000 characters').optional(),
+});
 
 adminApprovalRouter.get(
   '/pending',
@@ -115,9 +121,19 @@ adminApprovalRouter.post(
   ...totpLimiter,
   requireStepUp,
   async (req, res, next: NextFunction) => {
+    const parsed = rejectSchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: { code: 'VALIDATION', message: parsed.error.issues[0]?.message || 'Invalid input' },
+      });
+    }
     try {
-      const { comment } = req.body;
-      await svc.rejectRequest(req.params.rid, req.user!.email, comment || '', req.ip || 'unknown');
+      await svc.rejectRequest(
+        req.params.rid,
+        req.user!.email,
+        parsed.data.comment ?? '',
+        req.ip || 'unknown',
+      );
       res.json({ data: { status: 'REJECTED' } });
     } catch (e: any) {
       const code = e?.message;

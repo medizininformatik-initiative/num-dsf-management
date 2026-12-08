@@ -178,6 +178,7 @@ export const de: Record<TranslationKey, string> = {
   adminConfirmRejectBtn: 'Ablehnung bestätigen',
   adminRejectionReasonLabel: 'Ablehnungsgrund (erforderlich)',
   adminRejectionReasonPlaceholder: 'Begründen Sie, warum dieser Antrag abgelehnt wird…',
+  commentCharCounter: '{n} / {max} Zeichen',
   adminTotpPlaceholder: '6-stelliger Authentifizierungscode',
   adminTotpRequired: 'Erforderlich zum Genehmigen/Ablehnen',
   adminHideDetails: 'Details ausblenden',

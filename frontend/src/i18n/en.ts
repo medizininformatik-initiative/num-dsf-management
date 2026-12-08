@@ -175,6 +175,7 @@ export const en = {
   adminConfirmRejectBtn: 'Confirm Reject',
   adminRejectionReasonLabel: 'Rejection reason (required)',
   adminRejectionReasonPlaceholder: 'Explain why this request is being rejected…',
+  commentCharCounter: '{n} / {max} characters',
   adminTotpPlaceholder: '6-digit authenticator code',
   adminTotpRequired: 'Required for approve/reject',
   adminHideDetails: 'Hide details',
