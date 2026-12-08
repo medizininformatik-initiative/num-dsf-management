@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { isCertMode, reauthRedirect, needsTotpStepUp } from '../authMode';
+import {
+  isCertMode,
+  isPublicPath,
+  reauthRedirect,
+  signedOutPath,
+  needsTotpStepUp,
+} from '../authMode';
 import { useAuthStore } from '../../stores/auth.store';
 
 afterEach(() => {
@@ -26,6 +32,20 @@ describe('authMode', () => {
     vi.stubEnv('VITE_AUTH_MODE', 'otp');
     reauthRedirect();
     expect(replace).toHaveBeenLastCalledWith('/login');
+  });
+
+  it('signedOutPath is /signed-out in cert mode, /login otherwise', () => {
+    vi.stubEnv('VITE_AUTH_MODE', 'cert');
+    expect(signedOutPath()).toBe('/signed-out');
+    vi.stubEnv('VITE_AUTH_MODE', 'otp');
+    expect(signedOutPath()).toBe('/login');
+  });
+
+  it('isPublicPath covers /verify-contact and /signed-out only', () => {
+    expect(isPublicPath('/verify-contact')).toBe(true);
+    expect(isPublicPath('/signed-out')).toBe(true);
+    expect(isPublicPath('/app')).toBe(false);
+    expect(isPublicPath('/')).toBe(false);
   });
 
   describe('needsTotpStepUp', () => {

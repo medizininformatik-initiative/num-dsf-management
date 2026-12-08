@@ -52,4 +52,20 @@ describe('AuthBootstrap (cert mode)', () => {
     );
     await waitFor(() => expect(screen.getByText('APP CONTENT')).toBeInTheDocument());
   });
+
+  it('does neither restore a session nor log in with the certificate on /signed-out', () => {
+    window.history.pushState({}, '', '/signed-out');
+    try {
+      renderWithProviders(
+        <AuthBootstrap>
+          <div>SIGNED OUT PAGE</div>
+        </AuthBootstrap>,
+      );
+      expect(screen.getByText('SIGNED OUT PAGE')).toBeInTheDocument();
+      expect(refresh).not.toHaveBeenCalled();
+      expect(clientCertLogin).not.toHaveBeenCalled();
+    } finally {
+      window.history.pushState({}, '', '/');
+    }
+  });
 });

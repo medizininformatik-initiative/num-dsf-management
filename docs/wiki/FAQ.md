@@ -34,6 +34,9 @@ Build a `.p12` from your DSF client certificate and its private key and import i
 ### "PROXY_NOT_TRUSTED" or "NO_CLIENT_CERT" on certificate sign-in
 `NO_CLIENT_CERT`: no certificate reached the portal; install it in the browser, restart the browser and pick it. `PROXY_NOT_TRUSTED`: the proxy forwarded certificate headers without the `X-Proxy-Auth` secret; an operator has to fix the proxy configuration (`CLIENT_CERT_PROXY_SECRET`, see [Deployment](../DEPLOYMENT.md)).
 
+### "How do I switch certificates / sign out?" (certificate sign-in)
+Sign out in the sidebar ends the portal session and shows the "Signed out" page. The browser, however, keeps presenting the certificate you picked until every browser window is closed; no web page can clear that. To sign in with a different certificate, close the browser completely (all windows), open the portal again and pick the other certificate. "Sign in again" on the Signed-out page signs you in with the same certificate straight away. The same page appears after 30 minutes of inactivity.
+
 ### "OTP code expired"
 Codes expire after 10 minutes. Request a new one.
 

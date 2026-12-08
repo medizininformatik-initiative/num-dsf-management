@@ -1,6 +1,6 @@
 /**
  * router.tsx – React Router v7 configuration
- * Public routes: /login, /otp, /totp-setup, /totp, /verify-contact
+ * Public routes: /login, /otp, /totp-setup, /totp, /verify-contact, /signed-out (cert mode)
  * Protected routes: /app (canvas), /app/audit
  */
 import { createBrowserRouter, Navigate } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { OtpPage } from './pages/OtpPage';
 import { TotpSetupPage } from './pages/TotpSetupPage';
 import { TotpPage } from './pages/TotpPage';
 import { VerifyContactPage } from './pages/VerifyContactPage';
+import { SignedOutPage } from './pages/SignedOutPage';
 import { AppPage } from './pages/AppPage';
 import { AuditPage } from './pages/AuditPage';
 import { AdminPage } from './pages/AdminPage';
@@ -80,6 +81,12 @@ export const router = createBrowserRouter([
   { path: '/totp', element: isCertMode() ? <Navigate to="/" replace /> : <TotpPage /> },
   // Public in both deployment variants: a contact confirms an address from a mail link.
   { path: '/verify-contact', element: <VerifyContactPage /> },
+  // Certificate deployment only: where sign-out and the idle timeout land.
+  // AuthBootstrap skips the automatic certificate login on this path.
+  {
+    path: '/signed-out',
+    element: isCertMode() ? <SignedOutPage /> : <Navigate to="/login" replace />,
+  },
   // Forced one-time TOTP setup of a certificate admin (see RequireAuth).
   {
     path: '/totp-enrolment',
