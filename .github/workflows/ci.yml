@@ -332,6 +332,15 @@ jobs:
       - name: gitleaks
         run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner --verbose
 
+  shellcheck:
+    name: Shell Scripts (shellcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: |
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.10.0             -S warning $(git ls-files '*.sh')
+
   build:
     name: Docker Image (build + downloadable bundle)
     runs-on: ubuntu-latest
@@ -346,6 +355,7 @@ jobs:
       - security-audit
       - secret-scan
       - format
+      - shellcheck
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - uses: actions/checkout@v7
