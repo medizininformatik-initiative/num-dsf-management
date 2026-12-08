@@ -105,7 +105,11 @@ jobs:
           openssl rsa -in /tmp/jwt_private.pem -pubout > /tmp/jwt_public.pem
           echo "JWT_PRIVATE_KEY_BASE64=$(base64 -w0 /tmp/jwt_private.pem)" >> $GITHUB_ENV
           echo "JWT_PUBLIC_KEY_BASE64=$(base64 -w0 /tmp/jwt_public.pem)" >> $GITHUB_ENV
+      # --detectOpenHandles runs every suite in one process; with coverage that
+      # outgrows node's default heap of about 2 GB.
       - run: npm run test:coverage
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
   frontend-lint:
     name: Frontend Lint
