@@ -93,6 +93,7 @@ for arg in "$@"; do
 done
 
 BASE_URL="${POSITIONAL[0]:-}"
+# shellcheck disable=SC2034  # read through eval "CRT_${i}=..." below
 HACKATHON_DIR="${POSITIONAL[1]:-/opt/dsf-allowlist/hackathon}"
 
 if [ -z "$BASE_URL" ]; then
