@@ -103,6 +103,19 @@ export const refreshRateLimit = rateLimit({
   },
 });
 
+// /auth/logout: unauthenticated and cheap, but it does a Redis delete and an audit
+// write per call with a cookie, so cap it per source IP. Generous and separate, so
+// a normal sign-out (once per session, a few tabs) is never throttled.
+export const logoutRateLimit = rateLimit({
+  windowMs: parseInt(process.env.RATE_LIMIT_LOGOUT_WINDOW_MS || '900000'),
+  max: parseInt(process.env.RATE_LIMIT_LOGOUT_MAX || '30'),
+  store: createRedisStore('logout'),
+  keyGenerator: (req) => req.ip || 'unknown',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Too many requests. Please wait a moment.' } },
+});
+
 // Step-up brute-force guard for the 6-digit TOTP on admin write routes. These
 // run after requireAuth, so req.user is set and we key per admin. Sized for
 // legitimate multi-action admin work (locking several users, reviewing a batch

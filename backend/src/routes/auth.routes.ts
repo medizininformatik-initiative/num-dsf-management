@@ -17,6 +17,7 @@ import { isCertAuthMode } from '../lib/authMode';
 import {
   otpRateLimit,
   refreshRateLimit,
+  logoutRateLimit,
   certLoginRateLimit,
   certLoginFailureIpRateLimit,
 } from '../middleware/rateLimit.middleware';
@@ -73,8 +74,8 @@ const REFRESH_COOKIE_OPTIONS = {
 // one shared CI-runner IP, which would blow past 5/15min. Production never sets
 // DEV_AUTO_LOGIN, so the limiter still applies there.
 //
-// `refreshLimiter` is the separate, generous /auth/refresh bucket; /auth/logout
-// carries no limiter. Previously every auth route — including refresh/logout —
+// `refreshLimiter` and `logoutLimiter` are the separate, generous /auth/refresh
+// and /auth/logout per-IP buckets. Previously every auth route — including refresh/logout —
 // shared one per-IP OTP bucket, so a logged-in user could 429 themselves
 // mid-session after a few token refreshes.
 const isTest = process.env.NODE_ENV === 'test';
@@ -82,6 +83,7 @@ const isDevAutoLogin = isDevEnv() && process.env.DEV_AUTO_LOGIN === 'true';
 const verifyLimiter = isTest ? [] : [otpRateLimit];
 const devEntryLimiter = isTest || isDevAutoLogin ? [] : [otpRateLimit];
 const refreshLimiter = isTest ? [] : [refreshRateLimit];
+const logoutLimiter = isTest ? [] : [logoutRateLimit];
 // Certificate login has its own generous per-certificate bucket (see
 // rateLimit.middleware.certLoginRateLimit), not the tight OTP one.
 // Plus a per-IP bucket that counts only failed certificate logins.
@@ -406,6 +408,7 @@ authRouter.post(
 // POST /auth/logout
 authRouter.post(
   '/logout',
+  ...logoutLimiter,
   requireSameOrigin,
   asyncHandler(async (req: Request, res: Response) => {
     const refreshToken = req.cookies?.refreshToken;
