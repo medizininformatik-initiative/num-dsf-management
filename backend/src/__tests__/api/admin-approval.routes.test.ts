@@ -346,6 +346,33 @@ describe('POST /api/v1/admin/approval/:rid/reject', () => {
     expect(sigs[0].decision).toBe('REJECT');
   });
 
+  it('rejects a comment over 2000 characters with 400 VALIDATION and keeps the request PENDING', async () => {
+    const rid = await seedPendingRequest();
+    const token = getTestToken(ADMIN_EMAIL, ADMIN_ID);
+
+    const res = await request(app)
+      .post(`/api/v1/admin/approval/${rid}/reject`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ totpCode: '000000', comment: 'x'.repeat(2001) });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION');
+    const row = await db('approval_requests').where({ id: rid }).first();
+    expect(row.status).toBe('PENDING');
+  });
+
+  it('accepts a comment of exactly 2000 characters', async () => {
+    const rid = await seedPendingRequest();
+    const token = getTestToken(ADMIN_EMAIL, ADMIN_ID);
+
+    const res = await request(app)
+      .post(`/api/v1/admin/approval/${rid}/reject`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ totpCode: '000000', comment: 'x'.repeat(2000) });
+
+    expect(res.status).toBe(200);
+  });
+
   it('returns 403 for a non-admin user', async () => {
     const rid = await seedPendingRequest();
     const token = getTestToken(NON_ADMIN_EMAIL, NON_ADMIN_ID);

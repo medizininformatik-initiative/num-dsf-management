@@ -30,6 +30,8 @@ import { SnapshotView } from './SnapshotView';
 import { RiskBanner } from './RiskBanner';
 
 const SILENT_CONSENT_MS = 7 * 86400_000;
+// Same cap as the backend (admin-approval.routes.ts).
+const REJECT_COMMENT_MAX = 2000;
 
 interface RequestCardProps {
   request: {
@@ -247,8 +249,12 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
             onChange={(e) => setComment(e.target.value)}
             placeholder={t('adminRejectionReasonPlaceholder')}
             rows={3}
+            maxLength={REJECT_COMMENT_MAX}
             className={`${FIELD_CLASS} resize-y`}
           />
+          <p className="text-right text-2xs text-[color:var(--text-muted)]" aria-live="polite">
+            {t('commentCharCounter', { n: comment.length, max: REJECT_COMMENT_MAX })}
+          </p>
           <div className="flex flex-wrap gap-2">
             <Button
               variant="destructive"

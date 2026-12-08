@@ -4,6 +4,7 @@
  * Dependencies: auth.middleware, admin.middleware, totp.service, admin-promotions.service
  */
 import { Router, Response } from 'express';
+import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.middleware';
 import { requireImiAdmin } from '../middleware/admin.middleware';
 import { requireFreshTotp } from '../middleware/totp.middleware';
@@ -17,6 +18,11 @@ adminPromotionsRouter.use(requireAuth, requireImiAdmin);
 
 // Step-up rate limiter for the TOTP-gated writes (skipped under jest).
 const stepUp = process.env.NODE_ENV === 'test' ? [] : [stepUpTotpRateLimit];
+
+// Required by the service (REASON_REQUIRED) as before; this only caps the length.
+const rejectSchema = z.object({
+  reason: z.string().trim().max(2000, 'reason must be at most 2000 characters').optional(),
+});
 
 function handleError(err: unknown, res: Response): Response {
   if (err instanceof PromotionError) {
@@ -71,8 +77,14 @@ adminPromotionsRouter.post('/:id/approve', ...stepUp, requireFreshTotp, async (r
 
 // POST /api/v1/admin/promotions/:id/reject  { reason, totpCode }
 adminPromotionsRouter.post('/:id/reject', ...stepUp, requireFreshTotp, async (req, res) => {
+  const parsed = rejectSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: { code: 'VALIDATION', message: parsed.error.issues[0]?.message || 'Invalid input' },
+    });
+  }
   try {
-    await svc.rejectPromotion(req.params.id, req.user!.email, req.body?.reason || '', req.ip);
+    await svc.rejectPromotion(req.params.id, req.user!.email, parsed.data.reason ?? '', req.ip);
     res.json({ data: { ok: true } });
   } catch (err) {
     handleError(err, res);
