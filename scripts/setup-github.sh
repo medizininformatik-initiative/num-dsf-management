@@ -23,9 +23,8 @@ for a in "$@"; do
   esac
 done
 
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 REPO="${REPO:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}"
-OWNER="${REPO%%/*}"
 DEFAULT_BRANCH="main"
 
 # Required status checks: job names from .github/workflows/*.yml.
