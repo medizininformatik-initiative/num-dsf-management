@@ -1257,6 +1257,10 @@ export const de: Record<TranslationKey, string> = {
   adminHelpToc_certs: 'Zertifikate',
   adminHelpToc_mtls: 'mTLS-Anmeldung',
   adminHelpToc_support: 'Support',
+  adminHelpToc_backups: 'Backups',
+  adminHelpToc_bundleVersions: 'Bundle-Versionen',
+  adminHelpToc_risk: 'Risikobewertung',
+  adminHelpToc_mailPrefs: 'Mail-Einstellungen',
   adminHelpLink: 'Admin-Referenz',
   adminHelpApprovalTitle: 'Genehmigungs-Workflow (Vier-Augen-Prinzip)',
   adminHelpApprovalP1:
@@ -1287,6 +1291,32 @@ export const de: Record<TranslationKey, string> = {
     'Wenn Ihr Browser ein registriertes Client-Zertifikat hält (das mit dem client_cert_thumbprint einer Organisation übereinstimmt), können Sie sich direkt ohne OTP/TOTP anmelden.',
   adminHelpSupportTitle: 'Support',
   adminHelpSupportP1: 'Bei betrieblichen Problemen wenden Sie sich bitte an das IMI-Betriebsteam.',
+  adminHelpBackupsTitle: 'Backups',
+  adminHelpBackupsP1:
+    'Unter Admin › Backups sichert das Portal seinen gesamten Stand (alle Datenbanktabellen, auch das Audit-Log) als eine Datei auf dem Server. „Jetzt sichern“ erstellt sofort eine Sicherung; der Zeitplan (alle 6 Stunden, alle 12 Stunden oder täglich zu einer festen Uhrzeit, Europe/Berlin) erstellt sie automatisch und behält die eingestellte Anzahl an Dateien, 7 bis 365. Eine Sicherung zu starten und den Zeitplan zu speichern erfordert einen Authenticator-Code oder eine TAN.',
+  adminHelpBackupsP2:
+    'Der Verlauf listet jeden Lauf mit Status, geplant oder manuell, Größe und SHA-256-Prüfsumme (zum Vergleich mit der Datei, die Sie haben). Ein fehlgeschlagener letzter Lauf wird hervorgehoben. Ein Download erfordert einen Authenticator-Code oder eine TAN und wird im Audit-Log festgehalten. Ist auf dem Server BACKUP_ENCRYPTION_KEY gesetzt, werden neue Dateien verschlüsselt (AES-256-GCM); bewahren Sie den Schlüssel getrennt von den Dateien auf, ohne ihn ist eine Sicherung unbrauchbar. Unverschlüsselte Dateien enthalten Kontaktdaten und sind vertraulich zu behandeln. Sitzungen (Redis) gehören nicht zur Sicherung.',
+  adminHelpBackupsP3:
+    'Das Wiederherstellen ist im Portal bewusst nicht möglich. Prüfen Sie die Datei auf dem Server zuerst mit scripts/restore-backup.sh <Datei> --dry-run (Format, Version, Zeilenzahlen, SHA-256) und spielen Sie sie dann mit --yes ein. Dabei werden alle Anwendungsdaten durch die Sicherung ersetzt und alle abgemeldet; starten Sie danach das Backend neu.',
+  adminHelpBundleVersionsTitle: 'Bundle-Versionen (Verlauf der Allow List)',
+  adminHelpBundleVersionsP1:
+    'Jede Genehmigung (Vier-Augen, stillschweigende Zustimmung oder genehmigter Austritt) speichert die Allow List als neue Version. Admin › Bundle-Versionen zeigt sie mit dem neuesten Eintrag zuerst und ihrem Auslöser (Genehmigung, manuell oder Wiederherstellung). Wählen Sie eine Version, um die Änderungen gegenüber dem Vorgänger (Organisationen, Endpunkte, Zertifikate, Mitgliedschaften) zu sehen oder ihr JSON herunterzuladen. Die neueste Version ist die Liste, die alle Standorte herunterladen.',
+  adminHelpBundleVersionsP2:
+    'Um zu einer älteren Liste zurückzukehren, beantragen Sie die Wiederherstellung dieser Version (Authenticator-Code oder TAN, mit Begründung). Ein zweiter Admin eines anderen Standorts muss sie ebenfalls mit einem Code genehmigen; er kann sie mit einem Kommentar ablehnen, und Sie können Ihren eigenen Antrag zurückziehen. Es kann immer nur ein Antrag offen sein. Bei der Genehmigung wird die alte Liste als neue Version erneut veröffentlicht, der Verlauf wird also nie umgeschrieben. Versionen aus der Zeit vor der Wiederherstellungsfunktion lassen sich nicht wiederherstellen.',
+  adminHelpRiskTitle: 'Risikobewertung von Anträgen',
+  adminHelpRiskP1:
+    'Die Antragsprüfung vergleicht jeden Antrag mit dem zuletzt genehmigten Stand desselben Standorts und zeigt eine Stufe: Geringes Risiko, Prüfen oder Verdächtig. Sie ist eine Lesehilfe und blockiert nie eine Entscheidung. Ein Erstantrag wird als solcher gekennzeichnet, weil es nichts zu vergleichen gibt. „Verdächtig“ bedeutet mindestens einen schwerwiegenden Befund oder eine hohe Gesamtsumme, „Prüfen“ einen auffälligen Befund oder eine mittlere Summe.',
+  adminHelpRiskLi1:
+    'Schwerwiegende Befunde: Die ausstellende CA steht auf der Sperrliste oder nicht auf der Whitelist, ein neuer Endpunkt-Host auf einer fremden Domain, eine Zertifikatsänderung zusammen mit geänderten Kontaktdaten oder Endpunkt-Adresse (Übernahmemuster), ein nicht lesbarer Snapshot.',
+  adminHelpRiskLi2:
+    'Befunde zum Prüfen: Fingerabdrücke, die aus der Allow List verschwinden würden (THUMBPRINT_REMOVED), kein Zertifikat für die Anmeldung markiert, sodass sich der Standort danach nicht mehr anmelden könnte, ein vorzeitig oder mit anderer CA oder anderem Subject ersetztes Zertifikat, eine geänderte Endpunkt-Adresse oder ein Wechsel von https auf http, ein entfernter Endpunkt, private oder geteilte IP-Adressen, ein geänderter Organisationsname oder eine geänderte Kontakt-E-Mail, eine neue übergeordnete Organisation.',
+  adminHelpRiskLi3:
+    'Kleine Hinweise: hinzugefügte Zertifikate, Endpunkte oder IP-Adressen, ein DSF-Admin-Kontakt ohne bestätigte E-Mail, kürzliche Ablehnungen oder Rücknahmen, eine Einreichung von einer neuen IP-Adresse. Eine routinemäßige Zertifikatserneuerung (gleiche CA, altes Zertifikat kurz vor Ablauf) wird als unbedenklich angezeigt und senkt die Stufe nicht.',
+  adminHelpMailPrefsTitle: 'Mail-Einstellungen',
+  adminHelpMailPrefsP1:
+    'Unter Mein Konto › Benachrichtigungen legt jeder Admin fest, welche Freigabe-Mails er erhält: neuer Antrag, Erinnerung an offene Anträge, erste Freigabe (zweite Stimme nötig) und Ergebnis (genehmigt oder abgelehnt). Die Einstellung gilt nur für Sie, jede Änderung wird im Audit-Log festgehalten.',
+  adminHelpMailPrefsP2:
+    'Die ersten drei Mails kann der letzte Admin, der sie noch erhält, nicht abschalten, sonst könnte ein Antrag nach 7 Tagen ohne jede Prüfung genehmigt werden. Mails zu Vorfällen, Admin-Rechten, Admin-Zertifikaten und zum Ablauf Ihres eigenen Zertifikats werden immer gesendet.',
 
   // Admin certificate lifecycle
   adminCertTitle: 'Meine Admin-Zertifikate',

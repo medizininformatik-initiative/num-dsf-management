@@ -1,6 +1,7 @@
 /**
- * AdminHelpPage.tsx – Admin reference manual: approval workflow, audit,
- * bundle downloads, cert renewals, mTLS sign-in, support contacts.
+ * AdminHelpPage.tsx – Admin reference manual: approval workflow, risk
+ * assessment, audit, bundle downloads and history, backups, mail preferences, cert
+ * renewals, mTLS sign-in, support contacts.
  * i18n via t() keys; built-in EN and DE. The table of contents rides in the
  * sticky glass header; its links scroll with scrollIntoViewSafe (instant under
  * Reduce Motion) and sections keep clear of the sticky header (scroll-margin).
@@ -15,7 +16,11 @@ const SECTION_IDS = [
   'approval',
   'crossUser',
   'audit',
+  'risk',
   'download',
+  'bundleVersions',
+  'backups',
+  'mailPrefs',
   'certs',
   'mtls',
   'support',
@@ -39,7 +44,11 @@ export function AdminHelpPage() {
     approval: t('adminHelpToc_approval'),
     crossUser: t('adminHelpToc_crossUser'),
     audit: t('adminHelpToc_audit'),
+    risk: t('adminHelpToc_risk'),
     download: t('adminHelpToc_download'),
+    bundleVersions: t('adminHelpToc_bundleVersions'),
+    backups: t('adminHelpToc_backups'),
+    mailPrefs: t('adminHelpToc_mailPrefs'),
     certs: t('adminHelpToc_certs'),
     mtls: t('adminHelpToc_mtls'),
     support: t('adminHelpToc_support'),
@@ -106,9 +115,34 @@ export function AdminHelpPage() {
           <p>{t('adminHelpAuditP1')}</p>
         </Section>
 
+        <Section id="risk" title={t('adminHelpRiskTitle')}>
+          <p>{t('adminHelpRiskP1')}</p>
+          <ul>
+            <li>{t('adminHelpRiskLi1')}</li>
+            <li>{t('adminHelpRiskLi2')}</li>
+            <li>{t('adminHelpRiskLi3')}</li>
+          </ul>
+        </Section>
+
         <Section id="download" title={t('adminHelpDownloadTitle')}>
           <p>{t('adminHelpDownloadP1')}</p>
           <p>{t('adminHelpDownloadP2')}</p>
+        </Section>
+
+        <Section id="bundleVersions" title={t('adminHelpBundleVersionsTitle')}>
+          <p>{t('adminHelpBundleVersionsP1')}</p>
+          <p>{t('adminHelpBundleVersionsP2')}</p>
+        </Section>
+
+        <Section id="backups" title={t('adminHelpBackupsTitle')}>
+          <p>{t('adminHelpBackupsP1')}</p>
+          <p>{t('adminHelpBackupsP2')}</p>
+          <p>{t('adminHelpBackupsP3')}</p>
+        </Section>
+
+        <Section id="mailPrefs" title={t('adminHelpMailPrefsTitle')}>
+          <p>{t('adminHelpMailPrefsP1')}</p>
+          <p>{t('adminHelpMailPrefsP2')}</p>
         </Section>
 
         <Section id="certs" title={t('adminHelpCertsTitle')}>

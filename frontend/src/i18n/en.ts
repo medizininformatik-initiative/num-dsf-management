@@ -1237,6 +1237,10 @@ export const en = {
   adminHelpToc_certs: 'Certificates',
   adminHelpToc_mtls: 'mTLS sign-in',
   adminHelpToc_support: 'Support',
+  adminHelpToc_backups: 'Backups',
+  adminHelpToc_bundleVersions: 'Bundle versions',
+  adminHelpToc_risk: 'Risk assessment',
+  adminHelpToc_mailPrefs: 'Mail preferences',
   adminHelpLink: 'Admin reference',
   adminHelpApprovalTitle: 'Approval workflow (4-eyes principle)',
   adminHelpApprovalP1:
@@ -1267,6 +1271,32 @@ export const en = {
     "If your browser holds a registered client certificate (matching an organization's client_cert_thumbprint), you can sign in directly without OTP/TOTP.",
   adminHelpSupportTitle: 'Support',
   adminHelpSupportP1: 'For operational issues, please reach out to the IMI operator team.',
+  adminHelpBackupsTitle: 'Backups',
+  adminHelpBackupsP1:
+    'Admin › Backups saves the whole portal state (every database table, including the audit log) as one file on the server. "Back up now" creates one immediately; the schedule (every 6 hours, every 12 hours or daily at a set time, Europe/Berlin) creates them automatically and keeps the number of files you set, 7 to 365. Starting a backup and saving the schedule need an authenticator code or a TAN.',
+  adminHelpBackupsP2:
+    'The history lists every run with its status, whether it was scheduled or manual, size and SHA-256 checksum (copy it to compare with the file you hold). A failed latest run is highlighted. Downloading a file needs an authenticator code or a TAN and is audited. If BACKUP_ENCRYPTION_KEY is set on the server, new files are encrypted (AES-256-GCM); keep that key apart from the files, a backup is useless without it. Unencrypted files contain contact data and must be treated as sensitive. Sessions (Redis) are not part of a backup.',
+  adminHelpBackupsP3:
+    'Restoring is deliberately not possible in the portal. On the server, first check the file with scripts/restore-backup.sh <file> --dry-run (format, version, row counts, SHA-256), then apply it with --yes. This replaces all application data with the backup and signs everybody out; restart the backend afterwards.',
+  adminHelpBundleVersionsTitle: 'Bundle versions (allow-list history)',
+  adminHelpBundleVersionsP1:
+    'Every approval (four-eyes, silent consent or an approved withdrawal) stores the allow list as a new version. Admin › Bundle versions shows them newest first with their trigger (approval, manual or restore). Select a version to see what changed against its predecessor (organizations, endpoints, certificates, memberships) or to download its JSON. The newest version is the list every site downloads.',
+  adminHelpBundleVersionsP2:
+    'To go back to an older list, request a restore of that version (authenticator code or TAN, with a reason). A second admin from a different site must approve it, also with a code; they can reject it with a comment, and you can cancel your own request. Only one request can be open at a time. On approval the old list is published again as a new version, so the history is never rewritten. Versions created before restore support cannot be restored.',
+  adminHelpRiskTitle: 'Risk assessment of requests',
+  adminHelpRiskP1:
+    'The approval review compares each request with the last approved state of the same site and shows a level: Low risk, Review or Suspicious. It is a reading aid, it never blocks a decision. A first request is marked as such because there is nothing to compare with. "Suspicious" means at least one serious finding or a high total; "Review" means a notable finding or a medium total.',
+  adminHelpRiskLi1:
+    'Serious findings: the issuing CA is blacklisted or not on the whitelist, a new endpoint host on a foreign domain, a certificate change together with changed contact data or endpoint address (takeover pattern), an unreadable snapshot.',
+  adminHelpRiskLi2:
+    'Review findings: thumbprints that would disappear from the allow list (THUMBPRINT_REMOVED), no certificate marked for login so the site could not sign in afterwards, a certificate replaced early or with another CA or subject, a changed endpoint address or an https to http downgrade, a removed endpoint, private or shared IP addresses, a changed organization name or contact e-mail, a new parent organization.',
+  adminHelpRiskLi3:
+    'Minor notes: added certificates, endpoints or IP addresses, a DSF admin contact without a confirmed e-mail, recent rejections or withdrawals, a submission from a new IP address. A routine certificate renewal (same CA, old certificate close to expiry) is shown as harmless and does not lower the level.',
+  adminHelpMailPrefsTitle: 'Mail preferences',
+  adminHelpMailPrefsP1:
+    'Under My account › Notifications each admin chooses which approval mails they receive: new approval request, reminder about pending requests, first approval (second vote needed) and result (approved or rejected). The setting applies to you only and every change is audited.',
+  adminHelpMailPrefsP2:
+    'The first three mails cannot be switched off by the last admin who still receives them, otherwise a request could be approved after 7 days without anyone reviewing it. Mails about incidents, admin rights, admin certificates and the expiry of your own certificate are always sent.',
 
   // Admin certificate lifecycle
   adminCertTitle: 'My admin certificates',
