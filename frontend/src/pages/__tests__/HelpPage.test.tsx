@@ -68,6 +68,16 @@ describe('HelpPage', () => {
     expect(screen.getAllByText(/downloadAllowList/).length).toBeGreaterThan(0);
   });
 
+  it('explains the contact e-mail confirmation (7 days, resend, reset on change)', () => {
+    renderWithProviders(<HelpPage />, { route: '/app/help' });
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Confirming contact e-mail addresses' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/valid for 7 days/)).toBeInTheDocument();
+    expect(screen.getByText(/press "Resend verification"/)).toBeInTheDocument();
+    expect(screen.getByText(/confirmation status is reset/)).toBeInTheDocument();
+  });
+
   it('copies a code line', async () => {
     const user = userEvent.setup();
     renderWithProviders(<HelpPage />, { route: '/app/help' });

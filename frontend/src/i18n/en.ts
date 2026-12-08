@@ -2170,6 +2170,16 @@ export const en = {
     'Each contact receives a verification e-mail; use "Resend verification" if it did not arrive.',
   helpS_contacts_1_1: 'Contacts also receive the reminders before a certificate expires.',
   helpS_contacts_1_2: 'Contact details are never published in the allow list that the DSF reads.',
+  helpS_contactVerify_title: 'Confirming contact e-mail addresses',
+  helpS_contactVerify_toc: 'E-mail confirmation',
+  helpS_contactVerify_0:
+    'When you add a contact, the portal sends that person an e-mail with a confirmation link. The link is valid for 7 days and works once. Opening it shows the page "Confirm e-mail address"; the address counts as confirmed only after the person presses the button there. The contact card then shows "✓ validated".',
+  helpS_contactVerify_1_0:
+    'If the mail did not arrive or the link has expired, press "Resend verification" on the contact card. The new link replaces the old one, which stops working.',
+  helpS_contactVerify_1_1:
+    'If you change the e-mail address of a contact, the confirmation status is reset and a new link is sent to the new address.',
+  helpS_contactVerify_1_2:
+    'An unconfirmed DSF admin contact does not block a request, but it is flagged to the reviewing admins.',
   helpS_endpoints_title: 'Endpoints and IP addresses',
   helpS_endpoints_toc: 'Endpoints',
   helpS_endpoints_0:
