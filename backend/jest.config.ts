@@ -17,10 +17,10 @@ const config: Config = {
   collectCoverageFrom: ['**/*.ts', '!**/__tests__/**', '!**/*.d.ts', '!index.ts'],
   coverageThreshold: {
     global: {
-      statements: 59,
-      branches: 38,
-      functions: 55,
-      lines: 61,
+      statements: 86,
+      branches: 74,
+      functions: 88,
+      lines: 88,
     },
   },
 };
