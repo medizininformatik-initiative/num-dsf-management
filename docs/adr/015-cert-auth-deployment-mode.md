@@ -1,8 +1,9 @@
-# ADR-005 — Certificate-auth deployment mode (login-screen-free)
+# ADR-015 — Certificate-auth deployment mode (login-screen-free)
 
 - Status: Accepted (partially superseded 2026-07)
 - Date: 2026-06-23
 - Deciders: IMI Münster team
+- Formerly numbered ADR-005, which it shared with the audit-log ADR
 
 > **Update 2026-07:** Two points below were superseded. The sign-in gate is now
 > the client cert **SHA-512 fingerprint**, matched against `org_login_certificates`

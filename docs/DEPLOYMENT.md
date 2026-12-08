@@ -201,7 +201,7 @@ A per-site login certificate is registered either by the site itself in the Orga
 
 ### Certificate-auth deployment variant (login-screen-free)
 
-`docker-compose.cert-auth.yml` is a site-facing stack that skips the login screen and signs users in by client certificate at nginx (see ADR-005). It differs from `docker-compose.prod.yml` in only two ways: the frontend is built with `VITE_AUTH_MODE=cert` (no login UI; `AuthBootstrap` calls `/auth/client-cert-login` automatically), and nginx mounts `nginx/nginx.cert-auth.conf`, which returns `403` for every OTP/TOTP endpoint so they cannot be reached even by a crafted request. The two stacks run independently.
+`docker-compose.cert-auth.yml` is a site-facing stack that skips the login screen and signs users in by client certificate at nginx (see ADR-015). It differs from `docker-compose.prod.yml` in only two ways: the frontend is built with `VITE_AUTH_MODE=cert` (no login UI; `AuthBootstrap` calls `/auth/client-cert-login` automatically), and nginx mounts `nginx/nginx.cert-auth.conf`, which returns `403` for every OTP/TOTP endpoint so they cannot be reached even by a crafted request. The two stacks run independently.
 
 IMI admins also sign in on this box by their own client certificate, seeded via `IMI_ADMIN_CERT_FINGERPRINTS`. There is no separate OTP deployment to maintain for admins and no OTP fallback: a browser that presents an unregistered cert (or none) lands on a status page explaining how to get registered.
 
