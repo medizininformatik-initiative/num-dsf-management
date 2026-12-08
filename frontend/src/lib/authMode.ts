@@ -1,7 +1,7 @@
 /**
  * authMode.ts — single source of truth for the build-time auth mode.
  * VITE_AUTH_MODE=cert enables the login-screen-free, client-certificate
- * deployment variant (see ADR-005). Absent/anything else = the default OTP flow.
+ * deployment variant (see ADR-015). Absent/anything else = the default OTP flow.
  * Dependencies: auth.store, jwt-decode.
  */
 import { jwtDecode } from 'jwt-decode';
