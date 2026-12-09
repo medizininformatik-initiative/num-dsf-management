@@ -38,6 +38,8 @@ export function mysqlConnectionOptions(): ConnectionOptions {
     user: process.env.DB_USER || 'dsf',
     password: process.env.DB_PASSWORD || '',
     charset: 'utf8mb4',
+    // Same reason as in db/connection.ts (caching_sha2_password, mysql2 >= 3.26).
+    allowPublicKeyRetrieval: true,
     // Dates are handled as the exact strings MySQL sends; UTC pins TIMESTAMPs.
     timezone: 'Z',
     dateStrings: true,
