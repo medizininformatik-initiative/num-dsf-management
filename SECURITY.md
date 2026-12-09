@@ -4,6 +4,15 @@ The DSF Management Portal is operated by the Institute of Medical Informatics (I
 
 A compromise can leak contact data of staff, inject endpoints or certificates into the allow list that downstream DSF nodes accept as authoritative, or block the onboarding of sites. Please report even low-impact issues, since they can be chained.
 
+## Supported versions
+
+Security fixes go into the latest release, starting with 1.0.0. Releases before 1.0.0 get no fixes; update to the latest release instead.
+
+| Version | Supported |
+|---|---|
+| latest 1.x release | yes |
+| < 1.0.0 | no |
+
 ## Reporting a vulnerability
 
 Do **not** open a public GitHub issue for a security problem.
@@ -42,7 +51,7 @@ In scope:
 
 - **Frontend** (`frontend/`): XSS, CSRF, broken auth-state handling, secrets in bundles.
 - **Backend** (`backend/`): authentication bypass, IDOR, SQL injection (Knex prepared statements are used, but please test), SSRF, command injection, deserialization.
-- **nginx** (`nginx/`): header bypass, rate-limit evasion, TLS downgrade, request smuggling.
+- **Reverse proxy:** header bypass, rate-limit evasion, TLS downgrade, request smuggling. This covers the bundled nginx configurations (`nginx/`) and the Apache setup described in `docs/DEPLOYMENT.md`.
 - **Authentication:** OTP entropy and replay, TOTP window, backup-code reuse, session fixation, refresh-token replay, client-certificate handling.
 - **Audit log integrity:** anything that lets a privileged user erase or rewrite entries.
 - **Approval workflow:** bypassing the admin gate or four-eyes rule, snapshot tampering.
