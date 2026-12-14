@@ -25,6 +25,7 @@ import { useMe } from './hooks/useMe';
 import { AdminPromotionsPage } from './pages/AdminPromotionsPage';
 import { AdminCaBlacklistPage } from './pages/AdminCaBlacklistPage';
 import { AdminBundleVersionsPage } from './pages/AdminBundleVersionsPage';
+import { AdminAllowListFetchesPage } from './pages/AdminAllowListFetchesPage';
 import { AdminOnboardingPage } from './pages/AdminOnboardingPage';
 import { AdminBackupsPage } from './pages/AdminBackupsPage';
 import { AdminIncidentsPage } from './pages/AdminIncidentsPage';
@@ -117,6 +118,7 @@ export const router = createBrowserRouter([
       { path: 'admin/promotions', element: <AdminPromotionsPage /> },
       { path: 'admin/ca-blacklist', element: <AdminCaBlacklistPage /> },
       { path: 'admin/bundle-versions', element: <AdminBundleVersionsPage /> },
+      { path: 'admin/allow-list-fetches', element: <AdminAllowListFetchesPage /> },
       { path: 'admin/onboarding', element: <AdminOnboardingPage /> },
       { path: 'admin/backups', element: <AdminBackupsPage /> },
       { path: 'admin/incidents', element: <AdminIncidentsPage /> },

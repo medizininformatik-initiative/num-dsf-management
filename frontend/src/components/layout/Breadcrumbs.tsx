@@ -23,6 +23,7 @@ const ROUTES = {
   'admin/promotions': { label: 'sidebarPromotions' },
   'admin/ca-blacklist': { label: 'caBlacklistNavLabel' },
   'admin/bundle-versions': { label: 'bundleVersionsNavLabel' },
+  'admin/allow-list-fetches': { label: 'fetchesNavLabel' },
   'admin/onboarding': { label: 'adminOnboardingNavLabel' },
   'admin/backups': { label: 'backupNavLabel' },
   'admin/incidents': { label: 'incidentsAdminNavLabel' },

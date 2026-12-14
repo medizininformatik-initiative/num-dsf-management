@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tansta
 import {
   adminApi,
   type AdminStats,
+  type AllowListFetchOverview,
   type PendingCounts,
   type PendingRequest,
 } from '../api/admin.api';
@@ -49,6 +50,16 @@ export function useAdminStats() {
   return useQuery<AdminStats>({
     queryKey: ['admin', 'stats'],
     queryFn: () => adminApi.getStats().then((r) => r.data.data),
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/** Per-site allow-list fetch state for the admin fetch overview page. */
+export function useAllowListFetches() {
+  return useQuery<AllowListFetchOverview>({
+    queryKey: ['admin', 'allow-list-fetches'],
+    queryFn: () => adminApi.getAllowListFetches().then((r) => r.data.data),
     staleTime: 30_000,
     refetchOnWindowFocus: true,
   });
