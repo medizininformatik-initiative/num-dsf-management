@@ -2,13 +2,15 @@
  * notification.service.ts – sends the notification mails (transport only; the
  * texts live in mail-templates/). Skipped under NODE_ENV=test.
  * Dependencies: nodemailer, .env (SMTP_*, MAIL_FROM, DSF_ENVIRONMENT),
- *   mail-templates/{approval-mails,cert-mails,security-mails,approved-bundle-mail,incident-mail}
+ *   mail-templates/{approval-mails,cert-mails,security-mails,approved-bundle-mail,
+ *   allowlist-change-notice-mail,incident-mail}
  *
  * Functions:
  *   sendAdminNewRequestEmail / sendAdminReminderEmail / sendAdminFirstApprovalEmail /
  *   sendAdminApprovalResultEmail – approval workflow mails to admins
  *   sendSiteApprovalResultEmail  – approve/reject outcome to site contacts
  *   sendApprovedBundleNotification – new allow-list version to one site contact
+ *   sendAllowListChangeNotice    – changed allow list, download it again, to one site contact
  *   sendAdminPromotion{Requested,Result}Email – admin promotions
  *   sendCertExpiryWarning, sendOrgLoginCertificateChangedEmail – site certificate mails
  *   sendAdminCert{ExpiryWarning,ChangedEmail,RequestEmail} – admin certificate mails
@@ -51,6 +53,10 @@ import {
   renderApprovedBundleMail,
   type ApprovedBundleMailContext,
 } from './mail-templates/approved-bundle-mail';
+import {
+  renderAllowListChangeNoticeMail,
+  type AllowListChangeNoticeContext,
+} from './mail-templates/allowlist-change-notice-mail';
 import { renderContactVerificationMail } from './mail-templates/contact-mails';
 import { renderIncidentMail, type IncidentMailContext } from './mail-templates/incident-mail';
 import type { RenderedMail } from './mail-templates/mailCommon';
@@ -155,6 +161,21 @@ export async function sendApprovedBundleNotification(
   await deliver(
     recipient.email,
     renderApprovedBundleMail({ ...context, language: recipient.language }),
+  );
+}
+
+/**
+ * The daily "your allow list changed, download it again" mail for one SITE
+ * contact (one recipient at a time so each gets their language).
+ */
+export async function sendAllowListChangeNotice(
+  recipient: { email: string; language: 'en' | 'de' },
+  context: Omit<AllowListChangeNoticeContext, 'language'>,
+): Promise<void> {
+  if (IS_TEST) return;
+  await deliver(
+    recipient.email,
+    renderAllowListChangeNoticeMail({ ...context, language: recipient.language }),
   );
 }
 
