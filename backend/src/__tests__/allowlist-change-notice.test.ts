@@ -122,6 +122,7 @@ beforeAll(async () => {
   await addContact(sites.e, `e-medic@${sites.e.orgId}`, 'de', ['MEDIC']);
   await addContact(sites.f, `f-de@${sites.f.orgId}`, 'de', ['MEDIC']);
   await addContact(sites.f, `f-en@${sites.f.orgId}`, 'en', ['SECURITY']);
+  await addContact(sites.f, `f-xx@${sites.f.orgId}`, 'xx', ['SECURITY']);
   await addContact(sites.g, `g@${sites.g.orgId}`, 'de', ['DSF_ADMIN']);
 
   await setFetched(sites.a, v1);
@@ -204,7 +205,14 @@ describe('runAllowListChangeNotices', () => {
     expect(calls.map((c) => [c[0].email, c[0].language]).sort()).toEqual([
       [`f-de@${sites.f.orgId}`, 'de'],
       [`f-en@${sites.f.orgId}`, 'en'],
+      [`f-xx@${sites.f.orgId}`, 'de'], // unknown language falls back to German
     ]);
+  });
+
+  it('passes the version the site last fetched', async () => {
+    const calls = callsFor(sites.f);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.every((c) => c[1].fetchedVersion === v1)).toBe(true);
   });
 
   it('writes one audit entry per mailed site', async () => {
