@@ -33,11 +33,7 @@ import {
   type SiteDiff,
 } from './allowlist-notice-view';
 import { logger } from '../lib/logger';
-import {
-  classifyUrgency,
-  type NoticeUrgency,
-  type UrgencyResult,
-} from '../lib/allowListUrgency';
+import { classifyUrgency, type NoticeUrgency, type UrgencyResult } from '../lib/allowListUrgency';
 
 export const MAX_REMINDERS = 3;
 /** Minimum time between a mail and its next reminder. */
