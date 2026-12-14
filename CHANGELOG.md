@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.0.0...v1.0.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** keep the jest coverage reporter on glob 7 ([9c7d1a6](https://github.com/medizininformatik-initiative/num-dsf-management/commit/9c7d1a691d72f98c8b7a809d8310a96840daa504))
+* **deps:** move the bundlesize glob to 14.0.6 in the frontend (GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c) ([37c037b](https://github.com/medizininformatik-initiative/num-dsf-management/commit/37c037bdfc9ab466bdbd69975c31676570999564))
+* **deps:** override glob to 14.0.6 in the backend (GHSA-c6wh-w8c3-cv3g) ([26a2299](https://github.com/medizininformatik-initiative/num-dsf-management/commit/26a2299379ddac6b7741b2bfaac3159c598c6a4f))
+* **deps:** update mysql2 to 3.26 and nodemailer to 10.6.6 ([e81a43e](https://github.com/medizininformatik-initiative/num-dsf-management/commit/e81a43e206200aeafff441ad464ea2fce612b927))
+* **nginx:** keep the security headers on static assets ([c51f070](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c51f070d557e7fc990d228a164c12ebe10b68f34))
+
 ## [1.0.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v0.1.12...v1.0.0) (2026-12-08)
 
 
