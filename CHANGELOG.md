@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.2.0...v1.3.0) (2026-12-14)
+
+
+### Features
+
+* **allowlist:** add draft task link helper and notice urgency classifier ([9da4aac](https://github.com/medizininformatik-initiative/num-dsf-management/commit/9da4aac3bc4d34c6b09c1b4b110cbe30daea61a2))
+* **allowlist:** send urgent notices right after a version is published ([60ee478](https://github.com/medizininformatik-initiative/num-dsf-management/commit/60ee478c7063176deaa9a04b493d32ee0db27112))
+* **db:** add urgency and reminder state to allowlist_change_notices ([10de1af](https://github.com/medizininformatik-initiative/num-dsf-management/commit/10de1af8b5aac2a467937ddd61889d120f05a360))
+* **mail:** urgent allow-list notices with FHIR server, task link and guide ([75c0db0](https://github.com/medizininformatik-initiative/num-dsf-management/commit/75c0db0987134f90e967f32804b2b1cbac9514c9))
+* **scheduler:** share the change notice overlap guard and register the publish trigger ([cd0ec3f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/cd0ec3f1fae47d430262757d0741c7e71c99d020))
+
 ## [1.2.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.1.0...v1.2.0) (2026-12-14)
 
 
