@@ -7,7 +7,9 @@
  *                     then removal of certificates expired more than 30 days ago
  * Daily 09:00 UTC:    membership cleanup
  * Daily 10:00 UTC:    marketplace GitHub metadata sync
- * Daily 06:30 Berlin: allow-list change notices (ALLOWLIST_CHANGE_NOTICE_ENABLED, default on)
+ * Daily 06:30 Berlin: allow-list change notices and reminders for URGENT ones
+ *                     (ALLOWLIST_CHANGE_NOTICE_ENABLED, default on); a new allow-list
+ *                     version also triggers an immediate run for URGENT/IMPORTANT sites
  * Every minute:       backup due-check (backup.service, schedule from backup_settings)
  */
 import cron from 'node-cron';
@@ -20,7 +22,11 @@ import { runApprovalReminders, flushPendingNotifications } from './approval-remi
 import { runSilentConsentSweep } from './approval-silent-consent.service';
 import { runMembershipCleanup } from './membership-cleanup.service';
 import { syncAll as syncMarketplaceAll } from './marketplace-sync.service';
-import { runAllowListChangeNotices } from './allowlist-change-notice.service';
+import {
+  runChangeNoticeExclusive,
+  triggerUrgentChangeNotice,
+} from './allowlist-change-notice-runner';
+import { setPublishListener } from './bundle-versions.service';
 import { startBackupScheduler } from './backup.service';
 import { logger } from '../lib/logger';
 
@@ -28,10 +34,6 @@ import { logger } from '../lib/logger';
 // a slow run can outlast its daily interval. This guard drops a tick that would
 // otherwise overlap an in-flight sweep.
 let marketplaceSyncRunning = false;
-
-// The change notice renders two receiver views per site endpoint; the guard
-// drops a tick that would overlap a run that is still going.
-let changeNoticeRunning = false;
 
 export function startScheduler(): void {
   cron.schedule(
@@ -140,21 +142,16 @@ export function startScheduler(): void {
     cron.schedule(
       '30 6 * * *',
       async () => {
-        if (changeNoticeRunning) {
-          logger.warn('[Scheduler] allow-list change notice already running; skipping tick');
-          return;
-        }
-        changeNoticeRunning = true;
         try {
-          await runAllowListChangeNotices();
+          // Shares its overlap guard with the run after a publish.
+          await runChangeNoticeExclusive();
         } catch (err) {
           logger.error({ err }, '[Scheduler] AllowListChangeNotice failed');
-        } finally {
-          changeNoticeRunning = false;
         }
       },
       { timezone: 'Europe/Berlin' },
     );
+    setPublishListener(triggerUrgentChangeNotice);
   }
 
   startBackupScheduler();

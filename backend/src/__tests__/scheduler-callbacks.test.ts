@@ -29,8 +29,9 @@ const runAdminCertExpiryCheck = jest.fn<Promise<number>, []>().mockResolvedValue
 const expireStaleRequests = jest.fn<Promise<number>, []>().mockResolvedValue(0);
 const runMembershipCleanup = jest.fn<Promise<number>, []>().mockResolvedValue(0);
 const runAllowListChangeNotices = jest
-  .fn<Promise<{ checked: number; mailed: number; skipped: number }>, []>()
-  .mockResolvedValue({ checked: 0, mailed: 0, skipped: 0 });
+  .fn<Promise<{ checked: number; mailed: number; skipped: number; reminded: number }>, []>()
+  .mockResolvedValue({ checked: 0, mailed: 0, skipped: 0, reminded: 0 });
+const setPublishListener = jest.fn();
 const syncMarketplaceAll = jest
   .fn<Promise<{ ok: number; failed: number; rateLimited: boolean }>, []>()
   .mockResolvedValue({ ok: 0, failed: 0, rateLimited: false });
@@ -45,6 +46,7 @@ jest.mock('../services/admin-cert-expiry.service', () => ({ runAdminCertExpiryCh
 jest.mock('../services/admin-cert-requests.service', () => ({ expireStaleRequests }));
 jest.mock('../services/membership-cleanup.service', () => ({ runMembershipCleanup }));
 jest.mock('../services/allowlist-change-notice.service', () => ({ runAllowListChangeNotices }));
+jest.mock('../services/bundle-versions.service', () => ({ setPublishListener }));
 jest.mock('../services/marketplace-sync.service', () => ({ syncAll: syncMarketplaceAll }));
 
 const warn = jest.fn();
@@ -81,7 +83,9 @@ beforeEach(() => {
   runAdminCertExpiryCheck.mockClear().mockResolvedValue(0);
   runMembershipCleanup.mockClear().mockResolvedValue(0);
   syncMarketplaceAll.mockClear().mockResolvedValue({ ok: 0, failed: 0, rateLimited: false });
-  runAllowListChangeNotices.mockClear().mockResolvedValue({ checked: 0, mailed: 0, skipped: 0 });
+  runAllowListChangeNotices
+    .mockClear()
+    .mockResolvedValue({ checked: 0, mailed: 0, skipped: 0, reminded: 0 });
   warn.mockClear();
   error.mockClear();
 });
@@ -139,6 +143,26 @@ describe('allow-list change notice job', () => {
     const jobs = loadAndRegister();
     await jobs.get('30 6 * * *')!();
     expect(runAllowListChangeNotices).toHaveBeenCalledTimes(1);
+  });
+
+  it('registers the publish listener that triggers the urgent run', () => {
+    loadAndRegister();
+    expect(setPublishListener).toHaveBeenCalledWith(expect.any(Function));
+  });
+
+  it('a tick that overlaps a running notice is skipped', async () => {
+    const jobs = loadAndRegister();
+    let release!: () => void;
+    runAllowListChangeNotices.mockReturnValueOnce(
+      new Promise((resolve) => {
+        release = () => resolve({ checked: 0, mailed: 0, skipped: 0, reminded: 0 });
+      }),
+    );
+    const first = jobs.get('30 6 * * *')!();
+    await jobs.get('30 6 * * *')!();
+    expect(runAllowListChangeNotices).toHaveBeenCalledTimes(1);
+    release();
+    await first;
   });
 
   it('a failing run is caught and logged, not thrown', async () => {
