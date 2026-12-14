@@ -512,6 +512,16 @@ The newest allow-list version each site (instance) has obtained (032). One row p
 | via | ENUM | no | — | DSF (mTLS fetch), PORTAL (download in the GUI) |
 | fetched_at | DATETIME(3) | no | — | When that version was last obtained |
 
+## allowlist_change_notices
+
+The allow-list version the daily change notice last handled for each site (045). One row per instance, upserted by the job after it mailed the site's contacts about a changed allow list, or found that the site's view did not change. A site whose row already covers the current `bundle_versions` version is skipped, so it is mailed at most once per version. The version number never decreases. No personal data.
+
+| Column | Type | Null | Default | Notes |
+|--------|------|------|---------|-------|
+| instance_id | CHAR(36) | no | — | PK; FK → instances.id ON DELETE CASCADE |
+| version_number | INT | no | — | `bundle_versions.version_number` the notice job handled |
+| notified_at | DATETIME(3) | no | — | When the row was last written |
+
 ## backup_settings
 
 Schedule of the application backups (028). A single row, `id = 1` (CHECK), seeded with the defaults.
