@@ -43,6 +43,7 @@ import {
 import { createPurgeCollector, purgeBundleFromEntries } from '../lib/allowListPurge';
 import { signBundle } from './bundle-signing.service';
 import { writeAuditLog } from './audit.service';
+import { logger } from '../lib/logger';
 
 export type TriggeredBy = 'APPROVAL' | 'MANUAL' | 'RESTORE';
 
@@ -112,6 +113,17 @@ export async function historicAffiliations(): Promise<AffiliationTriple[]> {
   return versions.flatMap((v) => affiliationsByVersion.get(cacheKey(v)) ?? []);
 }
 
+type PublishListener = (versionNumber: number) => void;
+let publishListener: PublishListener | null = null;
+
+/**
+ * Registers the function called (fire-and-forget) after a new version is
+ * stored; the scheduler uses it to send urgent allow-list notices at once.
+ */
+export function setPublishListener(listener: PublishListener | null): void {
+  publishListener = listener;
+}
+
 export async function createSnapshot(args: SnapshotArgs): Promise<SnapshotResult> {
   const input = await withHistoricRetirements(args.input ?? (await loadAllowListInput()));
   const bundle = renderFullBundle(input);
@@ -142,6 +154,14 @@ export async function createSnapshot(args: SnapshotArgs): Promise<SnapshotResult
       ...(args.restoredFromVersion ? { restoredFromVersion: args.restoredFromVersion } : {}),
     },
   });
+  // After the insert, outside any caller transaction; a listener failure never fails the publish.
+  if (publishListener) {
+    try {
+      publishListener(row!.version_number);
+    } catch (err) {
+      logger.error({ err }, '[BundleVersions] publish listener failed');
+    }
+  }
   return { id, versionNumber: row!.version_number, contentHash };
 }
 
