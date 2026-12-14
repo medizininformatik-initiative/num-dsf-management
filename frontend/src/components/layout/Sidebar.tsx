@@ -165,6 +165,7 @@ export function Sidebar({
       label: t('bundleVersionsNavLabel'),
       badge: counts?.bundleRestores ?? 0,
     },
+    { to: '/app/admin/allow-list-fetches', icon: 'cloud_sync', label: t('fetchesNavLabel') },
     { to: '/app/admin/onboarding', icon: 'upload', label: t('adminOnboardingNavLabel') },
     { to: '/app/admin/backups', icon: 'backup', label: t('backupNavLabel') },
     { to: '/app/admin/incidents', icon: 'gpp_maybe', label: t('incidentsAdminNavLabel') },

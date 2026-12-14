@@ -107,8 +107,27 @@ export interface PendingCounts {
   total: number;
 }
 
+export type SiteFetchStatus = 'CURRENT' | 'OUTDATED' | 'NEVER';
+
+export interface SiteFetchRow {
+  organizationId: string;
+  name: string;
+  instanceId: string;
+  status: SiteFetchStatus;
+  lastVersion: number | null;
+  via: 'DSF' | 'PORTAL' | null;
+  fetchedAt: string | null;
+}
+
+export interface AllowListFetchOverview {
+  currentVersion: number | null;
+  sites: SiteFetchRow[];
+}
+
 export const adminApi = {
   getStats: () => api.get<{ data: AdminStats }>('/admin/stats'),
+
+  getAllowListFetches: () => api.get<{ data: AllowListFetchOverview }>('/admin/allow-list-fetches'),
 
   getPendingCounts: () => api.get<{ data: PendingCounts }>('/admin/pending-counts'),
 

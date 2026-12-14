@@ -9,8 +9,11 @@
  * error line, or a non-blocking note above the charts when data is already
  * loaded (a failed background refetch keeps the last data on screen).
  *
- * Dependencies: useAdminStats, lib/motion, i18n store, dateUtils.formatDate, Icon, stats/*
+ * The up-to-date and never-fetched figures link to the fetch overview page.
+ *
+ * Dependencies: react-router Link, useAdminStats, lib/motion, i18n store, dateUtils.formatDate, Icon, stats/*
  */
+import { Link } from 'react-router-dom';
 import { scrollIntoViewSafe } from '../../lib/motion';
 import { useAdminStats } from '../../hooks/useAdmin';
 import { useI18n } from '../../stores/i18n.store';
@@ -133,16 +136,22 @@ export function AdminStatsSection({ pendingTargetId }: { pendingTargetId?: strin
                     : t('adminStatsVersionNone')}
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 text-[color:var(--text-secondary)]">
+              <Link
+                to="/app/admin/allow-list-fetches?status=current"
+                className="flex items-center gap-1.5 text-[color:var(--text-secondary)] hover:underline"
+              >
                 <span
                   aria-hidden="true"
                   className="h-2 w-2 shrink-0 rounded-full bg-[color:var(--accent)]"
                 />
                 {t('adminStatsUpToDate')}
-              </div>
-              <div className={CAPTION}>
+              </Link>
+              <Link
+                to="/app/admin/allow-list-fetches?status=never"
+                className={`${CAPTION} block hover:underline`}
+              >
                 {`${t('adminStatsNeverFetched')}: ${data.allowList.sitesNeverFetched}`}
-              </div>
+              </Link>
             </AllowListDonut>
           </StatPanel>
 
