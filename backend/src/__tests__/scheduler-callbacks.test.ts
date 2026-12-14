@@ -28,6 +28,9 @@ const runCertExpiryCheck = jest.fn<Promise<void>, []>().mockResolvedValue(undefi
 const runAdminCertExpiryCheck = jest.fn<Promise<number>, []>().mockResolvedValue(0);
 const expireStaleRequests = jest.fn<Promise<number>, []>().mockResolvedValue(0);
 const runMembershipCleanup = jest.fn<Promise<number>, []>().mockResolvedValue(0);
+const runAllowListChangeNotices = jest
+  .fn<Promise<{ checked: number; mailed: number; skipped: number }>, []>()
+  .mockResolvedValue({ checked: 0, mailed: 0, skipped: 0 });
 const syncMarketplaceAll = jest
   .fn<Promise<{ ok: number; failed: number; rateLimited: boolean }>, []>()
   .mockResolvedValue({ ok: 0, failed: 0, rateLimited: false });
@@ -41,6 +44,7 @@ jest.mock('../services/cert-monitor.service', () => ({ runCertExpiryCheck }));
 jest.mock('../services/admin-cert-expiry.service', () => ({ runAdminCertExpiryCheck }));
 jest.mock('../services/admin-cert-requests.service', () => ({ expireStaleRequests }));
 jest.mock('../services/membership-cleanup.service', () => ({ runMembershipCleanup }));
+jest.mock('../services/allowlist-change-notice.service', () => ({ runAllowListChangeNotices }));
 jest.mock('../services/marketplace-sync.service', () => ({ syncAll: syncMarketplaceAll }));
 
 const warn = jest.fn();
@@ -77,6 +81,7 @@ beforeEach(() => {
   runAdminCertExpiryCheck.mockClear().mockResolvedValue(0);
   runMembershipCleanup.mockClear().mockResolvedValue(0);
   syncMarketplaceAll.mockClear().mockResolvedValue({ ok: 0, failed: 0, rateLimited: false });
+  runAllowListChangeNotices.mockClear().mockResolvedValue({ checked: 0, mailed: 0, skipped: 0 });
   warn.mockClear();
   error.mockClear();
 });
@@ -126,6 +131,21 @@ describe('scheduler job callbacks drive their services', () => {
     const jobs = loadAndRegister();
     await jobs.get('0 10 * * *')!();
     expect(syncMarketplaceAll).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('allow-list change notice job', () => {
+  it('the 06:30 job runs the change notice', async () => {
+    const jobs = loadAndRegister();
+    await jobs.get('30 6 * * *')!();
+    expect(runAllowListChangeNotices).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failing run is caught and logged, not thrown', async () => {
+    const jobs = loadAndRegister();
+    runAllowListChangeNotices.mockRejectedValueOnce(new Error('boom'));
+    await expect(jobs.get('30 6 * * *')!()).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalledTimes(1);
   });
 });
 
