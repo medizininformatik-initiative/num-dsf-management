@@ -241,7 +241,7 @@ does not abort the scheduler.
 | `0 8 * * *` | `runCertExpiryCheck` and related | Notify about certificates nearing expiry, clean up expired certificates, warn about expiring admin certificates, expire stale admin certificate requests. |
 | `0 9 * * *` | `runMembershipCleanup` | Hard-delete soft-deleted memberships older than the retention window (default 90 d). |
 | `0 10 * * *` | `syncMarketplaceAll` | Sync marketplace GitHub repository metadata. |
-| `30 6 * * *` (Europe/Berlin) | `runAllowListChangeNotices` | Mail sites whose allow list changed since the version they last have (`ALLOWLIST_CHANGE_NOTICE_ENABLED`). |
+| `30 6 * * *` (Europe/Berlin) | `runAllowListChangeNotices` | Mail sites whose allow list changed since the version they last have (`ALLOWLIST_CHANGE_NOTICE_ENABLED`); URGENT (HRP) notices get up to 3 reminders. A new allow-list version also triggers an immediate run for URGENT/IMPORTANT sites only, sharing the overlap guard. |
 
 ## 6. Redis keys
 
