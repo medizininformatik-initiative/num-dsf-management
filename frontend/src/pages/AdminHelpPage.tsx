@@ -19,6 +19,7 @@ const SECTION_IDS = [
   'risk',
   'download',
   'bundleVersions',
+  'fetches',
   'backups',
   'mailPrefs',
   'certs',
@@ -47,6 +48,7 @@ export function AdminHelpPage() {
     risk: t('adminHelpToc_risk'),
     download: t('adminHelpToc_download'),
     bundleVersions: t('adminHelpToc_bundleVersions'),
+    fetches: t('adminHelpToc_fetches'),
     backups: t('adminHelpToc_backups'),
     mailPrefs: t('adminHelpToc_mailPrefs'),
     certs: t('adminHelpToc_certs'),
@@ -132,6 +134,10 @@ export function AdminHelpPage() {
         <Section id="bundleVersions" title={t('adminHelpBundleVersionsTitle')}>
           <p>{t('adminHelpBundleVersionsP1')}</p>
           <p>{t('adminHelpBundleVersionsP2')}</p>
+        </Section>
+
+        <Section id="fetches" title={t('adminHelpFetchesTitle')}>
+          <p>{t('adminHelpFetchesP1')}</p>
         </Section>
 
         <Section id="backups" title={t('adminHelpBackupsTitle')}>
