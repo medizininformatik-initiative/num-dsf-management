@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.0.1...v1.1.0) (2026-12-14)
+
+
+### Features
+
+* **admin:** list the allow-list fetch state of every site ([58c0348](https://github.com/medizininformatik-initiative/num-dsf-management/commit/58c03484f331b43ee93eb1f505d54eff3061817d))
+* **admin:** show the allow-list fetch overview page ([27af363](https://github.com/medizininformatik-initiative/num-dsf-management/commit/27af3639b94fa4051d599500e7d1db0c3fe1bbec))
+* **allowlist:** detect sites whose allow list changed since their last download ([4298274](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4298274884d9dea076e59722c5069c9f0b32031e))
+* **db:** track allow-list change notices per site ([042316a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/042316aa34d5ec71b54eeea4fb3756356a39187f))
+* **mail:** tell sites when their allow list changed ([ad664c9](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ad664c965b70296fb5e43c52017aef7bcbd6c859))
+* **scheduler:** send allow-list change notices daily ([bbdeaa7](https://github.com/medizininformatik-initiative/num-dsf-management/commit/bbdeaa731644eee56200696acc3d0ab3bfb8f3ab))
+
 ## [1.0.1](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.0.0...v1.0.1) (2026-12-14)
 
 
