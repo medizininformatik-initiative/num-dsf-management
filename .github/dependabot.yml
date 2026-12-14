@@ -1,5 +1,5 @@
 version: 2
-# Version updates cover minor and patch releases only, grouped into one pull
+# Version updates run once a month and cover minor and patch releases only, grouped into one pull
 # request per directory. Major releases are migrations and are planned by hand
 # (npm outdated, release notes). Security alerts, npm audit and dependency
 # review in CI still report vulnerable packages of any version.
@@ -7,7 +7,7 @@ updates:
   - package-ecosystem: npm
     directory: /backend
     schedule:
-      interval: weekly
+      interval: monthly
     versioning-strategy: increase
     open-pull-requests-limit: 10
     commit-message:
@@ -22,7 +22,7 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: weekly
+      interval: monthly
     versioning-strategy: increase
     open-pull-requests-limit: 10
     commit-message:
@@ -37,7 +37,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     commit-message:
       prefix: ci
     groups:
@@ -49,7 +49,7 @@ updates:
   - package-ecosystem: docker
     directories: [/backend, /frontend, /nginx]
     schedule:
-      interval: weekly
+      interval: monthly
     commit-message:
       prefix: build
     groups:
@@ -63,7 +63,7 @@ updates:
   - package-ecosystem: docker-compose
     directories: [/, /scripts/dsf-e2e]
     schedule:
-      interval: weekly
+      interval: monthly
     commit-message:
       prefix: build
     groups:
