@@ -220,7 +220,7 @@ async function recipientsOf(
     const key = r.email.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ email: r.email, language: r.language === 'de' ? 'de' : 'en' });
+    out.push({ email: r.email, language: r.language === 'en' ? 'en' : 'de' });
   }
   return out;
 }
@@ -289,6 +289,7 @@ async function handleSite(site: SiteRow, current: number, now: Date): Promise<bo
         endpointIdentifiers: endpointIds,
         portalUrl: portalUrl().replace(/\/+$/, ''),
         changes,
+        fetchedVersion: site.fetched ?? undefined,
         supportEmail: supportAddress(),
       });
       delivered += 1;

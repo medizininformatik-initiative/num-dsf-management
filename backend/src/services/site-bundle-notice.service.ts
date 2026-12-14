@@ -67,7 +67,7 @@ export async function sendApprovedBundleToContacts(args: {
   const signatureKid = KEY_ID;
 
   for (const c of contacts) {
-    const language: 'en' | 'de' = c.language === 'de' ? 'de' : 'en';
+    const language: 'en' | 'de' = c.language === 'en' ? 'en' : 'de';
     try {
       await sendApprovedBundleNotification(
         { email: c.email, language },

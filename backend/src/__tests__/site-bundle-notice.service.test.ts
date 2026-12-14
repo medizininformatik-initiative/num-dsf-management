@@ -48,6 +48,7 @@ describe('site-bundle-notice.service – notifyAllSitesOfVersion', () => {
     sites.push(live, removed, noContacts);
     await addContact(live, `de-${live.orgId}`, 'de');
     await addContact(live, `en-${live.orgId}`, 'en');
+    await addContact(live, `xx-${live.orgId}`, 'xx');
     await addContact(removed, `gone-${removed.orgId}`, 'de');
     await db('instances').where({ id: removed.instanceId }).update({ removed_at: new Date() });
     await db('bundle_versions').insert({
@@ -59,7 +60,7 @@ describe('site-bundle-notice.service – notifyAllSitesOfVersion', () => {
       signature: 'sig',
       bundle_json: JSON.stringify({ resourceType: 'Bundle', entry: [] }),
     });
-    all = [`de-${live.orgId}`, `en-${live.orgId}`];
+    all = [`de-${live.orgId}`, `en-${live.orgId}`, `xx-${live.orgId}`];
   });
 
   afterAll(async () => {
@@ -71,7 +72,7 @@ describe('site-bundle-notice.service – notifyAllSitesOfVersion', () => {
 
   const mine = (): Array<[{ email: string; language: string }, { bundleVersionNumber: number }]> =>
     send.mock.calls.filter(
-      ([c]) => c.email.endsWith('.example.de') && /^(de|en|gone)-/.test(c.email),
+      ([c]) => c.email.endsWith('.example.de') && /^(de|en|xx|gone)-/.test(c.email),
     );
 
   it('mails each contact of each live site in its language and skips removed sites', async () => {
@@ -82,6 +83,7 @@ describe('site-bundle-notice.service – notifyAllSitesOfVersion', () => {
     const byEmail = Object.fromEntries(calls.map(([c, o]) => [c.email, [c.language, o]]));
     expect(byEmail[`de-${live.orgId}`][0]).toBe('de');
     expect(byEmail[`en-${live.orgId}`][0]).toBe('en');
+    expect(byEmail[`xx-${live.orgId}`][0]).toBe('de'); // unknown language -> German
     expect(
       (byEmail[`de-${live.orgId}`][1] as { bundleVersionNumber: number }).bundleVersionNumber,
     ).toBe(versionNumber);
