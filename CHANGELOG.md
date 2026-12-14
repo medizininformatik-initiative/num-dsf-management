@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.1.0...v1.2.0) (2026-12-14)
+
+
+### Features
+
+* **db:** default contact language to German ([110e5c4](https://github.com/medizininformatik-initiative/num-dsf-management/commit/110e5c4a963058b4c42fb4b3be03dcef82318ff5))
+* **mail:** fall back to German for unknown contact languages and pass the fetched version ([978de54](https://github.com/medizininformatik-initiative/num-dsf-management/commit/978de54e47110b9151ddda9a3469b8130617894c))
+* **mail:** rewrite the allow-list change notice as a short informal mail ([806a815](https://github.com/medizininformatik-initiative/num-dsf-management/commit/806a815fcbae4d77f9ad88f005d4d111df0d30b6))
+
+
+### Bug Fixes
+
+* **db:** run migration 046 against the configured database ([37f8a41](https://github.com/medizininformatik-initiative/num-dsf-management/commit/37f8a41d9b36620a4abf1c150c12cb71fc4c91ed))
+
 ## [1.1.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.0.1...v1.1.0) (2026-12-14)
 
 
