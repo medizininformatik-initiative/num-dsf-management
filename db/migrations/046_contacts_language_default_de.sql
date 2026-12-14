@@ -12,8 +12,6 @@
 --
 -- Idempotent: MODIFY and the UPDATE are safe to re-run.
 
-USE `dsf_allowlist`;
-
 ALTER TABLE `contacts`
   MODIFY COLUMN `language` CHAR(2) NOT NULL DEFAULT 'de';
 
