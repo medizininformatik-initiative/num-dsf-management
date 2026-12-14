@@ -143,7 +143,12 @@ describe('runAllowListChangeNotices', () => {
   it('does nothing without a current version', async () => {
     pinned = null;
     send.mockClear();
-    expect(await runAllowListChangeNotices()).toEqual({ checked: 0, mailed: 0, skipped: 0 });
+    expect(await runAllowListChangeNotices()).toEqual({
+      checked: 0,
+      mailed: 0,
+      skipped: 0,
+      reminded: 0,
+    });
     expect(send).not.toHaveBeenCalled();
   });
 
@@ -157,11 +162,12 @@ describe('runAllowListChangeNotices', () => {
     expect(calls).toHaveLength(1);
     const ctx = calls[0][1] as {
       versionNumber: number;
-      endpointIdentifiers: string[];
+      endpoints: Array<{ identifier: string; address: string | null }>;
       changes?: { added: string[]; removed: string[]; changed: string[] };
     };
     expect(ctx.versionNumber).toBe(v2);
-    expect(ctx.endpointIdentifiers).toEqual(sites.a.endpointIds);
+    expect(ctx.endpoints.map((e) => e.identifier)).toEqual(sites.a.endpointIds);
+    expect(ctx.endpoints.every((e) => typeof e.address === 'string')).toBe(true);
     expect(ctx.changes).toEqual({ added: [P2.name], removed: [], changed: [] });
     expect(await notified(sites.a)).toBe(v2);
   });
