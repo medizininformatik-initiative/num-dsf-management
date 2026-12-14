@@ -1,8 +1,10 @@
 /**
- * allowlist-change-notice-mail.ts – Mail to the contacts of a site whose view
- * of the allow list changed while its DSF still holds an older version: which
- * organizations were added, removed or changed, and the downloadAllowList
- * address to start. German or English by the contact's language.
+ * allowlist-change-notice-mail.ts – Short mail to the contacts of a site that
+ * has a newer allow list than its DSF last downloaded: which organizations
+ * were added, removed or changed, the downloadAllowList address(es) to start,
+ * and, when new partners are involved, that they stay rejected until then.
+ * Addresses the site informally (German "ihr/euch"). German or English by
+ * the contact's language.
  * Pure: no transport. Dependencies: mailCommon.
  */
 import { renderMailBody, subjectPrefix, type MailLanguage, type RenderedMail } from './mailCommon';
@@ -19,6 +21,8 @@ export interface AllowListChangeNoticeContext {
   endpointIdentifiers: string[];
   /** Base URL of the portal, without trailing slash (the host serving /fhir/Bundle). */
   portalUrl: string;
+  /** Allow-list version the site's DSF last downloaded; absent if it never did. */
+  fetchedVersion?: number;
   /** Absent when no comparison was possible (never fetched, version too old). */
   changes?: { added: string[]; removed: string[]; changed: string[] };
   supportEmail: string;
@@ -34,15 +38,22 @@ function nameList(names: string[], de: boolean): string {
 export function renderAllowListChangeNoticeMail(ctx: AllowListChangeNoticeContext): RenderedMail {
   const de = ctx.language === 'de';
   const c = ctx.changes;
+  const hasFetched = ctx.fetchedVersion !== undefined;
   const intro = de
-    ? `die Allow-Liste für ${ctx.siteName} hat sich geändert (aktuelle Version: v${ctx.versionNumber}). Ihr DSF hält noch eine ältere Version.`
-    : `the allow list for ${ctx.siteName} has changed (current version: v${ctx.versionNumber}). Your DSF still holds an older version.`;
-  const paragraphs = [de ? 'Guten Tag,' : 'Hello,', intro];
+    ? `für ${ctx.siteName} gibt es eine neue Allow-List (v${ctx.versionNumber}).` +
+      (hasFetched
+        ? ` Euer DSF hat zuletzt v${ctx.fetchedVersion} geladen.`
+        : ' Euer DSF hat sie noch nicht geladen.')
+    : `there is a new allow list for ${ctx.siteName} (v${ctx.versionNumber}).` +
+      (hasFetched
+        ? ` Your DSF last downloaded v${ctx.fetchedVersion}.`
+        : ' Your DSF has not downloaded it yet.');
+  const paragraphs = [de ? 'Hallo,' : 'Hello,', intro];
 
   const sections: Array<[string[] | undefined, string, string]> = [
-    [c?.added, 'Neu hinzugekommene Organisationen', 'Added organizations'],
-    [c?.removed, 'Entfernte Organisationen', 'Removed organizations'],
-    [c?.changed, 'Geänderte Organisationen', 'Changed organizations'],
+    [c?.added, 'Neu', 'Added'],
+    [c?.removed, 'Entfernt', 'Removed'],
+    [c?.changed, 'Geändert', 'Changed'],
   ];
   for (const [names, labelDe, labelEn] of sections) {
     if (names && names.length > 0) {
@@ -50,23 +61,41 @@ export function renderAllowListChangeNoticeMail(ctx: AllowListChangeNoticeContex
     }
   }
 
+  const several = ctx.endpointIdentifiers.length > 1;
   const urls = ctx.endpointIdentifiers
-    .map((id) => `  ${ctx.portalUrl}/fhir/Bundle/${id}`)
+    .map((id) => `${several ? '  ' : ''}${ctx.portalUrl}/fhir/Bundle/${id}`)
     .join('\n');
+  if (de) {
+    paragraphs.push(
+      several
+        ? `Bitte startet auf eurem DSF den Prozess downloadAllowList, je Endpoint mit einer dieser Adressen:\n${urls}`
+        : `Bitte startet auf eurem DSF den Prozess downloadAllowList mit dieser Adresse:\n${urls}`,
+    );
+  } else {
+    paragraphs.push(
+      several
+        ? `Please start the process downloadAllowList on your DSF, with one of these URLs per endpoint:\n${urls}`
+        : `Please start the process downloadAllowList on your DSF with this URL:\n${urls}`,
+    );
+  }
+
+  if (!c || c.added.length > 0) {
+    paragraphs.push(
+      de
+        ? 'Bis dahin lehnt euer DSF Anfragen neuer Partner ab, und Ping-Tests zu ihnen melden „not-allowed“.'
+        : 'Until then, your DSF rejects requests from new partners, and ping tests to them report "not-allowed".',
+    );
+  }
   paragraphs.push(
     de
-      ? `Bitte starten Sie auf Ihrem DSF den Prozess downloadAllowList mit der folgenden Adresse (je Endpunkt):\n${urls}`
-      : `Please start the DSF process downloadAllowList on your DSF with the following address (one per endpoint):\n${urls}`,
-    de
-      ? 'Erst ein erneuter Download macht die neuen Partner erreichbar. Bis dahin melden Ping-Tests gegenüber diesen Partnern "not-allowed".'
-      : 'Only a fresh download makes the new partners reachable. Until then, ping tests towards them report "not-allowed".',
-    de ? `Fragen: ${ctx.supportEmail}` : `Questions: ${ctx.supportEmail}`,
+      ? `Bei Fragen schreibt an ${ctx.supportEmail}.`
+      : `If you have questions, write to ${ctx.supportEmail}.`,
   );
 
   return {
     subject: `${subjectPrefix(ctx.environment)} ${
       de
-        ? 'Ihre Allow-Liste hat sich geändert – bitte neu laden'
+        ? 'Eure Allow-List hat sich geändert – bitte neu laden'
         : 'Your allow list changed – please download it again'
     }`,
     ...renderMailBody(paragraphs),
