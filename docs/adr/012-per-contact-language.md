@@ -16,14 +16,14 @@ individual contact, not the organization or the sender.
 Migration `018_contacts_language.sql` adds a `language CHAR(2) NOT NULL DEFAULT
 'en'` column to `contacts`. Notification code reads this per recipient: the
 approval-reminder/notification path selects `language` alongside email and name,
-narrows it to `'de' | 'en'` (`c.language === 'de' ? 'de' : 'en'`), and passes it
+narrows it to `'de' | 'en'` (originally `c.language === 'de' ? 'de' : 'en'`, since 046 `c.language === 'en' ? 'en' : 'de'`), and passes it
 into the mail template
 (`backend/src/services/approval-reminder.service.ts`,
 `notification.service.ts`). The template
 (`mail-templates/approved-bundle-mail.ts`) picks the string table
 `STR[ctx.language] ?? STR.en` and sets `<html lang="…">` accordingly, falling
-back to English for any unknown locale. New and existing contacts default to
-`en`.
+back to English for any unknown locale. New and existing contacts defaulted to
+`en`; migration 046 switched the default (and existing `en` rows) to `de`.
 
 ## Consequences
 

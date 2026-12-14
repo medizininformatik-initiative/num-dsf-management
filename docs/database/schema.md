@@ -90,7 +90,7 @@ FKs: `instance_id` → `instances.id` ON DELETE CASCADE (fk_org_inst).
 
 ## contacts
 
-Contact persons for an organization. `language` (018) drives notification locale.
+Contact persons for an organization. `language` (018, default switched to 'de' in 046) drives notification locale.
 
 | Column | Type | Nullable | Default | Key |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ Contact persons for an organization. `language` (018) drives notification locale
 | city | VARCHAR(100) | yes | NULL | |
 | postal_code | VARCHAR(20) | yes | NULL | |
 | country_code | CHAR(2) | yes | NULL | |
-| language | CHAR(2) | no | 'en' | |
+| language | CHAR(2) | no | 'de' | |
 | created_at | DATETIME(3) | no | CURRENT_TIMESTAMP(3) | |
 | updated_at | DATETIME | no | CURRENT_TIMESTAMP ON UPDATE | |
 
