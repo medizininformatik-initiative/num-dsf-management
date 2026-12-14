@@ -7,6 +7,7 @@
  *   GET /admin/instances        — list all instances (cross-tenant view)
  *   GET /admin/audit            — paginated cross-instance audit log
  *   GET /admin/stats            — summary numbers for the admin overview
+ *   GET /admin/allow-list-fetches — per-site allow-list fetch state
  *
  * All DB work lives in services/admin.service.ts and
  * services/auditQuery.service.ts — handlers stay thin.
@@ -19,6 +20,7 @@ import { asyncHandler } from '../lib/asyncHandler';
 import { auditQuerySchema } from '../schemas/query.schema';
 import { listAllInstances } from '../services/admin.service';
 import { getAdminStats } from '../services/admin-stats.service';
+import { getAllowListFetchOverview } from '../services/allowlist-fetch-overview.service';
 import { listAdminAudit } from '../services/auditQuery.service';
 
 export const adminRouter = Router();
@@ -35,6 +37,13 @@ adminRouter.get(
   '/stats',
   asyncHandler(async (_req, res) => {
     res.json({ data: await getAdminStats() });
+  }),
+);
+
+adminRouter.get(
+  '/allow-list-fetches',
+  asyncHandler(async (_req, res) => {
+    res.json({ data: await getAllowListFetchOverview() });
   }),
 );
 
