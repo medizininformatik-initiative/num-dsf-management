@@ -9,10 +9,14 @@
  * last has (fetched, or last told about) with the current one and mails the
  * contacts once per version when the content differs. allowlist_change_notices
  * (migration 045) remembers the version handled per instance.
+ * The mail names the urgency (partner with role HRP: URGENT, DMS: IMPORTANT);
+ * URGENT notices are repeated up to three times (migration 047) while the DSF
+ * has not downloaded the version. Mode `onlyUrgent` (run right after a publish)
+ * mails only URGENT/IMPORTANT sites; the daily run mails the rest and sends
+ * the reminders.
  * Dependencies: db/connection, bundle-versions.service, notification.service,
  *               audit.service, mail-templates/mailCommon, lib/allowListBundle, lib/logger
  */
-import { createHash } from 'crypto';
 import { db } from '../db/connection';
 import {
   currentVersionNumber,
@@ -23,134 +27,34 @@ import { sendAllowListChangeNotice } from './notification.service';
 import { writeAuditLog } from './audit.service';
 import { portalUrl, supportAddress } from './mail-templates/mailCommon';
 import {
-  EP_ID_SYSTEM,
-  ORG_ID_SYSTEM,
-  parseAffiliationUrl,
-  type AllowListEntry,
-} from '../lib/allowListBundle';
+  compareViews,
+  organizationView,
+  type OrgView,
+  type SiteDiff,
+} from './allowlist-notice-view';
 import { logger } from '../lib/logger';
+import {
+  classifyUrgency,
+  type NoticeUrgency,
+  type UrgencyResult,
+} from '../lib/allowListUrgency';
+
+export const MAX_REMINDERS = 3;
+/** Minimum time between a mail and its next reminder. */
+export const REMINDER_INTERVAL_MS = 20 * 60 * 60 * 1000;
+
+export interface RunOptions {
+  /** Mail only URGENT/IMPORTANT sites and send no reminders (run right after a publish). */
+  onlyUrgent?: boolean;
+}
+
+export { compareViews, organizationView };
 
 export interface ChangeNoticeResult {
   checked: number;
   mailed: number;
   skipped: number;
-}
-
-interface OrgView {
-  /** Content fingerprint per organization identifier. */
-  fingerprints: Map<string, string>;
-  names: Map<string, string>;
-}
-
-interface SiteDiff {
-  added: string[];
-  removed: string[];
-  changed: string[];
-}
-
-/** Stable JSON: sorted keys, urn:uuid values (new on every render) blanked. */
-function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
-  if (value && typeof value === 'object') {
-    const obj = value as Record<string, unknown>;
-    return `{${Object.keys(obj)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${stable(obj[k])}`)
-      .join(',')}}`;
-  }
-  if (typeof value === 'string' && value.startsWith('urn:uuid:')) return '"urn"';
-  return JSON.stringify(value);
-}
-
-function identifierValue(resource: Record<string, unknown>, system: string): string | null {
-  const ids = resource.identifier as Array<{ system?: string; value?: string }> | undefined;
-  return ids?.find((i) => i.system === system)?.value ?? null;
-}
-
-/** Organization identifier a conditional reference or request url points at. */
-function orgOfUrl(url: string): string | null {
-  const prefix = `Organization?identifier=${ORG_ID_SYSTEM}|`;
-  return url.startsWith(prefix) ? url.slice(prefix.length) : null;
-}
-
-/**
- * Per organization (PUT entries only): its own resource (name, thumbprint extensions), its
- * endpoints (addresses) and its affiliations (parent, endpoint, roles). Both
- * the entry order and the random urn:uuid values differ between renders, so
- * neither goes into the fingerprint.
- */
-export function organizationView(entries: AllowListEntry[]): OrgView {
-  const orgByFullUrl = new Map<string, string>();
-  for (const e of entries) {
-    if (e.resource?.resourceType !== 'Organization' || !e.fullUrl) continue;
-    const id = identifierValue(e.resource, ORG_ID_SYSTEM);
-    if (id) orgByFullUrl.set(e.fullUrl, id);
-  }
-  const parts = new Map<string, string[]>();
-  const names = new Map<string, string>();
-  const add = (org: string, part: string) => {
-    const list = parts.get(org) ?? [];
-    list.push(part);
-    parts.set(org, list);
-  };
-  const resolve = (ref: unknown): string | null => {
-    const reference = (ref as { reference?: string } | undefined)?.reference;
-    if (!reference) return null;
-    return orgByFullUrl.get(reference) ?? orgOfUrl(reference);
-  };
-
-  for (const e of entries) {
-    // DELETE entries are not compared: a receiver view deletes everything
-    // outside its networks in every bundle (stateless), so a peer approved in
-    // another network adds DELETEs without changing what the site holds.
-    // What a site loses shows as a PUT that is gone from the newer view.
-    if (e.request.method === 'DELETE') continue;
-    const r = e.resource;
-    if (!r) continue;
-    if (r.resourceType === 'Organization') {
-      const id = identifierValue(r, ORG_ID_SYSTEM);
-      if (!id) continue;
-      if (typeof r.name === 'string') names.set(id, r.name);
-      add(id, `org:${stable(r)}`);
-    } else if (r.resourceType === 'Endpoint') {
-      const org = resolve(r.managingOrganization) ?? identifierValue(r, EP_ID_SYSTEM);
-      if (org) add(org, `ep:${stable(r)}`);
-    } else if (r.resourceType === 'OrganizationAffiliation') {
-      const member =
-        parseAffiliationUrl(e.request.url)?.member ?? resolve(r.participatingOrganization);
-      if (member) add(member, `aff:${e.request.url}:${stable(r.code)}`);
-    }
-  }
-  const fingerprints = new Map<string, string>();
-  for (const [org, list] of parts) {
-    fingerprints.set(org, createHash('sha256').update(list.sort().join('\n')).digest('hex'));
-  }
-  return { fingerprints, names };
-}
-
-/** Null when the two views are identical in content. */
-export function compareViews(before: OrgView, after: OrgView, receiver: string): SiteDiff | null {
-  const added: string[] = [];
-  const removed: string[] = [];
-  const changed: string[] = [];
-  for (const [org, fp] of after.fingerprints) {
-    const old = before.fingerprints.get(org);
-    if (old === undefined) added.push(org);
-    else if (old !== fp) changed.push(org);
-  }
-  for (const org of before.fingerprints.keys()) {
-    if (!after.fingerprints.has(org)) removed.push(org);
-  }
-  const own = (org: string) => org === receiver;
-  const diff: SiteDiff = {
-    added: added.filter((o) => !own(o)),
-    removed: removed.filter((o) => !own(o)),
-    changed: changed.filter((o) => !own(o)),
-  };
-  const hasListed = diff.added.length + diff.removed.length + diff.changed.length > 0;
-  const ownChanged = added.length + removed.length + changed.length > 0;
-  if (!hasListed && !ownChanged) return null;
-  return diff;
+  reminded: number;
 }
 
 async function renderView(
@@ -161,7 +65,14 @@ async function renderView(
   return getPublishedReceiverBundle(instanceId, endpointId, versionNumber);
 }
 
-type Outcome = { changed: boolean; diff: SiteDiff | null; names: Map<string, string> };
+type Outcome = {
+  changed: boolean;
+  diff: SiteDiff | null;
+  names: Map<string, string>;
+  urgency: UrgencyResult;
+};
+
+const NO_URGENCY: UrgencyResult = { urgency: 'NORMAL', hrp: [], dms: [] };
 
 /** Compare baseline and current view over all endpoints of the site. */
 async function detectChange(
@@ -173,6 +84,8 @@ async function detectChange(
 ): Promise<Outcome> {
   const names = new Map<string, string>();
   const total: SiteDiff = { added: [], removed: [], changed: [] };
+  const hrp = new Set<string>();
+  const dms = new Set<string>();
   let changed = false;
   for (const endpointId of endpointIds) {
     let before: OrgView;
@@ -182,7 +95,7 @@ async function detectChange(
       );
     } catch {
       // Version too old or stored without input: nothing to compare with.
-      return { changed: true, diff: null, names };
+      return { changed: true, diff: null, names, urgency: NO_URGENCY };
     }
     const after = organizationView(
       (await renderView(instanceId, endpointId, current)).bundle.entry ?? [],
@@ -191,11 +104,20 @@ async function detectChange(
     const diff = compareViews(before, after, orgId);
     if (!diff) continue;
     changed = true;
+    const u = classifyUrgency(diff, before.roles, after.roles);
+    u.hrp.forEach((o) => hrp.add(o));
+    u.dms.forEach((o) => dms.add(o));
     for (const key of ['added', 'removed', 'changed'] as const) {
       for (const org of diff[key]) if (!total[key].includes(org)) total[key].push(org);
     }
   }
-  return { changed, diff: changed ? total : null, names };
+  const urgency: NoticeUrgency = hrp.size > 0 ? 'URGENT' : dms.size > 0 ? 'IMPORTANT' : 'NORMAL';
+  return {
+    changed,
+    diff: changed ? total : null,
+    names,
+    urgency: { urgency, hrp: [...hrp], dms: [...dms] },
+  };
 }
 
 async function recipientsOf(
@@ -225,14 +147,26 @@ async function recipientsOf(
   return out;
 }
 
-async function markNotified(instanceId: string, version: number, now: Date): Promise<void> {
+/** Stores the handled version; a newer version resets urgency, reminder count and mail time. */
+async function markNotified(
+  instanceId: string,
+  version: number,
+  now: Date,
+  urgency: NoticeUrgency = 'NORMAL',
+  mailed = false,
+): Promise<void> {
+  const newer = 'VALUES(version_number) >= version_number';
   await db.raw(
-    `INSERT INTO allowlist_change_notices (instance_id, version_number, notified_at)
-     VALUES (?, ?, ?)
+    `INSERT INTO allowlist_change_notices
+       (instance_id, version_number, notified_at, urgency, reminders_sent, last_mailed_at)
+     VALUES (?, ?, ?, ?, 0, ?)
      ON DUPLICATE KEY UPDATE
        notified_at = VALUES(notified_at),
+       urgency = IF(${newer}, VALUES(urgency), urgency),
+       reminders_sent = IF(${newer}, 0, reminders_sent),
+       last_mailed_at = IF(${newer}, VALUES(last_mailed_at), last_mailed_at),
        version_number = GREATEST(version_number, VALUES(version_number))`,
-    [instanceId, version, now],
+    [instanceId, version, now, urgency, mailed ? now : null],
   );
 }
 
@@ -244,32 +178,19 @@ interface SiteRow {
   notified: number | null;
 }
 
-/** @returns true when contacts were mailed */
-async function handleSite(site: SiteRow, current: number, now: Date): Promise<boolean> {
-  const baseline =
-    site.fetched === null && site.notified === null
-      ? null
-      : Math.max(site.fetched ?? 0, site.notified ?? 0);
-  const endpoints: Array<{ identifier: string }> = await db('endpoints')
+/** Mails the recipients; returns how many mails were delivered. */
+async function mailSite(
+  site: SiteRow,
+  current: number,
+  outcome: Outcome,
+  extra: { fetched: number | null; reminder?: number },
+): Promise<number> {
+  const recipients = await recipientsOf(site.identifier);
+  if (recipients.length === 0) return 0;
+  const endpoints: Array<{ identifier: string; address: string | null }> = await db('endpoints')
     .where({ organization_id: site.identifier })
     .orderBy('identifier')
-    .select('identifier');
-  const endpointIds = endpoints.map((e) => e.identifier);
-
-  let outcome: Outcome;
-  if (baseline === null) {
-    outcome = { changed: true, diff: null, names: new Map() };
-  } else {
-    outcome = await detectChange(site.instance_id, site.identifier, endpointIds, baseline, current);
-  }
-
-  if (!outcome.changed) {
-    await markNotified(site.instance_id, current, now);
-    return false;
-  }
-  const recipients = await recipientsOf(site.identifier);
-  if (recipients.length === 0) return false;
-
+    .select('identifier', 'address');
   const label = (id: string) => outcome.names.get(id) || id;
   const changes = outcome.diff
     ? {
@@ -286,41 +207,171 @@ async function handleSite(site: SiteRow, current: number, now: Date): Promise<bo
         environment,
         siteName: site.name,
         versionNumber: current,
-        endpointIdentifiers: endpointIds,
+        endpoints,
         portalUrl: portalUrl().replace(/\/+$/, ''),
         changes,
-        fetchedVersion: site.fetched ?? undefined,
+        fetchedVersion: extra.fetched ?? undefined,
         supportEmail: supportAddress(),
+        urgency: outcome.urgency.urgency,
+        affected: { hrp: outcome.urgency.hrp.map(label), dms: outcome.urgency.dms.map(label) },
+        reminder: extra.reminder,
       });
       delivered += 1;
     } catch (err) {
       logger.error({ err, organization: site.identifier }, '[AllowListChangeNotice] mail failed');
     }
   }
-  if (delivered === 0) return false;
-  await markNotified(site.instance_id, current, now);
+  return delivered;
+}
+
+async function auditNotice(
+  site: SiteRow,
+  event: string,
+  details: Record<string, unknown>,
+): Promise<void> {
   await writeAuditLog({
     userEmail: 'system@allowlist-change-notice',
     instanceId: site.instance_id,
     resourceType: 'APPROVAL',
     resourceId: site.identifier,
     operation: 'UPDATE',
-    diffJson: {
-      event: 'ALLOWLIST_CHANGE_NOTICE',
-      version: current,
-      baseline,
-      notifiedCount: delivered,
-      added: outcome.diff?.added.length ?? null,
-      removed: outcome.diff?.removed.length ?? null,
-      changed: outcome.diff?.changed.length ?? null,
-    },
+    diffJson: { event, ...details },
     ipAddress: 'system',
+  });
+}
+
+const NOTICE_ENDPOINTS = (identifier: string) =>
+  db('endpoints').where({ organization_id: identifier }).orderBy('identifier').select('identifier');
+
+/** @returns true when contacts were mailed */
+async function handleSite(
+  site: SiteRow,
+  current: number,
+  now: Date,
+  opts: RunOptions,
+): Promise<boolean> {
+  const baseline =
+    site.fetched === null && site.notified === null
+      ? null
+      : Math.max(site.fetched ?? 0, site.notified ?? 0);
+  const endpointIds = (
+    (await NOTICE_ENDPOINTS(site.identifier)) as Array<{ identifier: string }>
+  ).map((e) => e.identifier);
+
+  let outcome: Outcome;
+  if (baseline === null) {
+    outcome = { changed: true, diff: null, names: new Map(), urgency: NO_URGENCY };
+  } else {
+    outcome = await detectChange(site.instance_id, site.identifier, endpointIds, baseline, current);
+  }
+
+  if (!outcome.changed) {
+    await markNotified(site.instance_id, current, now);
+    return false;
+  }
+  // The daily run mails the NORMAL sites; leave them unmarked until then.
+  if (opts.onlyUrgent && outcome.urgency.urgency === 'NORMAL') return false;
+
+  const delivered = await mailSite(site, current, outcome, { fetched: site.fetched });
+  if (delivered === 0) return false;
+  await markNotified(site.instance_id, current, now, outcome.urgency.urgency, true);
+  await auditNotice(site, 'ALLOWLIST_CHANGE_NOTICE', {
+    version: current,
+    baseline,
+    urgency: outcome.urgency.urgency,
+    notifiedCount: delivered,
+    added: outcome.diff?.added.length ?? null,
+    removed: outcome.diff?.removed.length ?? null,
+    changed: outcome.diff?.changed.length ?? null,
   });
   return true;
 }
 
-export async function runAllowListChangeNotices(now = new Date()): Promise<ChangeNoticeResult> {
-  const result: ChangeNoticeResult = { checked: 0, mailed: 0, skipped: 0 };
+/**
+ * Reminders: URGENT notices for the current version whose DSF still has not
+ * fetched it, at most MAX_REMINDERS, at least REMINDER_INTERVAL_MS apart. The
+ * changes are those between what the DSF holds (its fetched version) and now.
+ */
+async function sendReminders(current: number, now: Date): Promise<number> {
+  const due = new Date(now.getTime() - REMINDER_INTERVAL_MS);
+  const rows = await db('allowlist_change_notices as n')
+    .join('organizations as o', 'o.instance_id', 'n.instance_id')
+    .join('instances as i', 'i.id', 'n.instance_id')
+    .leftJoin('allowlist_fetches as f', 'f.instance_id', 'n.instance_id')
+    .where('n.urgency', 'URGENT')
+    .where('n.version_number', current)
+    .where('n.reminders_sent', '<', MAX_REMINDERS)
+    .where('n.last_mailed_at', '<=', due)
+    .where('o.active', 1)
+    .whereNull('i.removed_at')
+    .where((q) => q.whereNull('f.version_number').orWhere('f.version_number', '<', current))
+    .select(
+      'o.instance_id',
+      'o.identifier',
+      'o.name',
+      'f.version_number as fetched',
+      'n.reminders_sent as sent',
+    );
+  let reminded = 0;
+  for (const row of rows) {
+    const site: SiteRow = {
+      instance_id: row.instance_id,
+      identifier: row.identifier,
+      name: row.name,
+      fetched: row.fetched === null ? null : Number(row.fetched),
+      notified: current,
+    };
+    try {
+      const endpointIds = (
+        (await NOTICE_ENDPOINTS(site.identifier)) as Array<{ identifier: string }>
+      ).map((e) => e.identifier);
+      const found =
+        site.fetched === null
+          ? null
+          : await detectChange(
+              site.instance_id,
+              site.identifier,
+              endpointIds,
+              site.fetched,
+              current,
+            );
+      // Without a comparable version the HRP names are unknown; the mail stays URGENT.
+      const outcome: Outcome = {
+        changed: true,
+        diff: found?.diff ?? null,
+        names: found?.names ?? new Map(),
+        urgency: { urgency: 'URGENT', hrp: found?.urgency.hrp ?? [], dms: [] },
+      };
+      const n = Number(row.sent) + 1;
+      const delivered = await mailSite(site, current, outcome, {
+        fetched: site.fetched,
+        reminder: n,
+      });
+      if (delivered === 0) continue;
+      await db('allowlist_change_notices')
+        .where({ instance_id: site.instance_id })
+        .update({ reminders_sent: n, last_mailed_at: now });
+      await auditNotice(site, 'ALLOWLIST_CHANGE_NOTICE_REMINDER', {
+        version: current,
+        reminder: n,
+        notifiedCount: delivered,
+      });
+      reminded += 1;
+    } catch (err) {
+      logger.error(
+        { err, organization: site.identifier },
+        '[AllowListChangeNotice] reminder failed',
+      );
+    }
+  }
+  return reminded;
+}
+
+export async function runAllowListChangeNotices(
+  now = new Date(),
+  opts: RunOptions = {},
+): Promise<ChangeNoticeResult> {
+  const result: ChangeNoticeResult = { checked: 0, mailed: 0, skipped: 0, reminded: 0 };
   const current = await currentVersionNumber();
   if (current === null) return result;
 
@@ -358,15 +409,22 @@ export async function runAllowListChangeNotices(now = new Date()): Promise<Chang
       continue;
     }
     try {
-      if (await handleSite(site, current, now)) result.mailed += 1;
+      if (await handleSite(site, current, now, opts)) result.mailed += 1;
       else result.skipped += 1;
     } catch (err) {
       result.skipped += 1;
       logger.error({ err, organization: site.identifier }, '[AllowListChangeNotice] site failed');
     }
   }
+  if (!opts.onlyUrgent) {
+    try {
+      result.reminded = await sendReminders(current, now);
+    } catch (err) {
+      logger.error({ err }, '[AllowListChangeNotice] reminders failed');
+    }
+  }
   logger.info(
-    `[AllowListChangeNotice] v${current}: checked ${result.checked}, mailed ${result.mailed}, skipped ${result.skipped}`,
+    `[AllowListChangeNotice] v${current}${opts.onlyUrgent ? ' (urgent only)' : ''}: checked ${result.checked}, mailed ${result.mailed}, skipped ${result.skipped}, reminded ${result.reminded}`,
   );
   return result;
 }
