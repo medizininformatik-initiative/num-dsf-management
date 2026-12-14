@@ -66,6 +66,7 @@ All configuration flows through environment variables. Copy `.env.example` (deve
 - `ADMIN_GRANT_PRIVATE_KEY_BASE64`, `ADMIN_GRANT_PUBLIC_KEY_BASE64` — signing keys of the admin grants, see "Admin grants & user management".
 - `BACKUP_DIR` (default `/backups`), `BACKUP_ENCRYPTION_KEY` — application backups, see "Backup und Wiederherstellung".
 - `MEMBERSHIP_SOFT_DELETE_RETENTION_DAYS` — days before soft-deleted memberships are removed (default 90).
+- `ALLOWLIST_CHANGE_NOTICE_ENABLED` — daily allow-list change notice to sites (default `true`; `false` switches the job off), see "Allow-list change notice".
 - `LOG_LEVEL` — backend log level.
 
 ## First Production Deploy
@@ -467,6 +468,7 @@ The scheduler starts with the backend (`backend/src/services/scheduler.service.t
 |---|---|---|
 | every 5 min | `flushPendingNotifications` | Sends delayed site mails (30 minutes after an approval decision) |
 | 06:00 daily | `runApprovalReminders` | Re-emails admins for approval requests pending more than 3 days |
+| 06:30 daily (Europe/Berlin) | `runAllowListChangeNotices` | Mails sites whose allow list changed since the version they last have (see "Allow-list change notice") |
 | 07:00 daily | `runSilentConsentSweep` | Promotes single-approved requests older than `APPROVAL_SILENT_CONSENT_DAYS` to APPROVED |
 | 08:00 daily | certificate checks | Expiry mails for site and admin certificates, removal of certificates 30 days after expiry, expiry of stale admin certificate requests |
 | 09:00 daily | `runMembershipCleanup` | Hard-deletes soft-deleted memberships older than the retention window (90 days) |
@@ -515,6 +517,10 @@ Older versions stay readable with the same client certificate and the same endpo
 | `GET /fhir/Bundle/<endpoint>/purge` | Only conditional DELETEs for everything the portal ever published, except the site's own organization and endpoints (see below). |
 
 To apply an old list on a site, set the Task input `allow_list` to the `_history/<version>` URL. The BPE reads it like the current link.
+
+#### Allow-list change notice
+
+A site's DSF keeps the version it last downloaded. When another organization is approved, the receiver view of every other site changes, but only the approved site gets the "new allow-list version" mail. The daily job `runAllowListChangeNotices` (06:30 Europe/Berlin, `ALLOWLIST_CHANGE_NOTICE_ENABLED`, default on) closes that gap. For every active site (not removed, with at least one endpoint and one contact) whose newest fetched version (`allowlist_fetches`) and last notified version (`allowlist_change_notices`) are both older than the current version, it renders the site's receiver view at the version the site last has and at the current one, per endpoint, and compares the content: organizations added, removed or changed (name, certificate thumbprints, endpoint addresses, affiliations and roles). If they differ, the contacts get one mail (the `DSF_ADMIN` contacts when there are any, otherwise all contacts, in the language of each contact) listing the changes and the `downloadAllowList` address `<FRONTEND_URL>/fhir/Bundle/<endpoint identifier>` per endpoint. A site that never fetched and was never notified gets the mail without a list of changes. Afterwards the current version is stored for the site, so it is mailed at most once per version, also when nothing changed for it (for example a peer joined a network the site is not in). Each mail is audited as an `APPROVAL` / `UPDATE` entry by `system@allowlist-change-notice`.
 
 The purge link removes the whole allow list from the site's own DSF server (all organizations, endpoints and affiliations ever published, also entries with the same identifiers from other sources; communication with all sites stops until the normal allow list is imported again). The download dialog shows it in a separate "danger zone" only after the endpoint identifier was typed, and every fetch is audited.
 

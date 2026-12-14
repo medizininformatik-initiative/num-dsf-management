@@ -227,9 +227,9 @@ Notes:
 
 ## 5. Scheduled jobs
 
-Six cron jobs registered in
+Seven cron jobs registered in
 [`scheduler.service.ts`](../../backend/src/services/scheduler.service.ts), all in
-UTC, plus the backup scheduler (a per-minute tick that checks the configured
+UTC except the change notice (Europe/Berlin), plus the backup scheduler (a per-minute tick that checks the configured
 backup schedule). Each job is wrapped in try/catch so a failure is logged and
 does not abort the scheduler.
 
@@ -241,6 +241,7 @@ does not abort the scheduler.
 | `0 8 * * *` | `runCertExpiryCheck` and related | Notify about certificates nearing expiry, clean up expired certificates, warn about expiring admin certificates, expire stale admin certificate requests. |
 | `0 9 * * *` | `runMembershipCleanup` | Hard-delete soft-deleted memberships older than the retention window (default 90 d). |
 | `0 10 * * *` | `syncMarketplaceAll` | Sync marketplace GitHub repository metadata. |
+| `30 6 * * *` (Europe/Berlin) | `runAllowListChangeNotices` | Mail sites whose allow list changed since the version they last have (`ALLOWLIST_CHANGE_NOTICE_ENABLED`). |
 
 ## 6. Redis keys
 
