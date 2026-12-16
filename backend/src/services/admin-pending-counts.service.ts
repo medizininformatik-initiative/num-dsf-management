@@ -20,6 +20,7 @@ export interface PendingCounts {
 }
 
 interface Requested {
+  id: string;
   requested_by: string;
   target_email?: string;
 }
@@ -27,11 +28,11 @@ interface Requested {
 const lower = (s: string): string => s.toLowerCase().trim();
 
 async function pendingRequests(table: string, withTarget: boolean): Promise<Requested[]> {
-  const cols = withTarget ? ['requested_by', 'target_email'] : ['requested_by'];
+  const cols = withTarget ? ['id', 'requested_by', 'target_email'] : ['id', 'requested_by'];
   return db(table).where({ status: 'PENDING' }).select(cols);
 }
 
-async function countApprovals(me: string, mySite: string): Promise<number> {
+async function openApprovals(me: string, mySite: string): Promise<string[]> {
   const rows: Array<{ id: string; owner: string | null }> = await db('approval_requests as ar')
     .join('instances as i', 'i.id', 'ar.instance_id')
     .leftJoin('users as u', 'u.id', 'i.user_id')
@@ -39,7 +40,7 @@ async function countApprovals(me: string, mySite: string): Promise<number> {
     .whereNull('i.removed_at')
     .select('ar.id as id', 'u.email as owner');
   const open = rows.filter((r) => !r.owner || lower(r.owner) !== me);
-  if (open.length === 0) return 0;
+  if (open.length === 0) return [];
   const sigs: Array<{
     approval_request_id: string;
     admin_email: string;
@@ -57,19 +58,26 @@ async function countApprovals(me: string, mySite: string): Promise<number> {
     const siteApproved = s.decision === 'APPROVE' && lower(s.admin_site) === mySite;
     if (mine || siteApproved) blocked.add(s.approval_request_id);
   }
-  return open.filter((r) => !blocked.has(r.id)).length;
+  return open.filter((r) => !blocked.has(r.id)).map((r) => r.id);
 }
 
-function countRequests(rows: Requested[], me: string, mySite: string): number {
-  return rows.filter(
-    (r) =>
-      lower(r.requested_by) !== me &&
-      (r.target_email === undefined || lower(r.target_email) !== me) &&
-      siteOfEmail(lower(r.requested_by)) !== mySite,
-  ).length;
+function openRequests(rows: Requested[], me: string, mySite: string): string[] {
+  return rows
+    .filter(
+      (r) =>
+        lower(r.requested_by) !== me &&
+        (r.target_email === undefined || lower(r.target_email) !== me) &&
+        siteOfEmail(lower(r.requested_by)) !== mySite,
+    )
+    .map((r) => r.id);
 }
 
-export async function getPendingCounts(adminEmail: string): Promise<PendingCounts> {
+export interface PendingTasks {
+  counts: PendingCounts;
+  ids: string[];
+}
+
+export async function getPendingTasks(adminEmail: string): Promise<PendingTasks> {
   const me = lower(adminEmail);
   const mySite = siteOfEmail(me);
   const zero: PendingCounts = {
@@ -81,10 +89,10 @@ export async function getPendingCounts(adminEmail: string): Promise<PendingCount
     bundleRestores: 0,
     total: 0,
   };
-  if (mySite === '') return zero;
+  if (mySite === '') return { counts: zero, ids: [] };
 
   const [approvals, promotions, certs, totp, removalRows, restores] = await Promise.all([
-    countApprovals(me, mySite),
+    openApprovals(me, mySite),
     pendingRequests('admin_promotion_requests', true),
     pendingRequests('admin_cert_requests', true),
     pendingRequests('totp_reset_requests', true),
@@ -92,32 +100,37 @@ export async function getPendingCounts(adminEmail: string): Promise<PendingCount
       .join('instances as i', 'i.id', 'r.instance_id')
       .leftJoin('users as u', 'u.id', 'i.user_id')
       .where('r.status', 'PENDING')
-      .select('r.requested_by as requested_by', 'u.email as owner') as Promise<
-      Array<{ requested_by: string; owner: string | null }>
+      .select('r.id as id', 'r.requested_by as requested_by', 'u.email as owner') as Promise<
+      Array<{ id: string; requested_by: string; owner: string | null }>
     >,
     pendingRequests('bundle_restore_requests', false),
   ]);
 
-  const siteRemovals = countRequests(
-    removalRows.filter((r) => !r.owner || lower(r.owner) !== me),
-    me,
-    mySite,
-  );
-  const result: PendingCounts = {
+  const lists = {
     approvals,
-    promotions: countRequests(promotions, me, mySite),
-    certRequests: countRequests(certs, me, mySite),
-    totpResets: countRequests(totp, me, mySite),
-    siteRemovals,
-    bundleRestores: countRequests(restores, me, mySite),
-    total: 0,
+    promotions: openRequests(promotions, me, mySite),
+    certRequests: openRequests(certs, me, mySite),
+    totpResets: openRequests(totp, me, mySite),
+    siteRemovals: openRequests(
+      removalRows.filter((r) => !r.owner || lower(r.owner) !== me),
+      me,
+      mySite,
+    ),
+    bundleRestores: openRequests(restores, me, mySite),
   };
-  result.total =
-    result.approvals +
-    result.promotions +
-    result.certRequests +
-    result.totpResets +
-    result.siteRemovals +
-    result.bundleRestores;
-  return result;
+  const ids = Object.values(lists).flat().sort();
+  const counts: PendingCounts = {
+    approvals: lists.approvals.length,
+    promotions: lists.promotions.length,
+    certRequests: lists.certRequests.length,
+    totpResets: lists.totpResets.length,
+    siteRemovals: lists.siteRemovals.length,
+    bundleRestores: lists.bundleRestores.length,
+    total: ids.length,
+  };
+  return { counts, ids };
+}
+
+export async function getPendingCounts(adminEmail: string): Promise<PendingCounts> {
+  return (await getPendingTasks(adminEmail)).counts;
 }

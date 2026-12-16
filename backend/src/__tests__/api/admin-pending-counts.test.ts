@@ -14,7 +14,11 @@ import { app } from '../../app';
 import { db } from '../../db/connection';
 import { getTestToken } from '../helpers/auth';
 import { signGrant } from '../../lib/adminGrants';
-import { getPendingCounts, type PendingCounts } from '../../services/admin-pending-counts.service';
+import {
+  getPendingCounts,
+  getPendingTasks,
+  type PendingCounts,
+} from '../../services/admin-pending-counts.service';
 
 const sfx = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 const siteA = `pc-a-${sfx}.example.de`;
@@ -344,6 +348,42 @@ describe('getPendingCounts', () => {
       bundleRestores: 0,
       total: 0,
     });
+  });
+});
+
+describe('getPendingTasks', () => {
+  it('lists the ids of counted requests; own requests are in neither counts nor ids', async () => {
+    const base = await getPendingTasks(admins.B.email);
+    await seedPromotion('A', other);
+    const promoId = created.promotions[0];
+    await seedPromotion('B', other);
+    const ownId = created.promotions[1];
+    const now = await getPendingTasks(admins.B.email);
+    expect(now.counts.promotions - base.counts.promotions).toBe(1);
+    expect(now.ids).toContain(promoId);
+    expect(now.ids).not.toContain(ownId);
+    expect(now.ids).toEqual([...now.ids].sort());
+    expect(now.ids.length).toBe(now.counts.total);
+  });
+
+  it('covers every source and matches getPendingCounts', async () => {
+    await seedAll('A', other);
+    const { counts: c, ids } = await getPendingTasks(admins.B.email);
+    expect(c).toEqual(await getPendingCounts(admins.B.email));
+    for (const id of [
+      ...created.promotions,
+      ...created.certs,
+      ...created.totp,
+      ...created.removals,
+      ...created.restores,
+    ]) {
+      expect(ids).toContain(id);
+    }
+  });
+
+  it('an admin without a site gets no ids', async () => {
+    await seedAll('A', other);
+    await expect(getPendingTasks('SYSTEM:x')).resolves.toMatchObject({ ids: [] });
   });
 });
 
