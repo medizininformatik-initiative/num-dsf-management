@@ -36,9 +36,9 @@ afterAll(async () => {
 });
 
 const keys = async (aud: 'SITES' | 'ADMINS'): Promise<string[]> =>
-  (await activeAnnouncementNotices(aud, new Date())).map((n) => n.key).filter((k) =>
-    ids.some((i) => k === `announcement:${i}`),
-  );
+  (await activeAnnouncementNotices(aud, new Date()))
+    .map((n) => n.key)
+    .filter((k) => ids.some((i) => k === `announcement:${i}`));
 
 describe('activeAnnouncementNotices', () => {
   it('maps an active announcement to an EVENT notice', async () => {

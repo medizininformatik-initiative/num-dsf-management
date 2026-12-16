@@ -109,7 +109,9 @@ describe('NoticeArea', () => {
       },
     });
     renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'en' });
-    expect(await screen.findByText('The certificate CN=a is not approved yet.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('The certificate CN=a is not approved yet.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('The certificate CN=b is waiting for approval.')).toBeInTheDocument();
   });
 
@@ -161,7 +163,9 @@ describe('NoticeArea', () => {
       },
     });
     renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'en' });
-    expect(await screen.findByText('You have never downloaded the allow list.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('You have never downloaded the allow list.'),
+    ).toBeInTheDocument();
     expect(
       screen.getByText('Your allow list is outdated, these changed: UKM, UKB +2 more.'),
     ).toBeInTheDocument();

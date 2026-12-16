@@ -28,9 +28,7 @@ export function useDismissNotice(instanceId: string | null) {
     onMutate: async (key) => {
       await qc.cancelQueries({ queryKey: noticesKey(instanceId) });
       const previous = qc.getQueryData<Notice[]>(noticesKey(instanceId));
-      qc.setQueryData<Notice[]>(noticesKey(instanceId), (old) =>
-        old?.filter((n) => n.key !== key),
-      );
+      qc.setQueryData<Notice[]>(noticesKey(instanceId), (old) => old?.filter((n) => n.key !== key));
       return { previous };
     },
     onError: (_e, _key, ctx) => {
