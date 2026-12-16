@@ -3091,6 +3091,8 @@ export const de: Record<TranslationKey, string> = {
   noticeAllowListHrp: 'Deine Allow List ist veraltet, geändert haben sich: {names}.',
   noticeCertUnapproved: 'Das Zertifikat {subject} ist noch nicht freigegeben.',
   noticeCertPending: 'Das Zertifikat {subject} wartet auf die Freigabe.',
+  noticeCertUnapprovedAny: 'Ein Zertifikat deines Standorts ist noch nicht freigegeben.',
+  noticeCertPendingAny: 'Ein Zertifikat deines Standorts wartet auf die Freigabe.',
   noticeNoDsfAdmin: 'Für deinen Standort ist kein DSF-Admin als Kontakt hinterlegt.',
   noticeAdminPending: 'Offene Admin-Aufgaben – {items}.',
   noticeAdminApprovals: 'Freigaben: {n}',

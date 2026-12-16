@@ -3013,6 +3013,8 @@ export const en = {
   noticeAllowListHrp: 'Your allow list is outdated, these changed: {names}.',
   noticeCertUnapproved: 'The certificate {subject} is not approved yet.',
   noticeCertPending: 'The certificate {subject} is waiting for approval.',
+  noticeCertUnapprovedAny: 'A certificate of your site is not approved yet.',
+  noticeCertPendingAny: 'A certificate of your site is waiting for approval.',
   noticeNoDsfAdmin: 'No DSF admin is listed as a contact for your site.',
   noticeAdminPending: 'Open admin tasks – {items}.',
   noticeAdminApprovals: 'Approvals: {n}',
