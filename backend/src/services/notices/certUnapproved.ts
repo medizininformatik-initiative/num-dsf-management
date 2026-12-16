@@ -6,7 +6,11 @@
  */
 import { db } from '../../db/connection';
 import { sha512FingerprintFromPem } from '../../lib/certFingerprint';
-import { allowListSection, parseSnapshot, snapshotCertificateIds } from '../approved-snapshot.service';
+import {
+  allowListSection,
+  parseSnapshot,
+  snapshotCertificateIds,
+} from '../approved-snapshot.service';
 import type { Notice } from './types';
 
 interface CertRow {

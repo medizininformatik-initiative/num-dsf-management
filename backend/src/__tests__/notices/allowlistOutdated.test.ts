@@ -69,7 +69,11 @@ describe('allowListOutdatedNotices', () => {
     const r = await allowListOutdatedNotices(site.instanceId);
     expect(r).toHaveLength(1);
     expect(r[0].key).toBe(`allowlist-outdated:${site.instanceId}:${v2}`);
-    expect(r[0]).toMatchObject({ kind: 'STATE', type: 'ALLOWLIST_OUTDATED', severity: 'IMPORTANT' });
+    expect(r[0]).toMatchObject({
+      kind: 'STATE',
+      type: 'ALLOWLIST_OUTDATED',
+      severity: 'IMPORTANT',
+    });
     expect(r[0].params).toMatchObject({ current: v2, hrp: [], dms: [], more: 0 });
     expect(r[0].params.fetched).toBeUndefined();
   });
