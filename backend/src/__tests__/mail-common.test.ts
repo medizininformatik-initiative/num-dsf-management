@@ -14,7 +14,7 @@ import {
 
 const EXPECTED_SIGNATURE = [
   '-- ',
-  'Medizinischen Datenintegrationszentrum',
+  'Medizinisches Datenintegrationszentrum',
   'Institut für Medizinische Informatik',
   'Universität Münster',
   'Albert-Schweitzer-Campus 1, Gebäude A11',
@@ -62,7 +62,7 @@ describe('mailCommon', () => {
 
   it('ends the HTML part with the signature and links its URL', () => {
     const { html } = renderMailBody(['Hallo']);
-    expect(html).toContain('Medizinischen Datenintegrationszentrum');
+    expect(html).toContain('Medizinisches Datenintegrationszentrum');
     expect(html).toContain('<a href="https://imi.uni-muenster.de">https://imi.uni-muenster.de</a>');
     expect(html.indexOf('Hallo')).toBeLessThan(
       html.indexOf('Institut für Medizinische Informatik'),

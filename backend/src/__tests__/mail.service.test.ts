@@ -79,8 +79,8 @@ describe('mail.service – sendOtpEmail', () => {
     expect(msg.subject).toBe('[DSF Management · TEST] Anmeldecode / Login code');
     expect(msg.text as string).toContain(`Ihr Anmeldecode: ${code}`);
     expect(msg.text as string).toContain(`Your login code: ${code}`);
-    expect(msg.text as string).toContain('\n\n-- \nMedizinischen Datenintegrationszentrum\n');
-    expect(msg.html as string).toContain('Medizinischen Datenintegrationszentrum');
+    expect(msg.text as string).toContain('\n\n-- \nMedizinisches Datenintegrationszentrum\n');
+    expect(msg.html as string).toContain('Medizinisches Datenintegrationszentrum');
   });
 
   it('does not write the code to stdout/stderr', async () => {
