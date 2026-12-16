@@ -91,4 +91,52 @@ describe('allowListOutdatedNotices', () => {
     await recordAllowListFetch(site.instanceId, v2, 'DSF');
     expect(await allowListOutdatedNotices(site.instanceId)).toEqual([]);
   });
+
+  describe('with own fixtures', () => {
+    let other: Site;
+    const otherSnaps: string[] = [];
+    let w1 = 0;
+    let w2 = 0;
+
+    beforeAll(async () => {
+      other = await seedSite({ label: 'outd2' });
+      const own = member(other.orgId, other.name, ['DIC']);
+      const pub = async (members: AllowListMember[]): Promise<number> => {
+        const input: StoredAllowListInput = { members, removed: [], parentNames: { [HUB]: 'Hub' } };
+        const snap = await createSnapshot({
+          triggeredBy: 'MANUAL',
+          triggeredByEmail: 'test@example.de',
+          input,
+        });
+        otherSnaps.push(snap.id);
+        return snap.versionNumber;
+      };
+      const unrelated = (tp: string) => member(`unrel-${sfx}.example.de`, 'Unrelated', [], tp);
+      w1 = await pub([own, unrelated('a')]);
+      w2 = await pub([own, unrelated('b')]);
+    });
+    afterAll(async () => {
+      await db('allowlist_fetches').where({ instance_id: other.instanceId }).del();
+      await db('bundle_versions').whereIn('id', otherSnaps).del();
+      await removeSites([other]);
+    });
+
+    it('is NORMAL when the versions differ only outside the site view', async () => {
+      await recordAllowListFetch(other.instanceId, w1, 'DSF');
+      const r = await allowListOutdatedNotices(other.instanceId);
+      expect(r).toHaveLength(1);
+      expect(r[0].severity).toBe('NORMAL');
+      expect(r[0].params).toMatchObject({ hrp: [], dms: [], more: 0 });
+      expect(w2).toBeGreaterThan(w1);
+    });
+
+    it('is IMPORTANT when the baseline is not comparable', async () => {
+      await db('allowlist_fetches').where({ instance_id: other.instanceId }).del();
+      await recordAllowListFetch(other.instanceId, 0, 'DSF');
+      const r = await allowListOutdatedNotices(other.instanceId);
+      expect(r).toHaveLength(1);
+      expect(r[0].severity).toBe('IMPORTANT');
+      expect(r[0].params).toMatchObject({ hrp: [], dms: [], more: 0 });
+    });
+  });
 });

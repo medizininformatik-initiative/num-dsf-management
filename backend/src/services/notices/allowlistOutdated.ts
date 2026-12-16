@@ -46,7 +46,9 @@ async function compute(
         fetched,
         current,
       );
-      if (outcome.diff !== null) {
+      // changed + no diff = baseline not comparable (stays IMPORTANT, no partner list);
+      // unchanged view = NORMAL.
+      if (!(outcome.changed && outcome.diff === null)) {
         severity = outcome.urgency.urgency;
         const nameOf = (id: string): string => outcome.names.get(id) ?? id;
         const all = [...outcome.urgency.hrp.map(nameOf), ...outcome.urgency.dms.map(nameOf)];
