@@ -6,7 +6,7 @@
  */
 import { db } from '../../db/connection';
 import { sha512FingerprintFromPem } from '../../lib/certFingerprint';
-import { allowListSection, parseSnapshot } from '../approved-snapshot.service';
+import { allowListSection, parseSnapshot, snapshotCertificateIds } from '../approved-snapshot.service';
 import type { Notice } from './types';
 
 interface CertRow {
@@ -52,7 +52,13 @@ export async function certUnapprovedNotices(instanceId: string): Promise<Notice[
     .where({ instance_id: instanceId, status: 'APPROVED' })
     .orderByRaw('COALESCE(resolved_at, created_at) DESC, id DESC')
     .first('snapshot_json');
+  const approvedSnapshot = parseSnapshot(approvedRow?.snapshot_json);
   const approved = thumbprintsOf(approvedRow?.snapshot_json);
+  // Legacy approved snapshot (no allowList section): judge by certificate id; when that is
+  // unknown too, the approved state cannot be told, so emit nothing for this site.
+  const legacy = approvedRow && !allowListSection(approvedSnapshot);
+  const legacyIds = legacy ? snapshotCertificateIds(approvedSnapshot) : null;
+  if (legacy && legacyIds === null) return [];
   const pendingRows: Array<{ snapshot_json: unknown }> = await db('approval_requests')
     .where({ instance_id: instanceId, status: 'PENDING' })
     .select('snapshot_json');
@@ -63,7 +69,11 @@ export async function certUnapprovedNotices(instanceId: string): Promise<Notice[
     const fp = fingerprint(cert.pem);
     if (fp === null) continue;
     const published = Boolean(cert.publish_in_allowlist);
-    const isApproved = published ? approved.member.has(fp) : approved.login.has(fp);
+    const isApproved = legacyIds
+      ? legacyIds.includes(cert.id)
+      : published
+        ? approved.member.has(fp)
+        : approved.login.has(fp);
     if (isApproved) continue;
     const inPending = pending.some((p) => p.member.has(fp) || p.login.has(fp));
     const params: Notice['params'] = {
