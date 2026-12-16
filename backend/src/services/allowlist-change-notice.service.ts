@@ -15,25 +15,18 @@
  * mails only URGENT/IMPORTANT sites; the daily run mails the rest and sends
  * the reminders.
  * Dependencies: db/connection, bundle-versions.service, notification.service,
- *               audit.service, mail-templates/mailCommon, lib/allowListBundle, lib/logger
+ *               allowlist-change-detect, audit.service, mail-templates/mailCommon,
+ *               lib/allowListBundle, lib/logger
  */
 import { db } from '../db/connection';
-import {
-  currentVersionNumber,
-  getPublishedReceiverBundle,
-  type PublishedReceiverBundle,
-} from './bundle-versions.service';
+import { currentVersionNumber } from './bundle-versions.service';
+import { detectChange, NO_URGENCY, type ChangeOutcome } from './allowlist-change-detect';
 import { sendAllowListChangeNotice } from './notification.service';
 import { writeAuditLog } from './audit.service';
 import { portalUrl, supportAddress } from './mail-templates/mailCommon';
-import {
-  compareViews,
-  organizationView,
-  type OrgView,
-  type SiteDiff,
-} from './allowlist-notice-view';
+import { compareViews, organizationView } from './allowlist-notice-view';
 import { logger } from '../lib/logger';
-import { classifyUrgency, type NoticeUrgency, type UrgencyResult } from '../lib/allowListUrgency';
+import type { NoticeUrgency } from '../lib/allowListUrgency';
 
 export const MAX_REMINDERS = 3;
 /** Minimum time between a mail and its next reminder. */
@@ -51,69 +44,6 @@ export interface ChangeNoticeResult {
   mailed: number;
   skipped: number;
   reminded: number;
-}
-
-async function renderView(
-  instanceId: string,
-  endpointId: string,
-  versionNumber: number,
-): Promise<PublishedReceiverBundle> {
-  return getPublishedReceiverBundle(instanceId, endpointId, versionNumber);
-}
-
-type Outcome = {
-  changed: boolean;
-  diff: SiteDiff | null;
-  names: Map<string, string>;
-  urgency: UrgencyResult;
-};
-
-const NO_URGENCY: UrgencyResult = { urgency: 'NORMAL', hrp: [], dms: [] };
-
-/** Compare baseline and current view over all endpoints of the site. */
-async function detectChange(
-  instanceId: string,
-  orgId: string,
-  endpointIds: string[],
-  baseline: number,
-  current: number,
-): Promise<Outcome> {
-  const names = new Map<string, string>();
-  const total: SiteDiff = { added: [], removed: [], changed: [] };
-  const hrp = new Set<string>();
-  const dms = new Set<string>();
-  let changed = false;
-  for (const endpointId of endpointIds) {
-    let before: OrgView;
-    try {
-      before = organizationView(
-        (await renderView(instanceId, endpointId, baseline)).bundle.entry ?? [],
-      );
-    } catch {
-      // Version too old or stored without input: nothing to compare with.
-      return { changed: true, diff: null, names, urgency: NO_URGENCY };
-    }
-    const after = organizationView(
-      (await renderView(instanceId, endpointId, current)).bundle.entry ?? [],
-    );
-    for (const view of [before, after]) for (const [k, v] of view.names) names.set(k, v);
-    const diff = compareViews(before, after, orgId);
-    if (!diff) continue;
-    changed = true;
-    const u = classifyUrgency(diff, before.roles, after.roles);
-    u.hrp.forEach((o) => hrp.add(o));
-    u.dms.forEach((o) => dms.add(o));
-    for (const key of ['added', 'removed', 'changed'] as const) {
-      for (const org of diff[key]) if (!total[key].includes(org)) total[key].push(org);
-    }
-  }
-  const urgency: NoticeUrgency = hrp.size > 0 ? 'URGENT' : dms.size > 0 ? 'IMPORTANT' : 'NORMAL';
-  return {
-    changed,
-    diff: changed ? total : null,
-    names,
-    urgency: { urgency, hrp: [...hrp], dms: [...dms] },
-  };
 }
 
 async function recipientsOf(
@@ -178,7 +108,7 @@ interface SiteRow {
 async function mailSite(
   site: SiteRow,
   current: number,
-  outcome: Outcome,
+  outcome: ChangeOutcome,
   extra: { fetched: number | null; reminder?: number },
 ): Promise<number> {
   const recipients = await recipientsOf(site.identifier);
@@ -254,7 +184,7 @@ async function handleSite(
     (await NOTICE_ENDPOINTS(site.identifier)) as Array<{ identifier: string }>
   ).map((e) => e.identifier);
 
-  let outcome: Outcome;
+  let outcome: ChangeOutcome;
   if (baseline === null) {
     outcome = { changed: true, diff: null, names: new Map(), urgency: NO_URGENCY };
   } else {
@@ -332,7 +262,7 @@ async function sendReminders(current: number, now: Date): Promise<number> {
               current,
             );
       // Without a comparable version the HRP names are unknown; the mail stays URGENT.
-      const outcome: Outcome = {
+      const outcome: ChangeOutcome = {
         changed: true,
         diff: found?.diff ?? null,
         names: found?.names ?? new Map(),

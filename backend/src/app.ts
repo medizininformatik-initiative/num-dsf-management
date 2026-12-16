@@ -13,6 +13,7 @@ import { authRouter } from './routes/auth.routes';
 import { meRouter } from './routes/me.routes';
 import { meTotpRouter } from './routes/me-totp.routes';
 import { meMailPreferencesRouter } from './routes/me-mail-preferences.routes';
+import { meNoticesRouter } from './routes/me-notices.routes';
 import { instancesRouter } from './routes/instances.routes';
 import { organizationRouter } from './routes/organization.routes';
 import { contactsRouter } from './routes/contacts.routes';
@@ -32,6 +33,7 @@ import { adminInstanceRemovalsRouter } from './routes/admin-instance-removals.ro
 import { onboardingRouter } from './routes/onboarding.routes';
 import { adminBackupsRouter } from './routes/admin-backups.routes';
 import { adminLoginCertificatesRouter } from './routes/admin-login-certificates.routes';
+import { adminAnnouncementsRouter } from './routes/admin-announcements.routes';
 import { adminCertificatesRouter } from './routes/admin-certificates.routes';
 import { adminCertRequestsRouter } from './routes/admin-cert-requests.routes';
 import { adminTotpResetRequestsRouter } from './routes/admin-totp-reset-requests.routes';
@@ -148,6 +150,7 @@ app.use('/auth/me', ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []), 
 app.use('/api/v1/me/totp', meTotpRouter);
 // Rate-limited by the app-wide apiRateLimit on /api above.
 app.use('/api/v1/me/mail-preferences', meMailPreferencesRouter);
+app.use('/api/v1/me/notices', meNoticesRouter);
 app.use('/auth', authRouter);
 // Public (token is the credential); has its own per-IP limiter in addition to the /api one.
 app.use('/api/v1/contact-verification', contactVerificationRouter);
@@ -193,6 +196,7 @@ app.use('/api/v1/admin/instance-removals', adminInstanceRemovalsRouter);
 app.use('/api/v1/admin/backups', adminBackupsRouter);
 app.use('/api/v1/admin/incidents', adminIncidentsRouter);
 app.use('/api/v1/admin/organizations', adminLoginCertificatesRouter);
+app.use('/api/v1/admin/announcements', adminAnnouncementsRouter);
 app.use('/api/v1/admin', adminRouter);
 
 // Marketplace (read, auth required)
