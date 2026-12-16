@@ -89,6 +89,8 @@ export function AnnouncementForm({ initial, onDone }: Props) {
     successMessage: t('announceSavedToast'),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin', 'announcements'] });
+      // The admin's own banner shows announcements too.
+      void qc.invalidateQueries({ queryKey: ['notices'] });
       onDone();
     },
     errorFallback: t('genericActionFailed'),
