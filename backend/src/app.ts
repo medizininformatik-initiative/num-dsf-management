@@ -33,6 +33,7 @@ import { adminInstanceRemovalsRouter } from './routes/admin-instance-removals.ro
 import { onboardingRouter } from './routes/onboarding.routes';
 import { adminBackupsRouter } from './routes/admin-backups.routes';
 import { adminLoginCertificatesRouter } from './routes/admin-login-certificates.routes';
+import { adminAnnouncementsRouter } from './routes/admin-announcements.routes';
 import { adminCertificatesRouter } from './routes/admin-certificates.routes';
 import { adminCertRequestsRouter } from './routes/admin-cert-requests.routes';
 import { adminTotpResetRequestsRouter } from './routes/admin-totp-reset-requests.routes';
@@ -195,6 +196,7 @@ app.use('/api/v1/admin/instance-removals', adminInstanceRemovalsRouter);
 app.use('/api/v1/admin/backups', adminBackupsRouter);
 app.use('/api/v1/admin/incidents', adminIncidentsRouter);
 app.use('/api/v1/admin/organizations', adminLoginCertificatesRouter);
+app.use('/api/v1/admin/announcements', adminAnnouncementsRouter);
 app.use('/api/v1/admin', adminRouter);
 
 // Marketplace (read, auth required)
