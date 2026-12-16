@@ -20,7 +20,8 @@ type ResourceType =
   | 'MARKETPLACE'
   | 'AUDIT'
   | 'BACKUP'
-  | 'INCIDENT';
+  | 'INCIDENT'
+  | 'ANNOUNCEMENT';
 type Operation =
   | 'CREATE'
   | 'UPDATE'
