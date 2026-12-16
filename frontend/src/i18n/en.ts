@@ -3008,6 +3008,17 @@ export const en = {
   blockLiftConfirmedNoVersionToast:
     'Blocks lifted ({n}), but publishing failed. Create a new allow list version manually.',
   blockLiftCancelledToast: 'Request cancelled.',
+  noticeAllowListOutdated: 'Your allow list is outdated, download the current version.',
+  noticeAllowListNever: 'You have never downloaded the allow list.',
+  noticeAllowListHrp: 'Your allow list is outdated, these changed: {names}.',
+  noticeCertUnapproved: 'The certificate {subject} is not approved yet.',
+  noticeCertPending: 'The certificate {subject} is waiting for approval.',
+  noticeNoDsfAdmin: 'No DSF admin is listed as a contact for your site.',
+  noticeAdminPending: '{n} open tasks are waiting for you.',
+  noticeMore: '+{n} more',
+  noticeSnooze: 'Hide for 24 hours',
+  noticeDismissForever: 'Close notice',
+  noticeOpen: 'Open',
 } as const;
 
 export type TranslationKey = keyof typeof en;
