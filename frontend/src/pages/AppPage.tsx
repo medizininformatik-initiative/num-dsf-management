@@ -59,6 +59,7 @@ import { ExpiryWarningBanner } from '../components/layout/ExpiryWarningBanner';
 import { CrossUserInstanceBanner } from '../components/layout/CrossUserInstanceBanner';
 import { InstanceOverview } from '../components/layout/InstanceOverview';
 import { IncidentBanner } from '../components/incidents/IncidentBanner';
+import { NoticeArea } from '../components/notices/NoticeArea';
 import { AppFooter } from '../components/layout/AppFooter';
 import { MapHeader } from '../components/map/MapHeader';
 import { ActivityFeed } from '../components/canvas/ActivityFeed';
@@ -267,6 +268,7 @@ export function AppPage() {
 
           <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
             <IncidentBanner />
+            <NoticeArea instanceId={activeInstanceId} />
             {isMapRoute && <MapHeader />}
             {isCanvasRoute && <InstanceOverview />}
             {isCanvasRoute && <CrossUserInstanceBanner instanceId={activeInstanceId} />}

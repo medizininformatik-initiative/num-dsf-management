@@ -3086,4 +3086,15 @@ export const de: Record<TranslationKey, string> = {
   blockLiftConfirmedNoVersionToast:
     'Sperren aufgehoben ({n}), aber die Veröffentlichung ist fehlgeschlagen. Bitte manuell eine neue Allow-List-Version erzeugen.',
   blockLiftCancelledToast: 'Antrag zurückgezogen.',
+  noticeAllowListOutdated: 'Deine Allow List ist veraltet, lade die aktuelle Version herunter.',
+  noticeAllowListNever: 'Du hast die Allow List noch nie heruntergeladen.',
+  noticeAllowListHrp: 'Deine Allow List ist veraltet, geändert haben sich: {names}.',
+  noticeCertUnapproved: 'Das Zertifikat {subject} ist noch nicht freigegeben.',
+  noticeCertPending: 'Das Zertifikat {subject} wartet auf die Freigabe.',
+  noticeNoDsfAdmin: 'Für Deinen Standort ist kein DSF-Admin als Kontakt hinterlegt.',
+  noticeAdminPending: '{n} offene Aufgaben warten auf Dich.',
+  noticeMore: '+{n} weitere',
+  noticeSnooze: 'Für 24 Stunden ausblenden',
+  noticeDismissForever: 'Hinweis schließen',
+  noticeOpen: 'Öffnen',
 };
