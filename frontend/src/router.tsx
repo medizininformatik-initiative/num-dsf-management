@@ -23,6 +23,7 @@ import { TotpEnrolmentPage } from './pages/TotpEnrolmentPage';
 import { SecurityPage } from './pages/SecurityPage';
 import { useMe } from './hooks/useMe';
 import { AdminPromotionsPage } from './pages/AdminPromotionsPage';
+import { AdminAnnouncementsPage } from './pages/AdminAnnouncementsPage';
 import { AdminCaBlacklistPage } from './pages/AdminCaBlacklistPage';
 import { AdminBundleVersionsPage } from './pages/AdminBundleVersionsPage';
 import { AdminAllowListFetchesPage } from './pages/AdminAllowListFetchesPage';
@@ -116,6 +117,7 @@ export const router = createBrowserRouter([
       { path: 'admin/users', element: <AdminUsersPage /> },
       { path: 'admin/certificates', element: <AdminCertificatesPage /> },
       { path: 'admin/promotions', element: <AdminPromotionsPage /> },
+      { path: 'admin/announcements', element: <AdminAnnouncementsPage /> },
       { path: 'admin/ca-blacklist', element: <AdminCaBlacklistPage /> },
       { path: 'admin/bundle-versions', element: <AdminBundleVersionsPage /> },
       { path: 'admin/allow-list-fetches', element: <AdminAllowListFetchesPage /> },

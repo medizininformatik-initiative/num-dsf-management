@@ -158,6 +158,7 @@ export function Sidebar({
       label: t('sidebarPromotions'),
       badge: counts?.promotions ?? 0,
     },
+    { to: '/app/admin/announcements', icon: 'campaign', label: t('announcementsNavLabel') },
     { to: '/app/admin/ca-blacklist', icon: 'block', label: t('caBlacklistNavLabel') },
     {
       to: '/app/admin/bundle-versions',
