@@ -79,8 +79,8 @@ describe('renderApprovedBundleMail', () => {
   it('has no greeting, footer or do-not-reply line and ends with the signature', () => {
     const m = renderApprovedBundleMail(baseCtx);
     expect(m.text).not.toMatch(/Hallo|Hello|Do not reply|nicht antworten/);
-    expect(m.text).toContain('\n\n-- \nMedizinischen Datenintegrationszentrum\n');
-    expect(m.html).toContain('Medizinischen Datenintegrationszentrum');
+    expect(m.text).toContain('\n\n-- \nMedizinisches Datenintegrationszentrum\n');
+    expect(m.html).toContain('Medizinisches Datenintegrationszentrum');
   });
 
   it('HTML-escapes untrusted fields to neutralise injection attempts', () => {
