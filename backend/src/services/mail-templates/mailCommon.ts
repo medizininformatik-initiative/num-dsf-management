@@ -44,7 +44,7 @@ export function commonName(subject: string): string {
 }
 
 export const SIGNATURE_LINES: readonly string[] = [
-  'Medizinischen Datenintegrationszentrum',
+  'Medizinisches Datenintegrationszentrum',
   'Institut für Medizinische Informatik',
   'Universität Münster',
   'Albert-Schweitzer-Campus 1, Gebäude A11',

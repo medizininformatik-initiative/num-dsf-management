@@ -34,7 +34,7 @@ describe('renderIncidentMail', () => {
     expect(text).toContain(
       'Vorfall: Compromised DSF BPE · Stufe 3 · durch admin@imi-test.example.de\nDetails: https://portal.example.de/app/incidents/abc',
     );
-    expect(text).toContain('-- \nMedizinischen Datenintegrationszentrum');
+    expect(text).toContain('-- \nMedizinisches Datenintegrationszentrum');
   });
 
   it('does not claim a withdrawal for measures without a suspension', () => {
