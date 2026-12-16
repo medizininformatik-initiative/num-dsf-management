@@ -5,9 +5,10 @@
  * that cannot be compared is IMPORTANT without partner names. The result is
  * cached in-process for 5 minutes per (instance, fetched, current) because
  * rendering two bundles is expensive.
- * Dependencies: db/connection, allowlist-freshness.service, allowlist-change-detect, ./types
+ * Dependencies: db/connection, lib/logger, allowlist-freshness.service, allowlist-change-detect, ./types
  */
 import { db } from '../../db/connection';
+import { logger } from '../../lib/logger';
 import { getAllowListFreshness } from '../allowlist-freshness.service';
 import { detectChange } from '../allowlist-change-detect';
 import type { Notice, NoticeSeverity } from './types';
@@ -19,6 +20,20 @@ const cache = new Map<string, { expires: number; notices: Notice[] }>();
 /** Test hook: drop all cached results. */
 export function __resetCacheForTests(): void {
   cache.clear();
+}
+
+/** Test hook: number of cached entries. */
+export function __cacheSizeForTests(): number {
+  return cache.size;
+}
+
+/** Drop expired entries and older versions of this instance, then store the result. */
+function remember(instanceId: string, key: string, notices: Notice[]): void {
+  const now = Date.now();
+  for (const [k, v] of cache) {
+    if (v.expires <= now || k.startsWith(`${instanceId}:`)) cache.delete(k);
+  }
+  cache.set(key, { expires: now + CACHE_MS, notices });
 }
 
 async function compute(
@@ -81,7 +96,15 @@ export async function allowListOutdatedNotices(instanceId: string): Promise<Noti
   const cacheKey = `${instanceId}:${freshness.lastObtainedVersion ?? 'never'}:${freshness.currentVersion}`;
   const hit = cache.get(cacheKey);
   if (hit && hit.expires > Date.now()) return hit.notices;
-  const notices = await compute(instanceId, freshness.currentVersion, freshness.lastObtainedVersion);
-  cache.set(cacheKey, { expires: Date.now() + CACHE_MS, notices });
+  let notices: Notice[];
+  try {
+    notices = await compute(instanceId, freshness.currentVersion, freshness.lastObtainedVersion);
+  } catch (err) {
+    // Cache the failure as "no notice" so a persistent error is logged once per window,
+    // not on every poll.
+    logger.error({ err, instanceId }, '[Notices] allow list outdated computation failed');
+    notices = [];
+  }
+  remember(instanceId, cacheKey, notices);
   return notices;
 }

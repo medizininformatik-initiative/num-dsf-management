@@ -11,7 +11,9 @@ import type { AllowListMember } from '../../lib/allowListBundle';
 import type { StoredAllowListInput } from '../../lib/allowListInput';
 import { createSnapshot } from '../../services/bundle-versions.service';
 import { recordAllowListFetch } from '../../services/allowlist-freshness.service';
+import * as changeDetect from '../../services/allowlist-change-detect';
 import {
+  __cacheSizeForTests,
   __resetCacheForTests,
   allowListOutdatedNotices,
 } from '../../services/notices/allowlistOutdated';
@@ -128,6 +130,29 @@ describe('allowListOutdatedNotices', () => {
       expect(r[0].severity).toBe('NORMAL');
       expect(r[0].params).toMatchObject({ hrp: [], dms: [], more: 0 });
       expect(w2).toBeGreaterThan(w1);
+    });
+
+    it('evicts the old key of the instance once a newer version is cached', async () => {
+      await db('allowlist_fetches').where({ instance_id: other.instanceId }).del();
+      await recordAllowListFetch(other.instanceId, w1, 'DSF');
+      await allowListOutdatedNotices(other.instanceId);
+      expect(__cacheSizeForTests()).toBe(1);
+      await recordAllowListFetch(other.instanceId, 0, 'DSF');
+      await allowListOutdatedNotices(other.instanceId);
+      expect(__cacheSizeForTests()).toBe(1);
+    });
+
+    it('caches a failed computation as empty and does not retry on the next poll', async () => {
+      await db('allowlist_fetches').where({ instance_id: other.instanceId }).del();
+      await recordAllowListFetch(other.instanceId, w1, 'DSF');
+      const spy = jest.spyOn(changeDetect, 'detectChange').mockRejectedValue(new Error('boom'));
+      try {
+        expect(await allowListOutdatedNotices(other.instanceId)).toEqual([]);
+        expect(await allowListOutdatedNotices(other.instanceId)).toEqual([]);
+        expect(spy).toHaveBeenCalledTimes(1);
+      } finally {
+        spy.mockRestore();
+      }
     });
 
     it('is IMPORTANT when the baseline is not comparable', async () => {
