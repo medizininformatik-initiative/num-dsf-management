@@ -90,4 +90,21 @@ describe('certUnapprovedNotices', () => {
       .update({ snapshot_json: JSON.stringify(snap) });
     expect(await certUnapprovedNotices(site.instanceId)).toEqual([]);
   });
+
+  describe('legacy approved snapshot', () => {
+    const setRaw = (value: unknown): Promise<number> =>
+      db('approval_requests')
+        .where({ instance_id: site.instanceId, status: 'APPROVED' })
+        .update({ snapshot_json: JSON.stringify(value) });
+
+    it('counts a certificate as approved when its id is listed', async () => {
+      await setRaw({ certificates: [{ id: certId }] });
+      expect(await certUnapprovedNotices(site.instanceId)).toEqual([]);
+    });
+
+    it('emits nothing when the snapshot has neither section', async () => {
+      await setRaw({});
+      expect(await certUnapprovedNotices(site.instanceId)).toEqual([]);
+    });
+  });
 });
