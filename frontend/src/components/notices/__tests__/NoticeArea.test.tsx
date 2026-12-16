@@ -82,6 +82,74 @@ describe('NoticeArea', () => {
     expect(screen.getByText('Wartung heute')).toBeInTheDocument();
   });
 
+  it('lists the non-zero admin counts', async () => {
+    listMock.mockResolvedValue({
+      data: {
+        data: [
+          n('ap', 'IMPORTANT', {
+            type: 'ADMIN_PENDING',
+            params: { approvals: 2, promotions: 1, certRequests: 0, total: 3 },
+          }),
+        ],
+      },
+    });
+    renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'de' });
+    expect(
+      await screen.findByText('Offene Admin-Aufgaben – Freigaben: 2, Admin-Anträge: 1.'),
+    ).toBeInTheDocument();
+  });
+
+  it('distinguishes pending from unapproved certificates', async () => {
+    listMock.mockResolvedValue({
+      data: {
+        data: [
+          n('c1', 'IMPORTANT', { type: 'CERT_UNAPPROVED', params: { subject: 'CN=a' } }),
+          n('c2', 'NORMAL', { type: 'CERT_UNAPPROVED', params: { subject: 'CN=b', pending: 1 } }),
+        ],
+      },
+    });
+    renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'en' });
+    expect(await screen.findByText('The certificate CN=a is not approved yet.')).toBeInTheDocument();
+    expect(screen.getByText('The certificate CN=b is waiting for approval.')).toBeInTheDocument();
+  });
+
+  it('covers the never-fetched and partner-name allow list texts', async () => {
+    listMock.mockResolvedValue({
+      data: {
+        data: [
+          n('a1', 'IMPORTANT', { type: 'ALLOWLIST_OUTDATED', params: { current: 3 } }),
+          n('a2', 'IMPORTANT', {
+            type: 'ALLOWLIST_OUTDATED',
+            params: { current: 3, fetched: 2, hrp: ['UKM'], dms: ['UKB'], more: 2 },
+          }),
+        ],
+      },
+    });
+    renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'en' });
+    expect(await screen.findByText('You have never downloaded the allow list.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Your allow list is outdated, these changed: UKM, UKB +2 more.'),
+    ).toBeInTheDocument();
+  });
+
+  it('renders external links as new-tab anchors and /app as a router link', async () => {
+    listMock.mockResolvedValue({
+      data: {
+        data: [
+          n('l1', 'NORMAL', { link: 'https://example.de/x' }),
+          n('l2', 'NORMAL', { link: '/app' }),
+        ],
+      },
+    });
+    renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'en' });
+    const links = await screen.findAllByRole('link', { name: 'Open' });
+    expect(links[0]).toHaveAttribute('href', 'https://example.de/x');
+    expect(links[0]).toHaveAttribute('target', '_blank');
+    expect(links[0]).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(links[1]).toHaveAttribute('href', '/app');
+    expect(links[1]).not.toHaveAttribute('target');
+  });
+
   it('renders nothing for an empty list', async () => {
     listMock.mockResolvedValue({ data: { data: [] } });
     renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'de' });
