@@ -8,6 +8,7 @@
  */
 import { Link } from 'react-router-dom';
 import type { Notice, NoticeSeverity } from '../../api/notices.api';
+import type { TranslationKey } from '../../i18n/en';
 import { useI18n } from '../../stores/i18n.store';
 import { Icon } from '../ui/Icon';
 
@@ -19,6 +20,15 @@ const TONE: Record<NoticeSeverity, { box: string; icon: string }> = {
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]';
+
+const ADMIN_COUNTS: ReadonlyArray<readonly [string, TranslationKey]> = [
+  ['approvals', 'noticeAdminApprovals'],
+  ['siteRemovals', 'noticeAdminSiteRemovals'],
+  ['promotions', 'noticeAdminPromotions'],
+  ['certRequests', 'noticeAdminCertRequests'],
+  ['totpResets', 'noticeAdminTotpResets'],
+  ['bundleRestores', 'noticeAdminBundleRestores'],
+];
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 
@@ -59,7 +69,11 @@ export function NoticeItem({ notice, onDismiss }: Props) {
       title = t('noticeNoDsfAdmin');
       break;
     case 'ADMIN_PENDING':
-      title = t('noticeAdminPending', { n: Number(p.total) || 0 });
+      title = t('noticeAdminPending', {
+        items: ADMIN_COUNTS.filter(([param]) => Number(p[param]) > 0)
+          .map(([param, key]) => t(key, { n: Number(p[param]) }))
+          .join(', '),
+      });
       break;
   }
 
