@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import type { Announcement } from '../../api/announcements.api';
 
@@ -157,5 +158,27 @@ describe('AdminAnnouncementsPage', () => {
     expect(
       within(screen.getByTestId('announcement-preview')).getByText('Brand new notice'),
     ).toBeInTheDocument();
+  });
+
+  it('refreshes the notices after publishing and after withdrawing', async () => {
+    const spy = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    try {
+      renderWithProviders(<AdminAnnouncementsPage />);
+      const form = await openForm();
+      fill(form, '');
+      fireEvent.click(within(form).getByRole('button', { name: 'Publish' }));
+      await waitFor(() => expect(createMock).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['notices'] }));
+      spy.mockClear();
+      fireEvent.click(await screen.findByRole('button', { name: 'Withdraw' }));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.change(within(dialog).getByPlaceholderText('000000'), {
+        target: { value: '654321' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Withdraw' }));
+      await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ['notices'] }));
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -63,6 +63,8 @@ export function AdminAnnouncementsPage() {
     successMessage: t('announceWithdrawnToast'),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['admin', 'announcements'] });
+      // The admin's own banner shows announcements too.
+      void qc.invalidateQueries({ queryKey: ['notices'] });
     },
     errorFallback: t('genericActionFailed'),
   });
