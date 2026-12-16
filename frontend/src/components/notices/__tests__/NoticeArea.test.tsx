@@ -113,6 +113,41 @@ describe('NoticeArea', () => {
     expect(screen.getByText('The certificate CN=b is waiting for approval.')).toBeInTheDocument();
   });
 
+  it('uses subject-less texts for an empty certificate subject', async () => {
+    listMock.mockResolvedValue({
+      data: {
+        data: [
+          n('c1', 'IMPORTANT', { type: 'CERT_UNAPPROVED', params: { subject: '' } }),
+          n('c2', 'NORMAL', { type: 'CERT_UNAPPROVED', params: { subject: '', pending: 1 } }),
+        ],
+      },
+    });
+    renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'de' });
+    expect(
+      await screen.findByText('Ein Zertifikat deines Standorts ist noch nicht freigegeben.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Ein Zertifikat deines Standorts wartet auf die Freigabe.'),
+    ).toBeInTheDocument();
+  });
+
+  it('renders only http(s) and in-app links', async () => {
+    listMock.mockResolvedValue({
+      data: {
+        data: [
+          n('l1', 'NORMAL', { link: 'javascript:alert(1)' }),
+          n('l2', 'NORMAL', { link: 'https://example.de/x' }),
+          n('l3', 'NORMAL', { link: '/app' }),
+        ],
+      },
+    });
+    renderWithProviders(<NoticeArea instanceId="i1" />, { lang: 'en' });
+    const items = await screen.findAllByTestId('notice-item');
+    expect(items[0].querySelector('a')).toBeNull();
+    expect(items[1].querySelector('a')).toHaveAttribute('href', 'https://example.de/x');
+    expect(items[2].querySelector('a')).toHaveAttribute('href', '/app');
+  });
+
   it('covers the never-fetched and partner-name allow list texts', async () => {
     listMock.mockResolvedValue({
       data: {

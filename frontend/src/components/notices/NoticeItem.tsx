@@ -21,6 +21,16 @@ const TONE: Record<NoticeSeverity, { box: string; icon: string }> = {
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]';
 
+/** Only http(s) addresses may become an external link; anything else is not rendered. */
+function isWebUrl(link: string): boolean {
+  try {
+    const { protocol } = new URL(link);
+    return protocol === 'http:' || protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 const ADMIN_COUNTS: ReadonlyArray<readonly [string, TranslationKey]> = [
   ['approvals', 'noticeAdminApprovals'],
   ['siteRemovals', 'noticeAdminSiteRemovals'],
@@ -60,11 +70,12 @@ export function NoticeItem({ notice, onDismiss }: Props) {
       } else title = t('noticeAllowListOutdated');
       break;
     }
-    case 'CERT_UNAPPROVED':
-      title = t(p.pending ? 'noticeCertPending' : 'noticeCertUnapproved', {
-        subject: String(p.subject ?? ''),
-      });
+    case 'CERT_UNAPPROVED': {
+      const subject = String(p.subject ?? '');
+      if (subject === '') title = t(p.pending ? 'noticeCertPendingAny' : 'noticeCertUnapprovedAny');
+      else title = t(p.pending ? 'noticeCertPending' : 'noticeCertUnapproved', { subject });
       break;
+    }
     case 'NO_DSF_ADMIN':
       title = t('noticeNoDsfAdmin');
       break;
@@ -97,9 +108,11 @@ export function NoticeItem({ notice, onDismiss }: Props) {
             {t('noticeOpen')}
           </Link>
         ) : (
-          <a href={notice.link} target="_blank" rel="noopener noreferrer" className={linkClass}>
-            {t('noticeOpen')}
-          </a>
+          isWebUrl(notice.link) && (
+            <a href={notice.link} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              {t('noticeOpen')}
+            </a>
+          )
         ))}
       <button
         type="button"
