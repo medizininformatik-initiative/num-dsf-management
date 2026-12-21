@@ -90,7 +90,55 @@ describe('NotificationCenter notices', () => {
     await screen.findByTestId('bell-badge');
     await user.click(screen.getByRole('button', { name: /notifications/i }));
     listMock.mockResolvedValue({ data: { data: [] } });
-    await user.click(screen.getByRole('button', { name: 'Hide for 24 hours' }));
+    await user.click(screen.getByRole('button', { name: /^Hide for 24 hours/ }));
     await waitFor(() => expect(dismissMock).toHaveBeenCalledWith('k:1', 'i1'));
+  });
+
+  it('moves focus to the next close button after a dismiss, then to the panel', async () => {
+    const user = userEvent.setup();
+    let list = [n('a', 'IMPORTANT'), n('b', 'NORMAL')];
+    listMock.mockImplementation(() => Promise.resolve({ data: { data: list } }));
+    dismissMock.mockImplementation((key: string) => {
+      list = list.filter((x) => x.key !== key);
+      return Promise.resolve({ data: { data: { ok: true } } });
+    });
+    renderWithProviders(<NotificationCenter />);
+    await user.click(await screen.findByRole('button', { name: /notifications/i }));
+    const [first, second] = await screen.findAllByRole('button', { name: /^Hide for 24 hours/ });
+    first.focus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(second).toHaveFocus());
+    await user.keyboard('{Enter}');
+    const panel = screen.getByRole('region', { name: 'Notifications' });
+    await waitFor(() => expect(panel).toHaveFocus());
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /notifications/i })).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      ),
+    );
+  });
+
+  it('labels each close button with the notice title', async () => {
+    const user = userEvent.setup();
+    listMock.mockResolvedValue({ data: { data: [n('a', 'IMPORTANT')] } });
+    renderWithProviders(<NotificationCenter />);
+    await user.click(await screen.findByRole('button', { name: /notifications/i }));
+    expect(
+      await screen.findByRole('button', {
+        name: 'Hide for 24 hours: ukm.de: No DSF admin is listed as a contact for your site.',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('fits the popover to the viewport on narrow screens', async () => {
+    const user = userEvent.setup();
+    listMock.mockResolvedValue({ data: { data: [n('a', 'IMPORTANT')] } });
+    renderWithProviders(<NotificationCenter />);
+    await user.click(await screen.findByRole('button', { name: /notifications/i }));
+    const cls = screen.getByRole('region', { name: 'Notices' }).closest('[data-state]')!.className;
+    expect(cls).toContain('max-sm:fixed');
+    expect(cls).toContain('max-sm:inset-x-2');
   });
 });
