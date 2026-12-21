@@ -149,10 +149,10 @@ describe('excel.service – portal IP rows', () => {
   it('keeps valid IPs, skips blanks and invalid entries, tolerates spaces', () => {
     expect(
       portalIpRows({
-        PORTAL_IP_ADDRESSES: ' 128.176.232.147 , ,2001:db8::1,not-an-ip',
+        PORTAL_IP_ADDRESSES: ' 192.0.2.77 , ,2001:db8::1,not-an-ip',
         FRONTEND_URL: portalUrl,
       }),
-    ).toEqual([row('128.176.232.147'), row('2001:db8::1')]);
+    ).toEqual([row('192.0.2.77'), row('2001:db8::1')]);
   });
 
   it('returns no rows when unset or empty', () => {
@@ -168,32 +168,32 @@ describe('excel.service – portal IP rows', () => {
   });
 
   it('puts the portal rows first in the Excel sheet', async () => {
-    process.env.PORTAL_IP_ADDRESSES = '128.176.232.147,2001:db8::1';
+    process.env.PORTAL_IP_ADDRESSES = '192.0.2.77,2001:db8::1';
     process.env.FRONTEND_URL = portalUrl;
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(
       (await generateIpAddressListExcel()) as unknown as Parameters<typeof wb.xlsx.load>[0],
     );
     const sheet = wb.getWorksheet('IP Address List')!;
-    expect(String(sheet.getRow(2).getCell(5).value)).toBe('128.176.232.147');
+    expect(String(sheet.getRow(2).getCell(5).value)).toBe('192.0.2.77');
     expect(String(sheet.getRow(3).getCell(5).value)).toBe('2001:db8::1');
     expect(String(sheet.getRow(2).getCell(1).value)).toBe('DSF Management Portal');
   });
 
   it('puts the portal IP into the CSV', async () => {
-    process.env.PORTAL_IP_ADDRESSES = '128.176.232.147';
+    process.env.PORTAL_IP_ADDRESSES = '192.0.2.77';
     process.env.FRONTEND_URL = portalUrl;
     const lines = (await generateIpAddressListCsv()).toString('utf8').split(/\r?\n/);
     expect(lines[1]).toContain('DSF Management Portal');
-    expect(lines[1]).toContain('128.176.232.147');
+    expect(lines[1]).toContain('192.0.2.77');
   });
 
   it('puts the portal IP into the Apache output with the portal comment line', async () => {
-    process.env.PORTAL_IP_ADDRESSES = '128.176.232.147';
+    process.env.PORTAL_IP_ADDRESSES = '192.0.2.77';
     process.env.FRONTEND_URL = portalUrl;
     const out = (await generateIpAddressListApache()).toString('utf8');
     expect(out).toContain('# DSF Management Portal (DSF Management Portal)');
-    expect(out).toContain('Require ip 128.176.232.147');
+    expect(out).toContain('Require ip 192.0.2.77');
   });
 
   it('dedupes entries and rejects zone ids', () => {
