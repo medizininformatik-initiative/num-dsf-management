@@ -8,6 +8,7 @@ import {
   certificateUploadError,
   certValidityLabel,
   containsPrivateKey,
+  loginOnlyNotice,
   looksLikeCertificate,
   readPemFile,
 } from '../certificateUpload';
@@ -92,5 +93,22 @@ describe('certValidityLabel', () => {
     expect(certValidityLabel({ state: 'critical', days: 0 }, t)).toBe('Expires today');
     expect(certValidityLabel({ state: 'critical', days: 1 }, t)).toBe('1 day left');
     expect(certValidityLabel({ state: 'valid', days: 200 }, t)).toBe('200 days left');
+  });
+});
+
+describe('login-only notice and certificate rule errors', () => {
+  it('turns meta.loginOnlyReason into a notice', () => {
+    const res = (reason: string) => ({ data: { data: {}, meta: { loginOnlyReason: reason } } });
+    expect(loginOnlyNotice(res('NOT_OV'), t)).toBe(en.certIneligibleNotOvBadge);
+    expect(loginOnlyNotice(res('PERSONAL'), t)).toBe(en.certIneligiblePersonalBadge);
+    expect(loginOnlyNotice({ data: { data: {} } }, t)).toBeNull();
+    expect(loginOnlyNotice(undefined, t)).toBeNull();
+  });
+
+  it('explains a refused renewal', () => {
+    expect(certificateUploadError(apiError('CERT_NOT_OV'), t, 'x')).toBe(en.certRuleNotOvRenewal);
+    expect(certificateUploadError(apiError('CERT_PERSONAL'), t, 'x')).toBe(
+      en.certRulePersonalRenewal,
+    );
   });
 });

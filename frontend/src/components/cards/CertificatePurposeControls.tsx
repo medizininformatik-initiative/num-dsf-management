@@ -10,6 +10,7 @@ import { useId } from 'react';
 import { toast } from 'sonner';
 import { useUpdateCertificatePurpose } from '../../hooks/useCertificates';
 import { getErrorMessage } from '../../lib/getErrorMessage';
+import { certRuleMessage } from '../../lib/certRuleMessage';
 import { useI18n } from '../../stores/i18n.store';
 import type { AllowListIneligibleReason, CertificatePurposePatch } from '../../api/entities.api';
 
@@ -21,6 +22,7 @@ interface Props {
     publishInAllowlist?: boolean;
     useForLogin?: boolean;
     allowListIneligibleReason?: AllowListIneligibleReason | null;
+    publishedInApprovedAllowList?: boolean;
   };
 }
 
@@ -33,7 +35,11 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
   const reason = cert.allowListIneligibleReason ?? null;
   // An ineligible certificate cannot be switched on, but an already published one can be
   // switched off.
-  const publishLocked = reason !== null && !publish;
+  // An ineligible certificate the last approval already publishes stays until it expires, so
+  // its toggle can be switched back on after a misclick.
+  const approved = cert.publishedInApprovedAllowList === true;
+  const publishLocked = reason !== null && !publish && !approved;
+  const noteId = `${hintId}-ineligible`;
   const personal = reason === 'PERSONAL';
 
   function save(patch: CertificatePurposePatch) {
@@ -41,7 +47,10 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
       { certId: cert.id, patch },
       {
         onSuccess: () => toast.success(t('certPurposeSavedToast')),
-        onError: (err) => toast.error(getErrorMessage(err, t('genericActionFailed'))),
+        onError: (err) =>
+          toast.error(
+            certRuleMessage(err, t, 'purpose') ?? getErrorMessage(err, t('genericActionFailed')),
+          ),
       },
     );
   }
@@ -62,7 +71,7 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
                 ? t(personal ? 'certIneligiblePersonalTip' : 'certIneligibleNotOvTip')
                 : undefined
             }
-            aria-describedby={hintId}
+            aria-describedby={reason !== null ? `${noteId} ${hintId}` : hintId}
             onChange={(e) => save({ publishInAllowlist: e.target.checked })}
           />
           {t('certPurposePublish')}
@@ -81,12 +90,16 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
       </div>
       {reason !== null && (
         <p
-          className={`text-2xs ${publish ? 'text-[color:var(--text-secondary)]' : 'font-medium text-[color:var(--text-primary)]'}`}
+          id={noteId}
+          className={`text-2xs ${publish && approved ? 'text-[color:var(--text-secondary)]' : 'font-medium text-[color:var(--text-primary)]'}`}
           data-testid={`cert-ineligible-${cert.id}`}
         >
-          {publish
+          {publish && approved
             ? t(personal ? 'certIneligiblePersonalPublished' : 'certIneligibleNotOvPublished')
             : t(personal ? 'certIneligiblePersonalBadge' : 'certIneligibleNotOvBadge')}
+          {publish && !approved && ` ${t('certIneligibleUnapprovedHint')}`}
+          {publishLocked &&
+            ` ${t(personal ? 'certIneligiblePersonalTip' : 'certIneligibleNotOvTip')}`}
         </p>
       )}
       <p id={hintId} className="text-2xs text-[color:var(--text-muted)]">

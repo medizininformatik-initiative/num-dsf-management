@@ -3044,6 +3044,20 @@ export const de: Record<TranslationKey, string> = {
   certPurposeBadgeNotPublished: 'Nicht veröffentlicht',
   certPurposeBadgeLogin: 'Login',
   certPurposeBadgeNoLogin: 'Kein Login',
+  certIneligibleUnapprovedHint:
+    'Dieses Zertifikat wird beim Senden des Antrags nicht akzeptiert. Bitte „In Allow List veröffentlichen“ abwählen.',
+  certRuleNotOvPurpose:
+    'Das Zertifikat {cn} ist kein OV-Zertifikat (Organisation und Land im Subject) und kann nicht in der Allow List veröffentlicht werden.',
+  certRulePersonalPurpose:
+    'Das Zertifikat {cn} ist ein persönliches Zertifikat und kann nicht in der Allow List veröffentlicht werden.',
+  certRuleNotOvSubmit:
+    'Der Antrag kann nicht gesendet werden: Das Zertifikat {cn} ist kein OV-Zertifikat und darf nicht neu veröffentlicht werden. Bitte „In Allow List veröffentlichen“ dafür abwählen oder ein OV-Server-Zertifikat verwenden.',
+  certRulePersonalSubmit:
+    'Der Antrag kann nicht gesendet werden: Das Zertifikat {cn} ist ein persönliches Zertifikat und darf nicht neu veröffentlicht werden. Bitte „In Allow List veröffentlichen“ dafür abwählen oder ein OV-Server-Zertifikat verwenden.',
+  certRuleNotOvRenewal:
+    'Das neue Zertifikat ist kein OV-Zertifikat. Die Erneuerung eines in der Allow List veröffentlichten Zertifikats braucht ein OV-Server-Zertifikat. Das bisherige Zertifikat bleibt veröffentlicht, bis es abläuft.',
+  certRulePersonalRenewal:
+    'Das neue Zertifikat ist ein persönliches Zertifikat. Die Erneuerung eines in der Allow List veröffentlichten Zertifikats braucht ein OV-Server-Zertifikat. Das bisherige Zertifikat bleibt veröffentlicht, bis es abläuft.',
   certIneligibleNotOvBadge: 'Kein OV-Zertifikat – nur Login, nicht in der Allow List',
   certIneligiblePersonalBadge: 'Persönliches Zertifikat – nur Login, nicht in der Allow List',
   certIneligibleNotOvTip:

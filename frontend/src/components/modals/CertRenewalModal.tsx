@@ -22,7 +22,7 @@ import { Callout } from './Callout';
 import { PemInput } from './PemInput';
 import { CertificatePreviewPanel, DistinguishedName } from './CertificatePreviewPanel';
 import { useCertificatePreview, type CertificatePreviewState } from './useCertificatePreview';
-import { certificateUploadError, certValidityLabel } from './certificateUpload';
+import { certificateUploadError, certValidityLabel, loginOnlyNotice } from './certificateUpload';
 import { StatusPill } from '../ui/StatusPill';
 import { Icon } from '../ui/Icon';
 import { certificateSchema, CertificateFormData } from '../../schemas/certificate.schema';
@@ -118,10 +118,14 @@ export function CertRenewalModal({ open, onClose, instanceId }: Props) {
   async function handleConfirm() {
     if (!selectedCertId) return;
     try {
+      const result: { notice: string | null } = { notice: null };
       await new Promise<void>((resolve, reject) => {
         guard(async () => {
           try {
-            await renewMut.mutateAsync({ certId: selectedCertId, pem: getValues('pem') });
+            result.notice = loginOnlyNotice(
+              await renewMut.mutateAsync({ certId: selectedCertId, pem: getValues('pem') }),
+              t,
+            );
             resolve();
           } catch (e) {
             reject(e);
@@ -129,6 +133,7 @@ export function CertRenewalModal({ open, onClose, instanceId }: Props) {
         });
       });
       toast.success(t('certRenewalSuccess'));
+      if (result.notice) toast.info(result.notice);
       onClose();
     } catch (err: unknown) {
       toast.error(certificateUploadError(err, t, t('certRenewalFailed')));

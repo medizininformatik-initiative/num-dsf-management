@@ -2973,6 +2973,20 @@ export const en = {
   certPurposeBadgeNotPublished: 'Not published',
   certPurposeBadgeLogin: 'Login',
   certPurposeBadgeNoLogin: 'No login',
+  certIneligibleUnapprovedHint:
+    'This certificate will not be accepted when you send the request. Please untick "Publish in allow list".',
+  certRuleNotOvPurpose:
+    'The certificate {cn} is not an OV certificate (organization and country in the subject) and cannot be published in the allow list.',
+  certRulePersonalPurpose:
+    'The certificate {cn} is a personal certificate and cannot be published in the allow list.',
+  certRuleNotOvSubmit:
+    'The request cannot be sent: the certificate {cn} is not an OV certificate and may not be newly published. Please untick "Publish in allow list" for it or use an OV server certificate.',
+  certRulePersonalSubmit:
+    'The request cannot be sent: the certificate {cn} is a personal certificate and may not be newly published. Please untick "Publish in allow list" for it or use an OV server certificate.',
+  certRuleNotOvRenewal:
+    'The new certificate is not an OV certificate. Renewing a certificate published in the allow list needs an OV server certificate. The current certificate stays published until it expires.',
+  certRulePersonalRenewal:
+    'The new certificate is a personal certificate. Renewing a certificate published in the allow list needs an OV server certificate. The current certificate stays published until it expires.',
   certIneligibleNotOvBadge: 'Not an OV certificate – login only, not in the allow list',
   certIneligiblePersonalBadge: 'Personal certificate – login only, not in the allow list',
   certIneligibleNotOvTip:

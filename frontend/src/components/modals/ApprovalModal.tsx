@@ -52,6 +52,7 @@ import { Callout } from './Callout';
 import { Button } from '../ui/Button';
 import { Icon } from '../ui/Icon';
 import { StatusPill } from '../ui/StatusPill';
+import { certRuleMessage } from '../../lib/certRuleMessage';
 
 interface ContactRow {
   id: string;
@@ -72,6 +73,7 @@ interface CertificateRow {
   publishInAllowlist?: boolean;
   useForLogin?: boolean;
   allowListIneligibleReason?: 'NOT_OV' | 'PERSONAL' | null;
+  publishedInApprovedAllowList?: boolean;
 }
 interface MembershipRow {
   id: string;
@@ -218,6 +220,8 @@ export function ApprovalModal({ open, onClose, instanceId }: Props) {
         toast.error(t('approvalModalAlreadyPending'));
       } else if (code === 'ORGANIZATION_NOT_FOUND' || msg === 'ORGANIZATION_NOT_FOUND') {
         toast.error(t('approvalModalOrgMissing'));
+      } else if (certRuleMessage(err, t, 'submit')) {
+        toast.error(certRuleMessage(err, t, 'submit') ?? '');
       } else if (code === 'NO_CERTIFICATE') {
         toast.error(t('approvalModalNoCertificate'));
       } else {

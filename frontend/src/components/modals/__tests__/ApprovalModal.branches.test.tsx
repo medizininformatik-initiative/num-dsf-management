@@ -179,6 +179,30 @@ describe('ApprovalModal — submit + empty-state branches', () => {
     });
   });
 
+  it('translates a refused submit for a certificate that is not OV and names it', async () => {
+    seedPassingData();
+    mutateAsync.mockRejectedValueOnce({
+      response: {
+        data: {
+          error: {
+            code: 'CERT_NOT_OV',
+            message: 'CERT_NOT_OV',
+            details: { certificateId: 'c1', subject: 'dsf.example.de' },
+          },
+        },
+      },
+    });
+
+    renderWithProviders(<ApprovalModal open onClose={vi.fn()} instanceId="i1" />);
+    fireEvent.click(submitButton());
+
+    await waitFor(
+      () =>
+        expect(toastError).toHaveBeenCalledWith(t('certRuleNotOvSubmit', { cn: 'dsf.example.de' })),
+      { timeout: 4000 },
+    );
+  });
+
   it('surfaces a generic backend error message on the failure path', async () => {
     seedPassingData();
     mutateAsync.mockRejectedValueOnce({

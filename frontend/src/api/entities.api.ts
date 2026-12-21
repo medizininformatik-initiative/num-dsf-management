@@ -50,6 +50,8 @@ export interface ApiCertificate {
   useForLogin?: boolean;
   /** Why the certificate may not be newly published (login only); null/absent when it may. */
   allowListIneligibleReason?: AllowListIneligibleReason | null;
+  /** The last approved request already publishes it; an ineligible one then stays until it expires. */
+  publishedInApprovedAllowList?: boolean;
   /** When the browser last presented this certificate (key possession proven); null = never. */
   possessionVerifiedAt?: string | null;
   /** Validity start (ISO), derived from the PEM; absent on older backends. */

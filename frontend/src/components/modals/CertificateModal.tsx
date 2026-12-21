@@ -19,7 +19,7 @@ import { Callout } from './Callout';
 import { PemInput } from './PemInput';
 import { CertificatePreviewPanel } from './CertificatePreviewPanel';
 import { useCertificatePreview } from './useCertificatePreview';
-import { certificateUploadError } from './certificateUpload';
+import { certificateUploadError, loginOnlyNotice } from './certificateUpload';
 import { certificateSchema, CertificateFormData } from '../../schemas/certificate.schema';
 import { useCreateCertificate } from '../../hooks/useCertificates';
 import { useCrossUserGuard } from '../../hooks/useCrossUserGuard';
@@ -54,10 +54,11 @@ export function CertificateModal({ open, onClose, instanceId }: Props) {
 
   async function onSubmit(data: CertificateFormData) {
     try {
+      const result: { notice: string | null } = { notice: null };
       await new Promise<void>((resolve, reject) => {
         guard(async () => {
           try {
-            await mutateAsync(data.pem);
+            result.notice = loginOnlyNotice(await mutateAsync(data.pem), t);
             resolve();
           } catch (e) {
             reject(e);
@@ -65,6 +66,7 @@ export function CertificateModal({ open, onClose, instanceId }: Props) {
         });
       });
       toast.success(t('certModalSaveSuccess'));
+      if (result.notice) toast.info(result.notice);
       // No reset here: the content would change while the dialog animates
       // out; the next opening resets the form.
       onClose();
