@@ -59,6 +59,15 @@ export const PEM_FILE_ERROR_KEY: Record<
   notPem: 'formPemFileNotPem',
 };
 
+/** Notice for an upload or renewal that the portal stored as login only (response `meta`). */
+export function loginOnlyNotice(response: unknown, t: Translate): string | null {
+  const reason = (response as { data?: { meta?: { loginOnlyReason?: unknown } } } | undefined)?.data
+    ?.meta?.loginOnlyReason;
+  if (reason === 'PERSONAL') return t('certIneligiblePersonalBadge');
+  if (reason === 'NOT_OV') return t('certIneligibleNotOvBadge');
+  return null;
+}
+
 const UPLOAD_ERROR_KEY: Record<string, TranslationKey> = {
   PRIVATE_KEY_REJECTED: 'certModalPrivateKeyDetected',
   INVALID_PEM: 'formCertErrorInvalidPem',
@@ -67,6 +76,9 @@ const UPLOAD_ERROR_KEY: Record<string, TranslationKey> = {
   CERT_REGISTERED_ELSEWHERE: 'formCertErrorRegisteredElsewhere',
   CERT_BLOCKED: 'formCertErrorBlocked',
   CA_CERTIFICATE_REJECTED: 'formCertErrorCaCertificate',
+  // Only a renewal can be refused for these two.
+  CERT_NOT_OV: 'certRuleNotOvRenewal',
+  CERT_PERSONAL: 'certRulePersonalRenewal',
 };
 
 /** Translated reason for a failed certificate upload or renewal. */

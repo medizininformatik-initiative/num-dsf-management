@@ -80,7 +80,12 @@ describe('CertificatePurposeControls', () => {
     renderWithProviders(
       <CertificatePurposeControls
         instanceId="i1"
-        cert={{ id: 'c1', publishInAllowlist: true, allowListIneligibleReason: 'NOT_OV' }}
+        cert={{
+          id: 'c1',
+          publishInAllowlist: true,
+          allowListIneligibleReason: 'NOT_OV',
+          publishedInApprovedAllowList: true,
+        }}
       />,
     );
     expect(screen.getByTestId('cert-ineligible-c1')).toHaveTextContent(
@@ -92,6 +97,76 @@ describe('CertificatePurposeControls', () => {
     expect(mutate).toHaveBeenCalledWith(
       { certId: 'c1', patch: { publishInAllowlist: false } },
       expect.any(Object),
+    );
+  });
+
+  it('says it will be refused for a published ineligible certificate that was never approved', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{
+          id: 'c1',
+          publishInAllowlist: true,
+          allowListIneligibleReason: 'NOT_OV',
+          publishedInApprovedAllowList: false,
+        }}
+      />,
+    );
+    const note = screen.getByTestId('cert-ineligible-c1');
+    expect(note).toHaveTextContent('login only, not in the allow list');
+    expect(note).toHaveTextContent('will not be accepted');
+    expect(note).not.toHaveTextContent('stays published');
+  });
+
+  it('lets an unpublished certificate that the last approval publishes be switched back on', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{
+          id: 'c1',
+          publishInAllowlist: false,
+          allowListIneligibleReason: 'NOT_OV',
+          publishedInApprovedAllowList: true,
+        }}
+      />,
+    );
+    const publish = screen.getByLabelText('Publish in allow list');
+    expect(publish).toBeEnabled();
+    fireEvent.click(publish);
+    expect(mutate).toHaveBeenCalledWith(
+      { certId: 'c1', patch: { publishInAllowlist: true } },
+      expect.any(Object),
+    );
+  });
+
+  it('explains a disabled toggle with visible text that the checkbox points to', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{ id: 'c1', publishInAllowlist: false, allowListIneligibleReason: 'NOT_OV' }}
+      />,
+    );
+    const note = screen.getByTestId('cert-ineligible-c1');
+    expect(note).toHaveTextContent('Only OV certificates');
+    expect(
+      screen.getByLabelText('Publish in allow list').getAttribute('aria-describedby'),
+    ).toContain(note.id);
+  });
+
+  it('toasts a translated message for a refused purpose change', () => {
+    mutate.mockImplementation((_v, opts) =>
+      opts.onError({
+        response: {
+          data: {
+            error: { code: 'CERT_NOT_OV', message: 'raw', details: { subject: 'dsf.example.de' } },
+          },
+        },
+      }),
+    );
+    renderWithProviders(<CertificatePurposeControls instanceId="i1" cert={{ id: 'c1' }} />);
+    fireEvent.click(screen.getByLabelText('Publish in allow list'));
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.stringContaining('dsf.example.de is not an OV'),
     );
   });
 

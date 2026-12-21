@@ -63,6 +63,7 @@ type CertRow = Pick<
   | 'publishInAllowlist'
   | 'useForLogin'
   | 'allowListIneligibleReason'
+  | 'publishedInApprovedAllowList'
   | 'validFrom'
   | 'subjectDn'
   | 'sanDns'
