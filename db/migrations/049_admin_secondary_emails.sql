@@ -5,7 +5,9 @@
 -- Mails to the primary address also go to the secondary one once `verified_at` is set; the
 -- secondary address can never be used to sign in.
 --
--- Idempotent: -- The table takes the character set and collation of email_whitelist.email, like the tables of
+-- Idempotent: safe to re-run.
+--
+-- The table takes the character set and collation of email_whitelist.email, like the tables of
 -- migrations 031, 035 and 041, so older databases (unicode_ci) and new ones stay comparable.
 SET @cs := (SELECT CONCAT('CHARACTER SET ', CHARACTER_SET_NAME, ' COLLATE ', COLLATION_NAME)
   FROM information_schema.COLUMNS
