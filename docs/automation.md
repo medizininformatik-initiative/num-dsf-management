@@ -50,7 +50,7 @@ All responses have the form `{ "data": ... }`; errors `{ "error": { "code", "mes
 | `GET /api/v1/instances` | none | `data[]` with `id` (a site login sees only its own instance) |
 | `GET /api/v1/instances/:id/certificates` | none | `data[]` with `id`, `subject`, `thumbprint` (SHA-256), `thumbprintSha512`, `valid_until`, `publishInAllowlist`, `useForLogin` (no PEM) |
 | `POST /api/v1/instances/:id/certificates` | `{ "pem": "<certificate PEM>" }` | the new certificate row (fields as above) |
-| `POST /api/v1/instances/:id/certificates/:cid/renew` | `{ "pem": "<new certificate PEM>" }` | the new certificate row; the old row is replaced and the new one inherits its `publishInAllowlist` and `useForLogin` flags |
+| `POST /api/v1/instances/:id/certificates/:cid/renew` | `{ "pem": "<new certificate PEM>" }` | the new certificate row; the old row is replaced and the new one inherits its `publishInAllowlist` and `useForLogin` flags. A certificate that is not an OV certificate (no `O` or `C` in the subject) or is personal (S/MIME) is stored with `publishInAllowlist: false`, and the response carries `meta.loginOnlyReason` (`NOT_OV` or `PERSONAL`) |
 | `PATCH /api/v1/instances/:id/certificates/:cid/purpose` | `{ "publishInAllowlist"?: bool, "useForLogin"?: bool }` | the updated row |
 | `POST /api/v1/instances/:id/approval/submit` | none | `data.id`, `data.status` (`PENDING`) |
 | `GET /api/v1/instances/:id/approval/status` | none | `data.status` (`PENDING`, `APPROVED`, `REJECTED`, `WITHDRAWN`; `data` is `null` if there was never a request), `data.fourEyes.approvals` / `required` |
