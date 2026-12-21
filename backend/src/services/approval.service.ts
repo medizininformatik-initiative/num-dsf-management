@@ -22,6 +22,7 @@ import { dsfThumbprint, loadMembers } from './fhir.service';
 import { extractApprovedIps } from '../lib/approvedIps';
 import { snapshotsDiffer } from '../lib/snapshotCompare';
 import { describeCertificate } from '../lib/certDescribe';
+import { allowListEligibility, type AllowListIneligibleReason } from '../lib/certOv';
 import { syncLoginCertificatesAfterApproval } from './login-certificate-sync.service';
 import {
   allowListSection,
@@ -102,6 +103,8 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
     ...cert,
     publish_in_allowlist: !!cert.publish_in_allowlist,
     use_for_login: !!cert.use_for_login,
+    // Derived from the PEM; lets the admin review mark certificates that are login-only.
+    allowListIneligibleReason: allowListEligibility(pem).reason,
     ...describeCertificate(pem),
   }));
   // SHA-512 thumbprints of the certificates marked for login: the login sync reads these, the
@@ -143,6 +146,47 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
 }
 
 /**
+ * Reason of the first ineligible certificate (not OV, or personal) that the snapshot publishes
+ * and the last approved snapshot did not already publish (by thumbprint): added or newly
+ * published in this request; null when there is none. Ineligible certificates published before
+ * stay as they are (the operator only warns).
+ */
+async function newlyPublishedIneligible(
+  trx: Knex | Knex.Transaction,
+  instanceId: string,
+  certificates: Array<{
+    thumbprint: string;
+    publish_in_allowlist: boolean;
+    allowListIneligibleReason: AllowListIneligibleReason | null;
+  }>,
+): Promise<AllowListIneligibleReason | null> {
+  const candidates = certificates.filter(
+    (c) => c.publish_in_allowlist && c.allowListIneligibleReason,
+  );
+  if (candidates.length === 0) return null;
+  const approved = await trx('approval_requests')
+    .where({ instance_id: instanceId, status: 'APPROVED' })
+    .orderByRaw('COALESCE(resolved_at, created_at) DESC')
+    .first('snapshot_json');
+  const previous = new Set<string>();
+  try {
+    const parsed: {
+      certificates?: Array<{ thumbprint?: string; publish_in_allowlist?: boolean }>;
+    } = approved
+      ? typeof approved.snapshot_json === 'string'
+        ? JSON.parse(approved.snapshot_json)
+        : approved.snapshot_json
+      : {};
+    for (const c of parsed.certificates ?? []) {
+      if (c.thumbprint && c.publish_in_allowlist !== false) previous.add(c.thumbprint);
+    }
+  } catch {
+    // An unreadable approved snapshot counts as having published nothing.
+  }
+  return candidates.find((c) => !previous.has(c.thumbprint))?.allowListIneligibleReason ?? null;
+}
+
+/**
  * Snapshot the instance's data and open a PENDING approval request.
  * Side-effects: inserts an approval_requests row, writes a CREATE audit log,
  * and notifies IMI (non-blocking).
@@ -152,6 +196,7 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
  * @throws NO_PUBLISHED_CERTIFICATE if the site has certificates but published none of them
  *   (DSF needs at least one thumbprint).
  * @throws NO_CERTIFICATE if an active site has not uploaded any certificate.
+ * @throws CERT_NOT_OV / CERT_PERSONAL if an ineligible certificate is newly published.
  */
 export async function submitApproval(instanceId: string, userEmail: string, ipAddress: string) {
   return db.transaction(async (trx) => {
@@ -182,6 +227,10 @@ export async function submitApproval(instanceId: string, userEmail: string, ipAd
       !snapshot.certificates.some((c) => c.publish_in_allowlist)
     ) {
       throw new Error('NO_PUBLISHED_CERTIFICATE');
+    }
+    const ineligible = await newlyPublishedIneligible(trx, instanceId, snapshot.certificates);
+    if (ineligible) {
+      throw new Error(ineligible === 'PERSONAL' ? 'CERT_PERSONAL' : 'CERT_NOT_OV');
     }
     const id = uuidv4();
     const now = new Date();
