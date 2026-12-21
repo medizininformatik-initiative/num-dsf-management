@@ -25,7 +25,7 @@ export function renderSecondaryEmailNoticeMail(
     return {
       subject: `${subjectPrefix()} Zweite E-Mail-Adresse angefragt / Second e-mail address requested`,
       ...renderMailBody([
-        `Für Ihr Konto im DSF Allow List Portal wurde die zweite E-Mail-Adresse ${address} angefragt. Sie erhält Ihre Mails erst, wenn der Bestätigungscode eingegeben wurde. Nicht veranlasst? Dann informieren Sie bitte umgehend einen anderen Administrator.`,
+        `Für Ihr Konto im DSF Allow List Portal wurde die zweite E-Mail-Adresse ${address} angefragt. Sie erhält Ihre Mails erst, wenn der Bestätigungscode eingegeben wurde. Nicht veranlasst? Dann informieren Sie bitte umgehend einen anderen Admin.`,
         `The second e-mail address ${address} was requested for your account in the DSF Allow List portal. It receives your mails only once the confirmation code has been entered. Not you? Please tell another administrator right away.`,
       ]),
     };
@@ -35,7 +35,7 @@ export function renderSecondaryEmailNoticeMail(
   return {
     subject: `${subjectPrefix()} Zweite E-Mail-Adresse ${de} / Second e-mail address ${en}`,
     ...renderMailBody([
-      `Für Ihr Konto im DSF Allow List Portal wurde eine zweite E-Mail-Adresse ${de}: ${address}. Mails an Sie gehen zusätzlich an diese Adresse; anmelden können Sie sich weiterhin nur mit Ihrer Hauptadresse. Nicht veranlasst? Dann informieren Sie bitte umgehend einen anderen Administrator.`,
+      `Für Ihr Konto im DSF Allow List Portal wurde eine zweite E-Mail-Adresse ${de}: ${address}. Mails an Sie gehen zusätzlich an diese Adresse; anmelden können Sie sich weiterhin nur mit Ihrer Hauptadresse. Nicht veranlasst? Dann informieren Sie bitte umgehend einen anderen Admin.`,
       `A second e-mail address was ${en} for your account in the DSF Allow List portal: ${address}. Mails to you also go to this address; you can still sign in only with your main address. Not you? Please tell another administrator right away.`,
     ]),
   };
