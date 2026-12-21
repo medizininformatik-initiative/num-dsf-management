@@ -29,6 +29,8 @@ export interface SnapshotData {
     /** Purpose flags (migration 040); absent in older snapshots, where both were true. */
     publish_in_allowlist?: boolean;
     use_for_login?: boolean;
+    /** Set from this release on; absent in older snapshots. */
+    allowListIneligibleReason?: 'NOT_OV' | 'PERSONAL' | null;
   }>;
   memberships?: Array<{ parent_organization?: string; roles?: string[]; endpoint_id?: string }>;
   contacts?: Array<{ id?: string; name?: string; email?: string; types?: string[] }>;

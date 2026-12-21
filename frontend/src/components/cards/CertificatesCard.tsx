@@ -62,6 +62,7 @@ type CertRow = Pick<
   | 'uploadedByClinic'
   | 'publishInAllowlist'
   | 'useForLogin'
+  | 'allowListIneligibleReason'
   | 'validFrom'
   | 'subjectDn'
   | 'sanDns'

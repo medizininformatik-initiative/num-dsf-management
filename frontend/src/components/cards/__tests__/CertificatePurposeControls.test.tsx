@@ -47,6 +47,65 @@ describe('CertificatePurposeControls', () => {
     expect(toast.success).toHaveBeenCalledTimes(1);
   });
 
+  it('shows a login-only badge and disables publishing for a certificate that is not OV', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{ id: 'c1', publishInAllowlist: false, allowListIneligibleReason: 'NOT_OV' }}
+      />,
+    );
+    expect(screen.getByTestId('cert-ineligible-c1')).toHaveTextContent(
+      'Not an OV certificate – login only, not in the allow list',
+    );
+    const publish = screen.getByLabelText('Publish in allow list');
+    expect(publish).toBeDisabled();
+    expect(publish).toHaveAttribute('title', expect.stringContaining('Only OV certificates'));
+    expect(screen.getByLabelText('Use for login')).toBeEnabled();
+  });
+
+  it('shows the personal-certificate badge', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{ id: 'c1', publishInAllowlist: false, allowListIneligibleReason: 'PERSONAL' }}
+      />,
+    );
+    expect(screen.getByTestId('cert-ineligible-c1')).toHaveTextContent(
+      'Personal certificate – login only, not in the allow list',
+    );
+    expect(screen.getByLabelText('Publish in allow list')).toBeDisabled();
+  });
+
+  it('warns informatively about a published ineligible certificate and still allows switching it off', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{ id: 'c1', publishInAllowlist: true, allowListIneligibleReason: 'NOT_OV' }}
+      />,
+    );
+    expect(screen.getByTestId('cert-ineligible-c1')).toHaveTextContent(
+      'It stays published until it expires. Please use an OV server certificate when you renew it.',
+    );
+    const publish = screen.getByLabelText('Publish in allow list');
+    expect(publish).toBeEnabled();
+    fireEvent.click(publish);
+    expect(mutate).toHaveBeenCalledWith(
+      { certId: 'c1', patch: { publishInAllowlist: false } },
+      expect.any(Object),
+    );
+  });
+
+  it('shows nothing extra for an eligible certificate', () => {
+    renderWithProviders(
+      <CertificatePurposeControls
+        instanceId="i1"
+        cert={{ id: 'c1', allowListIneligibleReason: null }}
+      />,
+    );
+    expect(screen.queryByTestId('cert-ineligible-c1')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Publish in allow list')).toBeEnabled();
+  });
+
   it('toasts the error of a failed save', () => {
     mutate.mockImplementation((_v, opts) =>
       opts.onError({ response: { data: { error: { message: 'Nope' } } } }),

@@ -11,11 +11,17 @@ import { toast } from 'sonner';
 import { useUpdateCertificatePurpose } from '../../hooks/useCertificates';
 import { getErrorMessage } from '../../lib/getErrorMessage';
 import { useI18n } from '../../stores/i18n.store';
-import type { CertificatePurposePatch } from '../../api/entities.api';
+import type { AllowListIneligibleReason, CertificatePurposePatch } from '../../api/entities.api';
 
 interface Props {
   instanceId: string;
-  cert: { id: string; subject?: string; publishInAllowlist?: boolean; useForLogin?: boolean };
+  cert: {
+    id: string;
+    subject?: string;
+    publishInAllowlist?: boolean;
+    useForLogin?: boolean;
+    allowListIneligibleReason?: AllowListIneligibleReason | null;
+  };
 }
 
 export function CertificatePurposeControls({ instanceId, cert }: Props) {
@@ -24,6 +30,11 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
   const mutation = useUpdateCertificatePurpose(instanceId);
   const publish = cert.publishInAllowlist !== false;
   const login = cert.useForLogin !== false;
+  const reason = cert.allowListIneligibleReason ?? null;
+  // An ineligible certificate cannot be switched on, but an already published one can be
+  // switched off.
+  const publishLocked = reason !== null && !publish;
+  const personal = reason === 'PERSONAL';
 
   function save(patch: CertificatePurposePatch) {
     mutation.mutate(
@@ -45,7 +56,12 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
             type="checkbox"
             className={box}
             checked={publish}
-            disabled={mutation.isPending}
+            disabled={mutation.isPending || publishLocked}
+            title={
+              publishLocked
+                ? t(personal ? 'certIneligiblePersonalTip' : 'certIneligibleNotOvTip')
+                : undefined
+            }
             aria-describedby={hintId}
             onChange={(e) => save({ publishInAllowlist: e.target.checked })}
           />
@@ -63,6 +79,16 @@ export function CertificatePurposeControls({ instanceId, cert }: Props) {
           {t('certPurposeLogin')}
         </label>
       </div>
+      {reason !== null && (
+        <p
+          className={`text-2xs ${publish ? 'text-[color:var(--text-secondary)]' : 'font-medium text-[color:var(--text-primary)]'}`}
+          data-testid={`cert-ineligible-${cert.id}`}
+        >
+          {publish
+            ? t(personal ? 'certIneligiblePersonalPublished' : 'certIneligibleNotOvPublished')
+            : t(personal ? 'certIneligiblePersonalBadge' : 'certIneligibleNotOvBadge')}
+        </p>
+      )}
       <p id={hintId} className="text-2xs text-[color:var(--text-muted)]">
         {t('certPurposeHint')}
       </p>

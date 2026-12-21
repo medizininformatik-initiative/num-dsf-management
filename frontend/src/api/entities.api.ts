@@ -48,6 +48,8 @@ export interface ApiCertificate {
   publishInAllowlist?: boolean;
   /** May log in as the organization once approved; absent on older backends (counts as true). */
   useForLogin?: boolean;
+  /** Why the certificate may not be newly published (login only); null/absent when it may. */
+  allowListIneligibleReason?: AllowListIneligibleReason | null;
   /** When the browser last presented this certificate (key possession proven); null = never. */
   possessionVerifiedAt?: string | null;
   /** Validity start (ISO), derived from the PEM; absent on older backends. */
@@ -57,6 +59,9 @@ export interface ApiCertificate {
   /** DNS alternative names; absent on older backends. */
   sanDns?: string[];
 }
+
+/** Not an OV certificate (no O or C in the subject), or a personal certificate. */
+export type AllowListIneligibleReason = 'NOT_OV' | 'PERSONAL';
 
 /** What a certificate is used for; at least one field. */
 export interface CertificatePurposePatch {

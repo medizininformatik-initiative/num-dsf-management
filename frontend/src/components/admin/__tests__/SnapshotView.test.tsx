@@ -80,6 +80,49 @@ describe('SnapshotView', () => {
     expect(screen.getByTestId('snapshot-cert-purpose')).toHaveTextContent('Not published');
   });
 
+  it('marks ineligible certificates: login-only badge or an informative published warning', () => {
+    const { rerender } = render(
+      <SnapshotView
+        snapshot={{
+          ...SNAPSHOT,
+          certificates: [
+            {
+              subject: 'CN=ukm.de',
+              publish_in_allowlist: false,
+              allowListIneligibleReason: 'PERSONAL',
+            },
+          ],
+        }}
+        t={t}
+      />,
+    );
+    expect(screen.getByTestId('snapshot-cert-ineligible')).toHaveTextContent(
+      'Personal certificate – login only, not in the allow list',
+    );
+
+    rerender(
+      <SnapshotView
+        snapshot={{
+          ...SNAPSHOT,
+          certificates: [
+            {
+              subject: 'CN=ukm.de',
+              publish_in_allowlist: true,
+              allowListIneligibleReason: 'NOT_OV',
+            },
+          ],
+        }}
+        t={t}
+      />,
+    );
+    expect(screen.getByTestId('snapshot-cert-ineligible')).toHaveTextContent(
+      'stays published until it expires',
+    );
+
+    rerender(<SnapshotView snapshot={SNAPSHOT} t={t} />);
+    expect(screen.queryByTestId('snapshot-cert-ineligible')).not.toBeInTheDocument();
+  });
+
   it('renders the membership parent org, roles and endpoint id', () => {
     render(<SnapshotView snapshot={SNAPSHOT} t={t} />);
     expect(screen.getByText('num.de')).toBeInTheDocument();

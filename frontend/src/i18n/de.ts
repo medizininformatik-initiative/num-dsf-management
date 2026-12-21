@@ -3044,6 +3044,16 @@ export const de: Record<TranslationKey, string> = {
   certPurposeBadgeNotPublished: 'Nicht veröffentlicht',
   certPurposeBadgeLogin: 'Login',
   certPurposeBadgeNoLogin: 'Kein Login',
+  certIneligibleNotOvBadge: 'Kein OV-Zertifikat – nur Login, nicht in der Allow List',
+  certIneligiblePersonalBadge: 'Persönliches Zertifikat – nur Login, nicht in der Allow List',
+  certIneligibleNotOvTip:
+    'Nur OV-Zertifikate (Organisation und Land im Subject) können in der Allow List veröffentlicht werden.',
+  certIneligiblePersonalTip:
+    'Persönliche Zertifikate können nicht in der Allow List veröffentlicht werden.',
+  certIneligibleNotOvPublished:
+    'Kein OV-Zertifikat. Wird weiter veröffentlicht, bis es abläuft. Bitte bei der Erneuerung ein OV-Server-Zertifikat verwenden.',
+  certIneligiblePersonalPublished:
+    'Persönliches Zertifikat. Wird weiter veröffentlicht, bis es abläuft. Bitte bei der Erneuerung ein OV-Server-Zertifikat verwenden.',
   riskCertLoginOnly:
     'Zertifikat {cn} dient nur dem Login und ist nicht in der Allow List veröffentlicht',
   riskCertUnpublished: 'Zertifikat {cn} ist nicht mehr in der Allow List veröffentlicht',
