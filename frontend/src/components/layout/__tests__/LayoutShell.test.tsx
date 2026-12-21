@@ -14,6 +14,7 @@ import { useAuthStore } from '../../../stores/auth.store';
 
 // Sidebar reads the instance list + the current user; stub both.
 vi.mock('../../../hooks/useInstance', () => ({
+  useInstance: () => ({ data: undefined }),
   useInstances: () => ({
     data: [
       { id: 'i1', label: 'alpha.example.de' },
