@@ -71,6 +71,7 @@ interface CertificateRow {
   valid_until: string;
   publishInAllowlist?: boolean;
   useForLogin?: boolean;
+  allowListIneligibleReason?: 'NOT_OV' | 'PERSONAL' | null;
 }
 interface MembershipRow {
   id: string;

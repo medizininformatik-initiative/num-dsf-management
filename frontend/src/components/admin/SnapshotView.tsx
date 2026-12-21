@@ -180,6 +180,24 @@ export function SnapshotView({
                       <StatusPill tone="info">{t('certPurposeBadgeLogin')}</StatusPill>
                     )}
                   </div>
+                  {cert.allowListIneligibleReason && (
+                    <p
+                      className="mt-1 text-2xs text-[color:var(--text-secondary)]"
+                      data-testid="snapshot-cert-ineligible"
+                    >
+                      {cert.allowListIneligibleReason === 'PERSONAL'
+                        ? t(
+                            cert.publish_in_allowlist === false
+                              ? 'certIneligiblePersonalBadge'
+                              : 'certIneligiblePersonalPublished',
+                          )
+                        : t(
+                            cert.publish_in_allowlist === false
+                              ? 'certIneligibleNotOvBadge'
+                              : 'certIneligibleNotOvPublished',
+                          )}
+                    </p>
+                  )}
                 </SnapshotItem>
               ))}
             </div>

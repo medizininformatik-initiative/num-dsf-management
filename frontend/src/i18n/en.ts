@@ -2973,6 +2973,15 @@ export const en = {
   certPurposeBadgeNotPublished: 'Not published',
   certPurposeBadgeLogin: 'Login',
   certPurposeBadgeNoLogin: 'No login',
+  certIneligibleNotOvBadge: 'Not an OV certificate – login only, not in the allow list',
+  certIneligiblePersonalBadge: 'Personal certificate – login only, not in the allow list',
+  certIneligibleNotOvTip:
+    'Only OV certificates (organization and country in the subject) can be published in the allow list.',
+  certIneligiblePersonalTip: 'Personal certificates cannot be published in the allow list.',
+  certIneligibleNotOvPublished:
+    'Not an OV certificate. It stays published until it expires. Please use an OV server certificate when you renew it.',
+  certIneligiblePersonalPublished:
+    'Personal certificate. It stays published until it expires. Please use an OV server certificate when you renew it.',
   riskCertLoginOnly: 'certificate {cn} is used for login only and not published in the allow list',
   riskCertUnpublished: 'certificate {cn} is no longer published in the allow list',
   riskCertPossessionUnverified:
