@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.4.0...v1.5.0) (2026-12-21)
+
+
+### Features
+
+* **certificates:** decide allow-list eligibility from the certificate ([6258e18](https://github.com/medizininformatik-initiative/num-dsf-management/commit/6258e181d45e3ae054c54b94cf4ece372e213e6e))
+* **certificates:** know which certificates the last approval publishes ([87b8f96](https://github.com/medizininformatik-initiative/num-dsf-management/commit/87b8f96c10ab5a50d62de42ae825970e3bca392b))
+* **frontend:** explain refused certificates and let an approved one be switched back on ([4a17dcf](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4a17dcfedd834fe97a97dc6accc398008cb013a5))
+* **frontend:** mark certificates that are login only or ineligible for the allow list ([52aa64d](https://github.com/medizininformatik-initiative/num-dsf-management/commit/52aa64d3809c57c46e812362a949d038329cfa55))
+* **notices:** list all notices in the bell popover and count them in the badge ([a5ca09a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/a5ca09ab1f35a35cbfe64e2355e396de384c55c3))
+
+
+### Bug Fixes
+
+* **approval:** recognise approved certificates by SHA-256 and SHA-512 thumbprint ([088a9e1](https://github.com/medizininformatik-initiative/num-dsf-management/commit/088a9e177c1f07035cabc7da8094fe34f510e25f))
+* **approval:** refuse requests that newly publish ineligible certificates ([ed18c15](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ed18c1591c58c3bdcd86e94941c5e55cf09f8f97))
+* **certificates:** keep a published certificate until it expires ([5b4fc24](https://github.com/medizininformatik-initiative/num-dsf-management/commit/5b4fc24caa0233ff283922d810fec9a7096c83ae))
+* **certificates:** store non-OV and personal certificates as login only ([e103abf](https://github.com/medizininformatik-initiative/num-dsf-management/commit/e103abfa995d7dbf07fb6fc9619d47371b032c7a))
+* **notices:** keep focus in the bell popover after a dismiss and fit it on narrow screens ([cedb1c2](https://github.com/medizininformatik-initiative/num-dsf-management/commit/cedb1c27f12dbd6fc2110b7e6289da58367bcc01))
+* **notices:** show only urgent notices as banners on the header surface ([42b19f3](https://github.com/medizininformatik-initiative/num-dsf-management/commit/42b19f3f778365eab9193f2dfdd518bb4f2cb446))
+
 ## [1.4.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.3.0...v1.4.0) (2026-12-21)
 
 
