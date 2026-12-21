@@ -780,9 +780,10 @@ export const en = {
 
   // ApprovalModal
   approvalModalTitle: 'Submit for Approval',
-  approvalModalSubtitle: 'Review all data carefully. Changes will be sent to IMI for verification.',
+  approvalModalSubtitle:
+    'Review all data carefully. Changes will be sent to the admins for verification.',
   approvalModalPendingNote:
-    'After you submit, IMI reviews the request under the four-eyes principle. Its status appears in the right panel.',
+    'After you submit, the admins review the request under the four-eyes principle. Its status appears in the right panel.',
   approvalModalAllPassed: 'All checks passed',
   approvalModalSomeFailed: 'Some checks failed',
   approvalModalNoContacts: 'No contacts.',
@@ -790,7 +791,7 @@ export const en = {
   approvalModalNoCerts: 'No certificates.',
   approvalModalNoMemberships: 'No memberships.',
   approvalModalSubmitBtn: 'Send Request for Approval',
-  approvalModalSubmitSuccess: 'Approval request submitted to IMI.',
+  approvalModalSubmitSuccess: 'Approval request submitted to the admins.',
   approvalModalSubmitFailed: 'Failed to submit approval request.',
   approvalModalAlreadyPending: 'A pending approval request already exists.',
   approvalModalActive: 'Active',
@@ -841,7 +842,7 @@ export const en = {
   // Approval: running request + withdraw; download: start the Task in your own DSF
   approvalRunningTitle: 'Running request',
   approvalRunningSubtitle:
-    'IMI is reviewing this request. You can withdraw it until a decision has been made.',
+    'The admins are reviewing this request. You can withdraw it until a decision has been made.',
   approvalRunningLabel: 'Request running',
   approvalNoChangesHint: 'No changes since the last approval',
   approvalRunningHint: 'Show the running request',
@@ -852,7 +853,7 @@ export const en = {
   approvalWithdrawBtn: 'Withdraw request',
   approvalWithdrawConfirmTitle: 'Withdraw the request?',
   approvalWithdrawConfirmMessage:
-    'IMI stops reviewing it and approvals already given no longer count. You can edit your data and submit again afterwards.',
+    'The admins stop reviewing it and approvals already given no longer count. You can edit your data and submit again afterwards.',
   approvalWithdrawSuccess: 'Request withdrawn.',
   approvalWithdrawFailed: 'The request could not be withdrawn.',
   approvalWithdrawNotPending: 'The request has been decided in the meantime.',
@@ -1117,11 +1118,11 @@ export const en = {
   approvalWithdrawalSubmit: 'Request withdrawal',
   approvalStateDraft: 'Draft',
   approvalBannerNone:
-    'No request yet. Complete the checklist, then send your data to IMI for approval.',
-  approvalBannerDraft: 'Draft — not sent to IMI yet.',
-  approvalBannerPending: 'IMI is reviewing your request.',
+    'No request yet. Complete the checklist, then send your data to the admins for approval.',
+  approvalBannerDraft: 'Draft — not sent to the admins yet.',
+  approvalBannerPending: 'The admins are reviewing your request.',
   approvalBannerApproved: 'Approved — your data is published in the allow list.',
-  approvalBannerRejected: 'IMI rejected your request.',
+  approvalBannerRejected: 'An admin rejected your request.',
   approvalBannerCreatedAt: 'Created {date}',
   approvalBannerSubmittedAt: 'Submitted {date}',
   approvalBannerApprovedAt: 'Approved {date}',
@@ -2187,7 +2188,7 @@ export const en = {
   helpS_start_title: 'Getting started',
   helpS_start_toc: 'Getting started',
   helpS_start_0:
-    'The portal manages the entry of your site in the DSF allow list: who you are, how you can be reached, where your DSF FHIR server runs and which certificate it uses. Everything is edited on one page, and nothing becomes visible to other sites until IMI has approved it.',
+    'The portal manages the entry of your site in the DSF allow list: who you are, how you can be reached, where your DSF FHIR server runs and which certificate it uses. Everything is edited on one page, and nothing becomes visible to other sites until an admin has approved it.',
   helpS_start_1_0: 'Create or open your DSF instance in the sidebar.',
   helpS_start_1_1: 'Fill in the organization.',
   helpS_start_1_2: 'Add at least one contact with the MEDIC role.',
@@ -2206,7 +2207,7 @@ export const en = {
   helpS_contacts_title: 'Contacts',
   helpS_contacts_toc: 'Contacts',
   helpS_contacts_0:
-    'Contacts are the people IMI and the other sites can turn to. Every contact has one or more roles. At least one contact with the MEDIC role (the medical contact of the site) is required before you can submit.',
+    'Contacts are the people the admins and the other sites can turn to. Every contact has one or more roles. At least one contact with the MEDIC role (the medical contact of the site) is required before you can submit.',
   helpS_contacts_1_0:
     'Each contact receives a verification e-mail; use "Resend verification" if it did not arrive.',
   helpS_contacts_1_1: 'Contacts also receive the reminders before a certificate expires.',
@@ -2249,7 +2250,7 @@ export const en = {
   helpS_approval_title: 'Submitting and the four-eyes review',
   helpS_approval_toc: 'Approval',
   helpS_approval_0:
-    'Changes only take effect after review. When your data is complete, open the Approval card and submit. IMI checks the request; a second person decides on it (four-eyes principle), so nobody can approve their own request.',
+    'Changes only take effect after review. When your data is complete, open the Approval card and submit. An admin checks the request; a second person decides on it (four-eyes principle), so nobody can approve their own request.',
   helpS_approval_1_0:
     'Status: Draft, Pending, Approved, Rejected or Withdrawn. While a request is pending, you cannot submit another one: clicking "Send for approval" again shows the running request, which you can withdraw there.',
   helpS_approval_1_1:
@@ -2289,7 +2290,7 @@ export const en = {
   helpS_withdrawal_title: 'Withdrawal from the allow list',
   helpS_withdrawal_toc: 'Withdrawal',
   helpS_withdrawal_0:
-    'If your site leaves the network, request the withdrawal on the Approval card. Your organization is deactivated; once IMI has approved the request, every other site removes it from its allow list, together with its endpoints and memberships.',
+    'If your site leaves the network, request the withdrawal on the Approval card. Your organization is deactivated; once the admins have approved the request, every other site removes it from its allow list, together with its endpoints and memberships.',
   helpS_withdrawal_1:
     'The history keeps the withdrawal, and it can be lifted later by a new request.',
   helpFaq_0_q: 'Why can I not submit?',

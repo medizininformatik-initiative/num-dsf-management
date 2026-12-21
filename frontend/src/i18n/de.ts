@@ -792,9 +792,9 @@ export const de: Record<TranslationKey, string> = {
   // ApprovalModal
   approvalModalTitle: 'Zur Genehmigung einreichen',
   approvalModalSubtitle:
-    'Alle Daten sorgfältig prüfen. Die Änderungen werden zur Verifizierung an das IMI gesendet.',
+    'Alle Daten sorgfältig prüfen. Die Änderungen werden zur Verifizierung an die Admins gesendet.',
   approvalModalPendingNote:
-    'Nach dem Einreichen prüft das IMI den Antrag nach dem Vier-Augen-Prinzip. Den Status sehen Sie in der rechten Seitenleiste.',
+    'Nach dem Einreichen prüfen Admins den Antrag nach dem Vier-Augen-Prinzip. Den Status sehen Sie in der rechten Seitenleiste.',
   approvalModalAllPassed: 'Alle Prüfungen bestanden',
   approvalModalSomeFailed: 'Einige Prüfungen fehlgeschlagen',
   approvalModalNoContacts: 'Keine Kontakte.',
@@ -802,7 +802,7 @@ export const de: Record<TranslationKey, string> = {
   approvalModalNoCerts: 'Keine Zertifikate.',
   approvalModalNoMemberships: 'Keine Mitgliedschaften.',
   approvalModalSubmitBtn: 'Genehmigungsantrag senden',
-  approvalModalSubmitSuccess: 'Genehmigungsantrag an das IMI gesendet.',
+  approvalModalSubmitSuccess: 'Genehmigungsantrag an die Admins gesendet.',
   approvalModalSubmitFailed: 'Genehmigungsantrag konnte nicht eingereicht werden.',
   approvalModalAlreadyPending: 'Es gibt bereits einen ausstehenden Genehmigungsantrag.',
   approvalModalActive: 'Aktiv',
@@ -854,7 +854,7 @@ export const de: Record<TranslationKey, string> = {
   // Approval: running request + withdraw; download: start the Task in your own DSF
   approvalRunningTitle: 'Laufender Antrag',
   approvalRunningSubtitle:
-    'Das IMI prüft diesen Antrag. Sie können ihn zurückziehen, bis eine Entscheidung gefallen ist.',
+    'Die Admins prüfen diesen Antrag. Sie können ihn zurückziehen, bis eine Entscheidung gefallen ist.',
   approvalRunningLabel: 'Antrag läuft',
   approvalNoChangesHint: 'Keine Änderungen seit der letzten Freigabe',
   approvalRunningHint: 'Laufenden Antrag anzeigen',
@@ -865,7 +865,7 @@ export const de: Record<TranslationKey, string> = {
   approvalWithdrawBtn: 'Antrag zurückziehen',
   approvalWithdrawConfirmTitle: 'Antrag zurückziehen?',
   approvalWithdrawConfirmMessage:
-    'Das IMI beendet die Prüfung, bereits erteilte Zustimmungen zählen nicht mehr. Sie können Ihre Daten anschließend bearbeiten und erneut senden.',
+    'Die Admins beenden die Prüfung, bereits erteilte Zustimmungen zählen nicht mehr. Sie können Ihre Daten anschließend bearbeiten und erneut senden.',
   approvalWithdrawSuccess: 'Antrag zurückgezogen.',
   approvalWithdrawFailed: 'Der Antrag konnte nicht zurückgezogen werden.',
   approvalWithdrawNotPending: 'Über den Antrag wurde inzwischen entschieden.',
@@ -1133,11 +1133,11 @@ export const de: Record<TranslationKey, string> = {
   approvalWithdrawalSubmit: 'Austritt beantragen',
   approvalStateDraft: 'Entwurf',
   approvalBannerNone:
-    'Noch kein Antrag. Vervollständigen Sie die Checkliste und senden Sie Ihre Daten dann zur Genehmigung an das IMI.',
-  approvalBannerDraft: 'Entwurf – noch nicht an das IMI gesendet.',
-  approvalBannerPending: 'Das IMI prüft Ihren Antrag.',
+    'Noch kein Antrag. Vervollständigen Sie die Checkliste und senden Sie Ihre Daten dann zur Genehmigung an die Admins.',
+  approvalBannerDraft: 'Entwurf – noch nicht an die Admins gesendet.',
+  approvalBannerPending: 'Die Admins prüfen Ihren Antrag.',
   approvalBannerApproved: 'Genehmigt – Ihre Daten sind in der Allow-Liste veröffentlicht.',
-  approvalBannerRejected: 'Das IMI hat Ihren Antrag abgelehnt.',
+  approvalBannerRejected: 'Ein Admin hat Ihren Antrag abgelehnt.',
   approvalBannerCreatedAt: 'Erstellt am {date}',
   approvalBannerSubmittedAt: 'Eingereicht am {date}',
   approvalBannerApprovedAt: 'Genehmigt am {date}',
@@ -2239,7 +2239,7 @@ export const de: Record<TranslationKey, string> = {
   helpS_start_title: 'Erste Schritte',
   helpS_start_toc: 'Erste Schritte',
   helpS_start_0:
-    'Das Portal verwaltet den Eintrag Ihres Standorts in der DSF-Allow-List: wer Sie sind, wie Sie erreichbar sind, wo Ihr DSF-FHIR-Server läuft und welches Zertifikat er verwendet. Alles wird auf einer Seite bearbeitet, und nichts wird für andere Standorte sichtbar, bevor das IMI es freigegeben hat.',
+    'Das Portal verwaltet den Eintrag Ihres Standorts in der DSF-Allow-List: wer Sie sind, wie Sie erreichbar sind, wo Ihr DSF-FHIR-Server läuft und welches Zertifikat er verwendet. Alles wird auf einer Seite bearbeitet, und nichts wird für andere Standorte sichtbar, bevor Admins es freigegeben haben.',
   helpS_start_1_0: 'Legen Sie Ihre DSF-Instanz in der Seitenleiste an oder öffnen Sie sie.',
   helpS_start_1_1: 'Erfassen Sie die Organisation.',
   helpS_start_1_2: 'Ergänzen Sie mindestens einen Kontakt mit der Rolle MEDIC.',
@@ -2258,7 +2258,7 @@ export const de: Record<TranslationKey, string> = {
   helpS_contacts_title: 'Kontakte',
   helpS_contacts_toc: 'Kontakte',
   helpS_contacts_0:
-    'Kontakte sind die Personen, an die sich das IMI und andere Standorte wenden können. Jeder Kontakt hat eine oder mehrere Rollen. Vor dem Einreichen ist mindestens ein Kontakt mit der Rolle MEDIC (der medizinische Ansprechpartner des Standorts) erforderlich.',
+    'Kontakte sind die Personen, an die sich die Admins und andere Standorte wenden können. Jeder Kontakt hat eine oder mehrere Rollen. Vor dem Einreichen ist mindestens ein Kontakt mit der Rolle MEDIC (der medizinische Ansprechpartner des Standorts) erforderlich.',
   helpS_contacts_1_0:
     'Jeder Kontakt erhält eine Bestätigungs-E-Mail; über „Bestätigung erneut senden“ fordern Sie sie bei Bedarf noch einmal an.',
   helpS_contacts_1_1:
@@ -2303,7 +2303,7 @@ export const de: Record<TranslationKey, string> = {
   helpS_approval_title: 'Einreichen und Vier-Augen-Prüfung',
   helpS_approval_toc: 'Genehmigung',
   helpS_approval_0:
-    'Änderungen wirken erst nach einer Prüfung. Sobald Ihre Daten vollständig sind, öffnen Sie die Karte „Genehmigung“ und reichen ein. Das IMI prüft den Antrag; eine zweite Person entscheidet darüber (Vier-Augen-Prinzip), sodass niemand den eigenen Antrag freigeben kann.',
+    'Änderungen wirken erst nach einer Prüfung. Sobald Ihre Daten vollständig sind, öffnen Sie die Karte „Genehmigung“ und reichen ein. Ein Admin prüft den Antrag; eine zweite Person entscheidet darüber (Vier-Augen-Prinzip), sodass niemand den eigenen Antrag freigeben kann.',
   helpS_approval_1_0:
     'Status: Entwurf, In Prüfung, Genehmigt, Abgelehnt oder Zurückgezogen. Solange ein Antrag in Prüfung ist, können Sie keinen weiteren einreichen: Ein erneuter Klick auf „Zur Genehmigung senden“ zeigt den laufenden Antrag, den Sie dort zurückziehen können.',
   helpS_approval_1_1:
@@ -2344,7 +2344,7 @@ export const de: Record<TranslationKey, string> = {
   helpS_withdrawal_title: 'Austritt aus der Allow-List',
   helpS_withdrawal_toc: 'Austritt',
   helpS_withdrawal_0:
-    'Verlässt Ihr Standort das Netzwerk, beantragen Sie den Austritt auf der Karte „Genehmigung“. Ihre Organisation wird deaktiviert; sobald das IMI den Antrag genehmigt hat, entfernen alle anderen Standorte sie aus ihrer Allow-List, samt Endpunkten und Mitgliedschaften.',
+    'Verlässt Ihr Standort das Netzwerk, beantragen Sie den Austritt auf der Karte „Genehmigung“. Ihre Organisation wird deaktiviert; sobald die Admins den Antrag genehmigt haben, entfernen alle anderen Standorte sie aus ihrer Allow-List, samt Endpunkten und Mitgliedschaften.',
   helpS_withdrawal_1:
     'Der Verlauf bewahrt den Austritt; er lässt sich später durch einen neuen Antrag wieder aufheben.',
   helpFaq_0_q: 'Warum kann ich nicht einreichen?',
