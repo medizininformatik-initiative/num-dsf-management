@@ -17,6 +17,7 @@ import { db } from '../db/connection';
 import { redis } from '../services/redis.service';
 import {
   SecondaryEmailError,
+  deleteSecondaryEmail,
   getSecondaryEmail,
   removeSecondaryEmail,
   requestSecondaryEmail,
@@ -76,7 +77,22 @@ describe('requestSecondaryEmail', () => {
     const ttl = await redis.ttl(`secondary-email:${A}`);
     expect(ttl).toBeGreaterThan(890);
     expect(ttl).toBeLessThanOrEqual(900);
-    expect(noticeMock).not.toHaveBeenCalled();
+    expect(noticeMock).toHaveBeenCalledWith(A, 'REQUESTED', SEC_A.toLowerCase());
+  });
+
+  it('a failing code write leaves no old code that could verify the new address', async () => {
+    await requestSecondaryEmail(A, SEC_A, ctx);
+    const oldCode = await sentCode();
+    const spy = jest.spyOn(redis, 'setex').mockRejectedValueOnce(new Error('redis down'));
+    try {
+      await expect(requestSecondaryEmail(A, SEC_B, ctx)).rejects.toThrow('redis down');
+    } finally {
+      spy.mockRestore();
+    }
+    await expect(verifySecondaryEmail(A, oldCode, ctx)).rejects.toMatchObject({
+      code: 'CODE_EXPIRED',
+    });
+    expect((await getSecondaryEmail(A))?.verified).toBe(false);
   });
 
   it('rejects the primary address in any case', async () => {
@@ -115,7 +131,8 @@ describe('requestSecondaryEmail', () => {
     }
     expect(rows.length).toBeGreaterThan(0);
     expect(JSON.stringify(rows)).not.toContain(code);
-    expect(JSON.stringify(rows)).not.toContain(SEC_A.toLowerCase());
+    // The audit entry names the address (traceability) but never the code.
+    expect(JSON.stringify(rows)).toContain(SEC_A.toLowerCase());
   });
 });
 
@@ -145,6 +162,17 @@ describe('verifySecondaryEmail', () => {
       code: 'CODE_EXPIRED',
     });
     expect((await getSecondaryEmail(A))?.verified).toBe(false);
+  });
+});
+
+describe('deleteSecondaryEmail', () => {
+  it('drops the row and the pending code without mailing', async () => {
+    await requestSecondaryEmail(A, SEC_A, ctx);
+    noticeMock.mockClear();
+    await deleteSecondaryEmail(A);
+    expect(await getSecondaryEmail(A)).toBeNull();
+    expect(await redis.get(`secondary-email:${A}`)).toBeNull();
+    expect(noticeMock).not.toHaveBeenCalled();
   });
 });
 

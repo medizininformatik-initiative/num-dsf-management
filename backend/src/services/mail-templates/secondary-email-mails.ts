@@ -15,12 +15,21 @@ export function renderSecondaryEmailCodeMail(code: string): RenderedMail {
   };
 }
 
-export type SecondaryEmailNoticeEvent = 'ADDED' | 'REMOVED';
+export type SecondaryEmailNoticeEvent = 'REQUESTED' | 'ADDED' | 'REMOVED';
 
 export function renderSecondaryEmailNoticeMail(
   event: SecondaryEmailNoticeEvent,
   address: string,
 ): RenderedMail {
+  if (event === 'REQUESTED') {
+    return {
+      subject: `${subjectPrefix()} Zweite E-Mail-Adresse angefragt / Second e-mail address requested`,
+      ...renderMailBody([
+        `Für Ihr Konto im DSF Allow List Portal wurde die zweite E-Mail-Adresse ${address} angefragt. Sie erhält Ihre Mails erst, wenn der Bestätigungscode eingegeben wurde. Nicht veranlasst? Dann informieren Sie bitte umgehend einen anderen Administrator.`,
+        `The second e-mail address ${address} was requested for your account in the DSF Allow List portal. It receives your mails only once the confirmation code has been entered. Not you? Please tell another administrator right away.`,
+      ]),
+    };
+  }
   const de = event === 'ADDED' ? 'hinzugefügt' : 'entfernt';
   const en = event === 'ADDED' ? 'added' : 'removed';
   return {
