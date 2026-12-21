@@ -202,26 +202,14 @@ export function ContactModal({ open, onClose, instanceId, contactId, defaultValu
           />
         </FormField>
         <FormField label={t('contactModalFieldAddress')} error={errors.addressLine?.message}>
-          <input
-            {...register('addressLine')}
-            className={inputClass}
-            placeholder={t('contactModalFieldAddressPlaceholder')}
-          />
+          <input {...register('addressLine')} className={inputClass} />
         </FormField>
         <div className="grid grid-cols-2 gap-4">
           <FormField label={t('contactModalFieldPostal')} error={errors.postalCode?.message}>
-            <input
-              {...register('postalCode')}
-              className={inputClass}
-              placeholder={t('contactModalFieldPostalPlaceholder')}
-            />
+            <input {...register('postalCode')} className={inputClass} />
           </FormField>
           <FormField label={t('contactModalFieldCity')} error={errors.city?.message}>
-            <input
-              {...register('city')}
-              className={inputClass}
-              placeholder={t('contactModalFieldCityPlaceholder')}
-            />
+            <input {...register('city')} className={inputClass} />
           </FormField>
         </div>
         <FormField label={t('contactModalFieldCountry')} error={errors.countryCode?.message}>

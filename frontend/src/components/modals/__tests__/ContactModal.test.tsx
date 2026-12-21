@@ -146,3 +146,22 @@ describe('ContactModal', () => {
     expect(inputAfter.value).toBe('new@email.de');
   });
 });
+
+describe('ContactModal placeholders', () => {
+  it('shows no example address, postal code or city in any language', () => {
+    for (const lang of ['de', 'en'] as const) {
+      act(() => useI18n.getState().setLang(lang));
+      const { container, unmount } = render(
+        <Wrapper>
+          <ContactModal open onClose={() => {}} instanceId="i1" />
+        </Wrapper>,
+      );
+      const placeholders = Array.from(
+        container.ownerDocument.querySelectorAll('[placeholder]'),
+      ).map((el) => el.getAttribute('placeholder') ?? '');
+      expect(placeholders.join('|')).not.toMatch(/heilbronn|74081|Max-Planck|undefined/i);
+      unmount();
+    }
+    act(() => useI18n.getState().setLang('de'));
+  });
+});

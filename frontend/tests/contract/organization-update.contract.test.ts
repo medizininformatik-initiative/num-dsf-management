@@ -26,9 +26,9 @@ describe('contract: PUT /organization mutates an existing record', () => {
       name: 'Update Org',
       email: 'u@x.de',
       active: true,
-      city: 'Heilbronn',
+      city: 'Münster',
     });
     const get = await api.get(`/api/v1/instances/${instanceId}/organization`);
-    expect(get.data.data.city).toBe('Heilbronn');
+    expect(get.data.data.city).toBe('Münster');
   });
 });
