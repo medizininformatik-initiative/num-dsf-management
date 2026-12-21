@@ -1,7 +1,7 @@
 /**
  * notification.service.ts – sends the notification mails (transport only; the
  * texts live in mail-templates/). Skipped under NODE_ENV=test.
- * Dependencies: nodemailer, .env (SMTP_*, MAIL_FROM, DSF_ENVIRONMENT),
+ * Dependencies: nodemailer, lib/secondaryRecipients, .env (SMTP_*, MAIL_FROM, DSF_ENVIRONMENT),
  *   mail-templates/{approval-mails,cert-mails,security-mails,approved-bundle-mail,
  *   allowlist-change-notice-mail,incident-mail}
  *
@@ -18,9 +18,11 @@
  *   sendTotpResetRequestEmail, sendAdminPromotionTargetEmail – security and four-eyes mails
  *   sendIncidentEmail            – incident register notices (admins, sites)
  *   sendContactVerificationEmail – e-mail verification link to one site contact
+ *   sendSecondaryEmailCodeEmail, sendSecondaryEmailNoticeEmail – admin second-address mails
  */
 import nodemailer from 'nodemailer';
 import { skipUndeliverableRecipients } from '../lib/mailRecipients';
+import { withSecondaryAddresses } from '../lib/secondaryRecipients';
 import {
   renderAdminApprovalResultMail,
   renderAdminFirstApprovalMail,
@@ -59,6 +61,11 @@ import {
 } from './mail-templates/allowlist-change-notice-mail';
 import { renderContactVerificationMail } from './mail-templates/contact-mails';
 import { renderIncidentMail, type IncidentMailContext } from './mail-templates/incident-mail';
+import {
+  renderSecondaryEmailCodeMail,
+  renderSecondaryEmailNoticeMail,
+  type SecondaryEmailNoticeEvent,
+} from './mail-templates/secondary-email-mails';
 import type { RenderedMail } from './mail-templates/mailCommon';
 
 export type {
@@ -90,7 +97,24 @@ const FROM = process.env.MAIL_FROM || 'noreply@dsf-allowlist.local';
 const ENV = process.env.DSF_ENVIRONMENT || 'TEST';
 
 async function deliver(to: string | string[], mail: RenderedMail): Promise<void> {
-  await transporter.sendMail({ from: FROM, to: Array.isArray(to) ? to.join(',') : to, ...mail });
+  const recipients = await withSecondaryAddresses(to);
+  await transporter.sendMail({ from: FROM, to: recipients.join(','), ...mail });
+}
+
+/** Confirmation code to the NEW second address only (never expanded: it is not yet verified). */
+export async function sendSecondaryEmailCodeEmail(to: string, code: string): Promise<void> {
+  if (IS_TEST) return;
+  await transporter.sendMail({ from: FROM, to, ...renderSecondaryEmailCodeMail(code) });
+}
+
+/** Notice to the admin's primary address that a second address was added or removed. */
+export async function sendSecondaryEmailNoticeEmail(
+  primary: string,
+  event: SecondaryEmailNoticeEvent,
+  address: string,
+): Promise<void> {
+  if (IS_TEST) return;
+  await deliver(primary, renderSecondaryEmailNoticeMail(event, address));
 }
 
 export async function sendAdminNewRequestEmail(

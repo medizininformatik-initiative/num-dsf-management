@@ -13,6 +13,7 @@ import { authRouter } from './routes/auth.routes';
 import { meRouter } from './routes/me.routes';
 import { meTotpRouter } from './routes/me-totp.routes';
 import { meMailPreferencesRouter } from './routes/me-mail-preferences.routes';
+import { meSecondaryEmailRouter } from './routes/me-secondary-email.routes';
 import { meNoticesRouter } from './routes/me-notices.routes';
 import { instancesRouter } from './routes/instances.routes';
 import { organizationRouter } from './routes/organization.routes';
@@ -150,6 +151,7 @@ app.use('/auth/me', ...(process.env.NODE_ENV !== 'test' ? [apiRateLimit] : []), 
 app.use('/api/v1/me/totp', meTotpRouter);
 // Rate-limited by the app-wide apiRateLimit on /api above.
 app.use('/api/v1/me/mail-preferences', meMailPreferencesRouter);
+app.use('/api/v1/me/secondary-email', meSecondaryEmailRouter);
 app.use('/api/v1/me/notices', meNoticesRouter);
 app.use('/auth', authRouter);
 // Public (token is the credential); has its own per-IP limiter in addition to the /api one.
