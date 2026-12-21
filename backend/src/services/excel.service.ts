@@ -67,17 +67,27 @@ async function liveEndpoints(sites: ApprovedSite[]): Promise<Map<string, Snapsho
 
 const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-const PORTAL_NAME = 'DSF Management Portal';
+export const PORTAL_NAME = 'DSF Management Portal';
+
+/** Invalid-entry counts already warned about, so a typo does not flood the log per download. */
+const warnedInvalidCounts = new Set<number>();
 
 /** The portal's own public IPs (PORTAL_IP_ADDRESSES, comma-separated), invalid entries skipped. */
 export function portalIpRows(env: NodeJS.ProcessEnv = process.env): IpRow[] {
-  const entries = (env.PORTAL_IP_ADDRESSES ?? '')
-    .split(',')
-    .map((x) => x.trim())
-    .filter((x) => x !== '');
-  const valid = entries.filter((x) => isIP(x) !== 0);
-  if (valid.length < entries.length) {
-    logger.warn(`PORTAL_IP_ADDRESSES: ${entries.length - valid.length} invalid entries skipped`);
+  const entries = [
+    ...new Set(
+      (env.PORTAL_IP_ADDRESSES ?? '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter((x) => x !== ''),
+    ),
+  ];
+  // Zone ids ("fe80::1%eth0") pass isIP but are not valid in the Apache output
+  const valid = entries.filter((x) => !x.includes('%') && isIP(x) !== 0);
+  const invalid = entries.length - valid.length;
+  if (invalid > 0 && !warnedInvalidCounts.has(invalid)) {
+    warnedInvalidCounts.add(invalid);
+    logger.warn(`PORTAL_IP_ADDRESSES: ${invalid} invalid entries skipped`);
   }
   let host = '';
   let address = '';

@@ -9,6 +9,7 @@
  * Dependencies: excel.service, ip-list-apache.service, db/connection, exceljs
  */
 import ExcelJS from 'exceljs';
+import { logger } from '../lib/logger';
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import {
@@ -16,7 +17,10 @@ import {
   generateIpAddressListExcel,
   portalIpRows,
 } from '../services/excel.service';
-import { generateIpAddressListApache } from '../services/ip-list-apache.service';
+import {
+  generateIpAddressListApache,
+  renderApacheIpList,
+} from '../services/ip-list-apache.service';
 
 describe('excel.service – generateIpAddressListExcel', () => {
   it('returns a non-empty Buffer that begins with the XLSX/zip magic bytes (PK)', async () => {
@@ -190,5 +194,42 @@ describe('excel.service – portal IP rows', () => {
     const out = (await generateIpAddressListApache()).toString('utf8');
     expect(out).toContain('# DSF Management Portal (DSF Management Portal)');
     expect(out).toContain('Require ip 128.176.232.147');
+  });
+
+  it('dedupes entries and rejects zone ids', () => {
+    expect(
+      portalIpRows({
+        PORTAL_IP_ADDRESSES: '1.1.1.1, 1.1.1.1,fe80::1%eth0,2.2.2.2',
+        FRONTEND_URL: portalUrl,
+      }).map((r) => r.ip),
+    ).toEqual(['1.1.1.1', '2.2.2.2']);
+  });
+
+  it('warns once per invalid count, without naming any value', () => {
+    const spy = jest.spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const env = { PORTAL_IP_ADDRESSES: '9.9.9.9,secret-a,secret-b,secret-c,secret-d' };
+    portalIpRows(env);
+    portalIpRows(env);
+    expect(spy).toHaveBeenCalledTimes(1);
+    const logged = JSON.stringify(spy.mock.calls);
+    expect(logged).toContain('4');
+    expect(logged).not.toMatch(/secret|9\.9\.9\.9/);
+    spy.mockRestore();
+  });
+
+  it('keeps the portal block ahead of sites that sort before its name (Apache)', () => {
+    const out = renderApacheIpList(
+      [
+        { orgIdentifier: 'charite.de', orgName: 'Charité', ip: '10.1.1.1' },
+        {
+          orgIdentifier: 'DSF Management Portal',
+          orgName: 'DSF Management Portal',
+          ip: '10.2.2.2',
+        },
+      ],
+      new Date(),
+    );
+    expect(out.indexOf('# DSF Management Portal')).toBeGreaterThan(-1);
+    expect(out.indexOf('# DSF Management Portal')).toBeLessThan(out.indexOf('# Charité'));
   });
 });

@@ -3,10 +3,10 @@
  * Same IPs as the Excel/CSV export (all allow-listed FHIR and BPE IPs). Only validated IPv4/IPv6
  * addresses (optional CIDR) are written, org names and identifiers appear on their own comment
  * line with control characters replaced, so no value can add a directive.
- * Dependencies: net, services/excel.service (loadIpRows)
+ * Dependencies: net, services/excel.service (loadIpRows, PORTAL_NAME)
  */
 import { isIP } from 'net';
-import { loadIpRows } from './excel.service';
+import { loadIpRows, PORTAL_NAME } from './excel.service';
 
 /** IPv4 or IPv6 address with an optional `/prefix` (digits only, 0-32 / 0-128); no zone ids. */
 export function isValidIpOrCidr(value: string): boolean {
@@ -39,7 +39,13 @@ export function renderApacheIpList(
     orgs.set(row.orgIdentifier, org);
   }
   const blocks = [...orgs.entries()]
-    .sort(([ai, a], [bi, b]) => text(a.name, b.name) || text(ai, bi))
+    // the portal's own block always leads, sites follow by name
+    .sort(
+      ([ai, a], [bi, b]) =>
+        Number(bi === PORTAL_NAME) - Number(ai === PORTAL_NAME) ||
+        text(a.name, b.name) ||
+        text(ai, bi),
+    )
     .map(([identifier, org]) => [
       `# ${oneLine(org.name)} (${oneLine(identifier)})`,
       ...[...org.ips].sort(text).map((ip) => `Require ip ${ip}`),
