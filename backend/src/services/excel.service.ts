@@ -1,12 +1,14 @@
 /**
  * excel.service.ts – IP Address List export as Excel and CSV (same rows and columns);
  * loadIpRows also feeds the Apache export
+ * The portal's own public IPs (PORTAL_IP_ADDRESSES) lead every format.
  * Contains ALL outgoing IPs of all organizations, as approved: per site the
  * endpoints and IPs of its latest APPROVED request (same rule as the allow
  * list), never unreviewed live edits. Sites the incident register withdraws
  * (suspended, or every certificate blocked) are left out like in the bundle.
- * Dependencies: db/connection, approved-snapshot.service, fhir.service, lib/csvExport
+ * Dependencies: net, db/connection, approved-snapshot.service, fhir.service, lib/csvExport, lib/logger
  */
+import { isIP } from 'net';
 import ExcelJS from 'exceljs';
 import { db } from '../db/connection';
 import {
@@ -20,6 +22,7 @@ import {
 } from './approved-snapshot.service';
 import { incidentWithdrawnOrganizations } from './fhir.service';
 import { toCsv } from '../lib/csvExport';
+import { logger } from '../lib/logger';
 
 export interface IpRow {
   orgIdentifier: string;
@@ -64,6 +67,38 @@ async function liveEndpoints(sites: ApprovedSite[]): Promise<Map<string, Snapsho
 
 const text = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+const PORTAL_NAME = 'DSF Management Portal';
+
+/** The portal's own public IPs (PORTAL_IP_ADDRESSES, comma-separated), invalid entries skipped. */
+export function portalIpRows(env: NodeJS.ProcessEnv = process.env): IpRow[] {
+  const entries = (env.PORTAL_IP_ADDRESSES ?? '')
+    .split(',')
+    .map((x) => x.trim())
+    .filter((x) => x !== '');
+  const valid = entries.filter((x) => isIP(x) !== 0);
+  if (valid.length < entries.length) {
+    logger.warn(`PORTAL_IP_ADDRESSES: ${entries.length - valid.length} invalid entries skipped`);
+  }
+  let host = '';
+  let address = '';
+  try {
+    const url = new URL(env.FRONTEND_URL ?? '');
+    host = url.hostname;
+    address = url.origin;
+  } catch {
+    // FRONTEND_URL unset or unparsable: endpoint columns stay empty
+  }
+  return valid.map((ip) => ({
+    orgIdentifier: PORTAL_NAME,
+    orgName: PORTAL_NAME,
+    endpointIdentifier: host,
+    endpointAddress: address,
+    ip,
+    isFhir: true,
+    isBpe: false,
+  }));
+}
+
 export async function loadIpRows(): Promise<IpRow[]> {
   // Firewall allow-list parity with fhir.service.generateFullBundle: only IPs
   // of sites that are active in their latest APPROVED request, taken from
@@ -93,12 +128,13 @@ export async function loadIpRows(): Promise<IpRow[]> {
       }
     }
   }
-  return rows.sort(
+  rows.sort(
     (a, b) =>
       text(a.orgIdentifier, b.orgIdentifier) ||
       text(a.endpointIdentifier, b.endpointIdentifier) ||
       text(a.ip, b.ip),
   );
+  return [...portalIpRows(), ...rows];
 }
 
 export async function generateIpAddressListExcel(): Promise<Buffer> {
