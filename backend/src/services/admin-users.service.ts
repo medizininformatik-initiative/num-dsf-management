@@ -18,6 +18,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { writeAuditLog } from './audit.service';
 import { revokeAllSessions } from './auth.service';
 import { deleteMailPreferences } from './admin-mail-preferences.service';
+import { deleteSecondaryEmail } from './admin-secondary-email.service';
 import { siteOfEmail } from '../lib/approvalState';
 import {
   verifyGrant,
@@ -207,6 +208,12 @@ export async function addToWhitelist(
   const email = lower(rawEmail);
   const existing = await db('email_whitelist').where({ email }).first();
   if (existing) throw new AdminUsersError('ALREADY_EXISTS', 'Email already whitelisted');
+  const usedAsSecondary = await db('admin_secondary_emails')
+    .where({ secondary_email: email })
+    .first('email');
+  if (usedAsSecondary) {
+    throw new AdminUsersError('ALREADY_EXISTS', "Email is already an admin's second address");
+  }
   await db('email_whitelist').insert({
     id: uuidv4(),
     email,
@@ -299,6 +306,8 @@ export async function demoteAdmin(
   // The admin certificates go with the grant: without them the e-mail can no
   // longer present an admin certificate at all.
   const removedCerts = await deleteGrantWithQuorumGuard(email, 'demote', demotedBy);
+  // A demoted admin can no longer manage the address, so it must stop receiving mail.
+  await deleteSecondaryEmail(email);
   await revokeAllSessions(email).catch(() => {});
   await writeAuditLog({
     userEmail: demotedBy,
@@ -335,6 +344,7 @@ export async function removeFromWhitelist(
   }
   await db('email_whitelist').where({ email }).del();
   await deleteMailPreferences(email);
+  await deleteSecondaryEmail(email);
   await revokeAllSessions(email).catch(() => {});
   await writeAuditLog({
     userEmail: removedBy,

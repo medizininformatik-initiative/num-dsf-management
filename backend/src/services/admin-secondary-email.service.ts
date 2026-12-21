@@ -3,7 +3,7 @@
  * The address is stored lower-case and unverified; a 6-digit code (SHA-256 in Redis under
  * secondary-email:<admin>, TTL 15 min, 5 attempts) sent to it proves ownership. Only a verified
  * address receives the admin's mails (see lib/secondaryRecipients); it never signs in.
- * Every change mails the primary address and is audited without the code.
+ * Every change mails the primary address and is audited (with the address, never the code).
  * Dependencies: crypto, db/connection, redis.service, notification.service, audit.service,
  * lib/logger
  */
@@ -41,21 +41,25 @@ const codeKey = (admin: string): string => `secondary-email:${admin}`;
 const attemptsKey = (admin: string): string => `secondary-email:attempts:${admin}`;
 const hashCode = (code: string): string => crypto.createHash('sha256').update(code).digest('hex');
 
-function audit(admin: string, action: string, ctx: Ctx): void {
+function audit(admin: string, action: string, secondary: string, ctx: Ctx): void {
   writeAuditLog({
     userEmail: admin,
     resourceType: 'AUTH',
     operation: action === 'secondary_email_removed' ? 'DELETE' : 'UPDATE',
-    diffJson: { action },
+    // The address is recorded so a hijacked session adding a mailbox is traceable; never the code.
+    diffJson: { action, secondary_email: secondary },
     ipAddress: ctx.ip || 'unknown',
   }).catch(() => {});
 }
 
-function notifyPrimary(primary: string, event: 'ADDED' | 'REMOVED', address: string): void {
-  sendSecondaryEmailNoticeEmail(primary, event, address).catch((err) =>
-    logger.error(
-      `[SecondaryEmail] Notice mail failed: ${err instanceof Error ? err.message : 'unknown error'}`,
-    ),
+function notifyPrimary(
+  primary: string,
+  event: 'REQUESTED' | 'ADDED' | 'REMOVED',
+  address: string,
+): void {
+  // Fixed text only: transport errors can echo the recipient address.
+  sendSecondaryEmailNoticeEmail(primary, event, address).catch(() =>
+    logger.error('[SecondaryEmail] Notice mail failed'),
   );
 }
 
@@ -98,6 +102,9 @@ export async function requestSecondaryEmail(
   const secondary = norm(secondaryEmail);
   await assertAvailable(admin, secondary);
 
+  // Drop any pending code first: if a later step fails, an older code must not verify this address.
+  await redis.del(codeKey(admin), attemptsKey(admin));
+
   const existing = await db('admin_secondary_emails')
     .where({ email: admin })
     .first('secondary_email');
@@ -119,9 +126,9 @@ export async function requestSecondaryEmail(
 
   const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
   await redis.setex(codeKey(admin), SECONDARY_CODE_TTL_SEC, hashCode(code));
-  await redis.del(attemptsKey(admin));
   await sendSecondaryEmailCodeEmail(secondary, code);
-  audit(admin, 'secondary_email_requested', ctx);
+  audit(admin, 'secondary_email_requested', secondary, ctx);
+  notifyPrimary(admin, 'REQUESTED', secondary);
 }
 
 /**
@@ -154,7 +161,7 @@ export async function verifySecondaryEmail(
   await db('admin_secondary_emails')
     .where({ email: admin })
     .update({ verified_at: db.fn.now(3) });
-  audit(admin, 'secondary_email_verified', ctx);
+  audit(admin, 'secondary_email_verified', row.secondary_email, ctx);
   notifyPrimary(admin, 'ADDED', row.secondary_email);
   return true;
 }
@@ -165,6 +172,13 @@ export async function removeSecondaryEmail(adminEmail: string, ctx: Ctx): Promis
   if (!row) return;
   await db('admin_secondary_emails').where({ email: admin }).del();
   await redis.del(codeKey(admin), attemptsKey(admin));
-  audit(admin, 'secondary_email_removed', ctx);
+  audit(admin, 'secondary_email_removed', row.secondary_email, ctx);
   notifyPrimary(admin, 'REMOVED', row.secondary_email);
+}
+
+/** Drops the row and pending code of an address that is no longer an admin (no mail, no audit). */
+export async function deleteSecondaryEmail(adminEmail: string): Promise<void> {
+  const admin = norm(adminEmail);
+  await db('admin_secondary_emails').where({ email: admin }).del();
+  await redis.del(codeKey(admin), attemptsKey(admin));
 }
