@@ -400,6 +400,17 @@ Which approval mails the signed-in admin receives. Administrators only; organiza
 | GET | /api/v1/me/mail-preferences | requireAdmin | `{ NEW_REQUEST, REMINDER, FIRST_APPROVAL, RESULT }`, each `true` (receives it) or `false`. |
 | PUT | /api/v1/me/mail-preferences | requireAdmin | Body `{ event, enabled }` → the updated map. `400 VALIDATION` for an unknown event or a non-boolean `enabled`; `409 LAST_RECIPIENT` when switching `NEW_REQUEST`, `REMINDER` or `FIRST_APPROVAL` off would leave no verified admin receiving it. Audited (`AUTH`, `UPDATE`, `action: mail_preference`). |
 
+## Own second e-mail address (`/api/v1/me/secondary-email`)
+
+Optional receive-only second address of the signed-in admin; mails to the primary address also go to it once verified. Administrators only; organization-scoped site sessions get 403.
+
+| Method | Path | Auth | Purpose |
+|--------|------|------|---------|
+| GET | /api/v1/me/secondary-email | requireAdmin | Current second address and its verification state. |
+| PUT | /api/v1/me/secondary-email | requireAdmin + fresh TOTP | Body `{ secondaryEmail }` → 204; a 6-digit code is mailed to the new address. `400` for an address equal to the primary or malformed, `409 SECONDARY_EMAIL_TAKEN` if another admin uses it. |
+| POST | /api/v1/me/secondary-email/verify | requireAdmin | Body `{ code }` → `{ verified: true }`; `400 CODE_INVALID` for a wrong code. |
+| DELETE | /api/v1/me/secondary-email | requireAdmin + fresh TOTP | Remove the second address. |
+
 ## Marketplace (read)
 
 Mounted at `/api/v1/marketplace`. `requireAuth`.
