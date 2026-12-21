@@ -1,44 +1,39 @@
 /**
- * NoticeArea.tsx – the login notices under the incident banner: URGENT first,
- * at most three visible, the rest behind a "+n more" button. Renders nothing
- * while loading, on error or without notices.
- * Dependencies: useNotices, NoticeItem, i18n store.
+ * NoticeArea.tsx – the URGENT login notices above the page content, at most two.
+ * Every other notice (and any URGENT beyond two) lives in the bell popover.
+ * The strip around the banners uses the same bar surface (glass-chrome) as the top bar and page headers, so header, banners and page header read as one block. Renders nothing while
+ * loading, on error or without urgent notices.
+ * Dependencies: useNotices, useInstance, NoticeItem, noticeText.
  */
-import { useState } from 'react';
 import { useDismissNotice, useNotices } from '../../hooks/useNotices';
-import { useI18n } from '../../stores/i18n.store';
-import type { NoticeSeverity } from '../../api/notices.api';
+import { useInstance } from '../../hooks/useInstance';
 import { NoticeItem } from './NoticeItem';
+import { sortNotices } from './noticeText';
 
-const MAX_VISIBLE = 3;
-const RANK: Record<NoticeSeverity, number> = { URGENT: 0, IMPORTANT: 1, NORMAL: 2 };
+export const MAX_BANNERS = 2;
 
 export function NoticeArea({ instanceId }: { instanceId: string | null }) {
-  const { t } = useI18n();
-  const [expanded, setExpanded] = useState(false);
   const { data } = useNotices(instanceId);
+  const { data: instance } = useInstance(instanceId);
   const dismiss = useDismissNotice(instanceId);
-  if (!data || data.length === 0) return null;
-
-  // Array.prototype.sort is stable: the server order is kept within a severity.
-  const sorted = [...data].sort((a, b) => RANK[a.severity] - RANK[b.severity]);
-  const shown = expanded ? sorted : sorted.slice(0, MAX_VISIBLE);
-  const hidden = sorted.length - shown.length;
+  const urgent = sortNotices(data ?? [])
+    .filter((n) => n.severity === 'URGENT')
+    .slice(0, MAX_BANNERS);
+  if (urgent.length === 0) return null;
 
   return (
-    <div data-testid="notice-area" className="flex shrink-0 flex-col gap-2 px-4 pt-3 xl:px-6">
-      {shown.map((n) => (
-        <NoticeItem key={n.key} notice={n} onDismiss={(k) => dismiss.mutate(k)} />
+    <div
+      data-testid="notice-area"
+      className="glass-chrome flex shrink-0 flex-col gap-2 px-4 py-3 xl:px-6"
+    >
+      {urgent.map((n) => (
+        <NoticeItem
+          key={n.key}
+          notice={n}
+          siteLabel={instance?.label}
+          onDismiss={(k) => dismiss.mutate(k)}
+        />
       ))}
-      {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => setExpanded(true)}
-          className="press-effect self-start rounded-control px-2 py-1 text-sm font-semibold underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
-        >
-          {t('noticeMore', { n: hidden })}
-        </button>
-      )}
     </div>
   );
 }
