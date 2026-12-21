@@ -23,6 +23,11 @@ import { extractApprovedIps } from '../lib/approvedIps';
 import { snapshotsDiffer } from '../lib/snapshotCompare';
 import { describeCertificate } from '../lib/certDescribe';
 import { allowListEligibility, type AllowListIneligibleReason } from '../lib/certOv';
+import { CertRuleError } from '../lib/certRuleError';
+import {
+  approvedPublishedThumbprints,
+  isApprovedPublished,
+} from './approved-cert-publication.service';
 import { syncLoginCertificatesAfterApproval } from './login-certificate-sync.service';
 import {
   allowListSection,
@@ -146,44 +151,46 @@ async function buildSnapshot(instanceId: string, trx: Knex | Knex.Transaction = 
 }
 
 /**
- * Reason of the first ineligible certificate (not OV, or personal) that the snapshot publishes
- * and the last approved snapshot did not already publish (by thumbprint): added or newly
- * published in this request; null when there is none. Ineligible certificates published before
- * stay as they are (the operator only warns).
+ * The first ineligible certificate (not OV, or personal) that the snapshot publishes and the last
+ * approved request did not already publish (SHA-256 snapshot thumbprints or the SHA-512
+ * allow-list thumbprints, case-insensitive): added or newly published in this request. Ineligible
+ * certificates published before stay as they are (the operator only warns).
  */
 async function newlyPublishedIneligible(
   trx: Knex | Knex.Transaction,
   instanceId: string,
+  organizationId: string,
   certificates: Array<{
+    id: string;
+    subject: string;
     thumbprint: string;
     publish_in_allowlist: boolean;
     allowListIneligibleReason: AllowListIneligibleReason | null;
   }>,
-): Promise<AllowListIneligibleReason | null> {
+): Promise<{ cert: (typeof certificates)[number]; reason: AllowListIneligibleReason } | null> {
   const candidates = certificates.filter(
     (c) => c.publish_in_allowlist && c.allowListIneligibleReason,
   );
   if (candidates.length === 0) return null;
-  const approved = await trx('approval_requests')
-    .where({ instance_id: instanceId, status: 'APPROVED' })
-    .orderByRaw('COALESCE(resolved_at, created_at) DESC')
-    .first('snapshot_json');
-  const previous = new Set<string>();
-  try {
-    const parsed: {
-      certificates?: Array<{ thumbprint?: string; publish_in_allowlist?: boolean }>;
-    } = approved
-      ? typeof approved.snapshot_json === 'string'
-        ? JSON.parse(approved.snapshot_json)
-        : approved.snapshot_json
-      : {};
-    for (const c of parsed.certificates ?? []) {
-      if (c.thumbprint && c.publish_in_allowlist !== false) previous.add(c.thumbprint);
+  const approved = await approvedPublishedThumbprints(instanceId, trx);
+  const pems: Array<{ thumbprint: string; pem: string }> = await trx('certificates')
+    .where({ organization_id: organizationId })
+    .whereIn(
+      'thumbprint',
+      candidates.map((c) => c.thumbprint),
+    )
+    .select('thumbprint', 'pem');
+  const pemOf = new Map(pems.map((p) => [p.thumbprint, p.pem]));
+  for (const cert of candidates) {
+    const known = isApprovedPublished(approved, {
+      thumbprint: cert.thumbprint,
+      pem: pemOf.get(cert.thumbprint) ?? '',
+    });
+    if (!known && cert.allowListIneligibleReason) {
+      return { cert, reason: cert.allowListIneligibleReason };
     }
-  } catch {
-    // An unreadable approved snapshot counts as having published nothing.
   }
-  return candidates.find((c) => !previous.has(c.thumbprint))?.allowListIneligibleReason ?? null;
+  return null;
 }
 
 /**
@@ -228,9 +235,17 @@ export async function submitApproval(instanceId: string, userEmail: string, ipAd
     ) {
       throw new Error('NO_PUBLISHED_CERTIFICATE');
     }
-    const ineligible = await newlyPublishedIneligible(trx, instanceId, snapshot.certificates);
+    const ineligible = await newlyPublishedIneligible(
+      trx,
+      instanceId,
+      snapshot.organization.identifier,
+      snapshot.certificates,
+    );
     if (ineligible) {
-      throw new Error(ineligible === 'PERSONAL' ? 'CERT_PERSONAL' : 'CERT_NOT_OV');
+      throw new CertRuleError(ineligible.reason, 'submit', {
+        certificateId: ineligible.cert.id,
+        subject: ineligible.cert.subject,
+      });
     }
     const id = uuidv4();
     const now = new Date();
