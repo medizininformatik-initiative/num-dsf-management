@@ -29,6 +29,11 @@ import {
 import { recordSystemLoginChange } from './org-login-certificates.service';
 import { isFingerprintBlocked } from './incident-blocks.service';
 import { v4 as uuidv4 } from 'uuid';
+import { CertRuleError } from '../lib/certRuleError';
+import {
+  approvedPublishedThumbprints,
+  isApprovedPublished,
+} from './approved-cert-publication.service';
 
 // Columns selected for the API-facing certificate row, before the
 // pem-to-thumbprintSha512 projection in toApiCertificates() below. A
@@ -146,9 +151,11 @@ async function toApiCertificates<
     publish_in_allowlist?: number | boolean;
     use_for_login?: number | boolean;
     possession_verified_at?: Date | string | null;
+    thumbprint?: string;
   },
 >(
   rows: T[],
+  approvedPublished: Set<string> = new Set(),
 ): Promise<
   Array<
     Omit<
@@ -167,6 +174,8 @@ async function toApiCertificates<
       useForLogin: boolean;
       /** Why the certificate may not be newly published (login-only), null when it may (lib/certOv). */
       allowListIneligibleReason: AllowListIneligibleReason | null;
+      /** The site's last approved request already publishes this certificate in the allow list. */
+      publishedInApprovedAllowList: boolean;
       thumbprintSha512: string;
       issuerDn: string;
       issuerTrusted: boolean;
@@ -200,6 +209,10 @@ async function toApiCertificates<
       publishInAllowlist: publish_in_allowlist === undefined || !!publish_in_allowlist,
       useForLogin: use_for_login === undefined || !!use_for_login,
       allowListIneligibleReason: allowListEligibility(pem).reason,
+      publishedInApprovedAllowList: isApprovedPublished(approvedPublished, {
+        thumbprint: rest.thumbprint ?? '',
+        pem,
+      }),
       // Only a certificate the clinic itself uploaded may become a login
       // certificate; unknown (NULL) counts as not uploaded by the clinic.
       uploadedByClinic: uploaded_by_admin === 0,
@@ -274,7 +287,7 @@ export async function getCertificates(instanceId: string) {
     .where({ organization_id: org.identifier })
     .select(...CERTIFICATE_COLUMNS)
     .orderBy('created_at', 'desc');
-  return toApiCertificates(rows);
+  return toApiCertificates(rows, await approvedPublishedThumbprints(instanceId));
 }
 
 /**
@@ -421,7 +434,7 @@ export async function createCertificate(
     .where({ id })
     .select(...CERTIFICATE_COLUMNS)
     .first();
-  return (await toApiCertificates([row]))[0];
+  return (await toApiCertificates([row], await approvedPublishedThumbprints(instanceId)))[0];
 }
 
 export async function deleteCertificate(
@@ -492,6 +505,12 @@ export async function renewCertificate(
       .forUpdate()
       .first();
     if (!oldCert) throw new Error('CERTIFICATE_NOT_FOUND');
+    // A published certificate is only replaced by an eligible one: the old one stays published
+    // until it expires (nothing is deleted here). A login-only certificate may be renewed by any.
+    const successor = allowListEligibility(pem);
+    if (oldCert.publish_in_allowlist && successor.reason) {
+      throw new CertRuleError(successor.reason, 'renewal', { certificateId: oldCertId, subject });
+    }
     await assertNotRegisteredElsewhere(trx, org.identifier, thumbprint, pem);
 
     // Insert new cert
@@ -543,7 +562,7 @@ export async function renewCertificate(
       .first();
     return row;
   });
-  return (await toApiCertificates([renewed]))[0];
+  return (await toApiCertificates([renewed], await approvedPublishedThumbprints(instanceId)))[0];
 }
 
 export interface CertificatePurposePatch {
@@ -557,7 +576,8 @@ export interface CertificatePurposePatch {
  * request (the approval snapshot carries both flags).
  * Side-effects: writes an UPDATE audit log with the old and new values.
  * @throws ORGANIZATION_NOT_FOUND / CERTIFICATE_NOT_FOUND
- * @throws CERT_NOT_OV / CERT_PERSONAL when publishing is switched on for an ineligible certificate.
+ * @throws CERT_NOT_OV / CERT_PERSONAL when publishing is switched on for an ineligible certificate
+ *   that the last approved request does not already publish.
  */
 export async function updateCertificatePurpose(
   instanceId: string,
@@ -572,11 +592,15 @@ export async function updateCertificatePurpose(
     .where({ id: certId, organization_id: org.identifier })
     .first();
   if (!cert) throw new Error('CERTIFICATE_NOT_FOUND');
-  // Publishing may only be switched on for an eligible certificate; switching it off is always
-  // allowed.
+  // Publishing may only be switched on for an eligible certificate, or one the last approved
+  // request already publishes (it stays published until it expires, so a misclick on "off" can be
+  // undone); switching it off is always allowed.
+  const approvedPublished = await approvedPublishedThumbprints(instanceId);
   if (patch.publishInAllowlist === true && !cert.publish_in_allowlist) {
     const { reason } = allowListEligibility(cert.pem);
-    if (reason) throw new Error(reason === 'PERSONAL' ? 'CERT_PERSONAL' : 'CERT_NOT_OV');
+    if (reason && !isApprovedPublished(approvedPublished, cert)) {
+      throw new CertRuleError(reason, 'purpose', { certificateId: certId, subject: cert.subject });
+    }
   }
   const next = {
     publish_in_allowlist:
@@ -605,5 +629,5 @@ export async function updateCertificatePurpose(
     .where({ id: certId })
     .select(...CERTIFICATE_COLUMNS)
     .first();
-  return (await toApiCertificates([row]))[0];
+  return (await toApiCertificates([row], approvedPublished))[0];
 }

@@ -16,7 +16,8 @@ export interface AllowListEligibility {
   reason: AllowListIneligibleReason | null;
 }
 
-const DNS_NAME = /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+// A wildcard name (`*.example.de`) is a DNS name too.
+const DNS_NAME = /^(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 /** Value of the first non-blank `<attr>=` RDN line of a subject/issuer, or '' when absent. */
 function attribute(dn: string, attr: string): string {
@@ -56,15 +57,5 @@ export function allowListEligibility(pem: string): AllowListEligibility {
     return { eligible: true, reason: null };
   } catch {
     return { eligible: false, reason: 'NOT_OV' };
-  }
-}
-
-/** True when the certificate subject has a non-empty O and a non-empty C. */
-export function isOvCertificate(pem: string): boolean {
-  try {
-    const { subject } = new crypto.X509Certificate(pem);
-    return attribute(subject, 'O') !== '' && attribute(subject, 'C') !== '';
-  } catch {
-    return false;
   }
 }
