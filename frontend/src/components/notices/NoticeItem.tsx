@@ -1,5 +1,4 @@
 /**
-/**
  * NoticeItem.tsx – one login notice with severity icon, title, one sentence, a
  * link button and a close button (snooze for STATE, dismiss for good for
  * EVENT). As banner (URGENT) it keeps the severity fill and is announced as an
@@ -13,23 +12,15 @@ import { useI18n } from '../../stores/i18n.store';
 import { Icon } from '../ui/Icon';
 import { noticeText } from './noticeText';
 
-const TONE: Record<NoticeSeverity, { box: string; iconClass: string; icon: string }> = {
-  URGENT: {
-    box: 'border-danger-border bg-danger-surface text-danger-fg',
-    iconClass: 'text-danger-fg',
-    icon: 'gpp_bad',
-  },
-  IMPORTANT: {
-    box: 'border-warning-border bg-warning-surface text-warning-fg',
-    iconClass: 'text-warning-fg',
-    icon: 'warning',
-  },
-  NORMAL: {
-    box: 'border-info-border bg-info-surface text-info-fg',
-    iconClass: 'text-info-fg',
-    icon: 'info',
-  },
+const TONE: Record<NoticeSeverity, { iconClass: string; icon: string }> = {
+  URGENT: { iconClass: 'text-danger-fg', icon: 'gpp_bad' },
+  IMPORTANT: { iconClass: 'text-warning-fg', icon: 'warning' },
+  NORMAL: { iconClass: 'text-info-fg', icon: 'info' },
 };
+
+/** The banner is only used for URGENT notices, so it always wears the danger fill. */
+const BANNER_BOX =
+  'rounded-control border px-3 py-2 border-danger-border bg-danger-surface text-danger-fg';
 
 const FOCUS =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]';
@@ -49,7 +40,7 @@ interface Props {
   onDismiss: (key: string) => void;
   /** Label of the active site, prefixed to site-scoped notices. */
   siteLabel?: string | null;
-  /** 'banner' announces URGENT as alert; 'row' is the plain popover entry. */
+  /** 'banner' (URGENT only) is announced as alert; 'row' is the plain popover entry. */
   variant?: 'banner' | 'row';
 }
 
@@ -62,10 +53,9 @@ export function NoticeItem({ notice, onDismiss, siteLabel, variant = 'banner' }:
   const linkClass = `press-effect shrink-0 rounded-control px-2 py-1 font-semibold underline ${FOCUS}`;
   const boxClass =
     variant === 'banner'
-      ? `rounded-control border px-3 py-2 ${tone.box}`
+      ? BANNER_BOX
       : 'rounded-control px-2 py-1.5 text-[color:var(--text-primary)]';
-  const role =
-    variant === 'banner' ? (notice.severity === 'URGENT' ? 'alert' : 'status') : undefined;
+  const role = variant === 'banner' ? 'alert' : undefined;
 
   return (
     <div
@@ -97,7 +87,8 @@ export function NoticeItem({ notice, onDismiss, siteLabel, variant = 'banner' }:
       <button
         type="button"
         title={closeLabel}
-        aria-label={closeLabel}
+        aria-label={`${closeLabel}: ${title}`}
+        data-notice-close={notice.key}
         onClick={() => onDismiss(notice.key)}
         className={`press-effect flex shrink-0 items-center rounded-control p-1 ${FOCUS}`}
       >
