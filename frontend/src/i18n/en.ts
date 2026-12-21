@@ -1843,6 +1843,7 @@ export const en = {
   shellPinToTop: 'Pin to top',
   shellUnpin: 'Unpin',
   shellNotificationsUnread: 'Notifications, {n} unread',
+  shellNotificationsOpen: 'Notifications, {n} open',
   shellCommandPalette: 'Command palette',
   shellBreadcrumb: 'Breadcrumb',
   shellEntityOrganization: 'Organization',
@@ -3058,6 +3059,8 @@ export const en = {
   noticeMore: '+{n} more',
   noticeSnooze: 'Hide for 24 hours',
   noticeDismissForever: 'Close notice',
+  noticesTitle: 'Notices',
+  noticeSite: '{site}: {text}',
   noticeOpen: 'Open',
   // AdminAnnouncementsPage
   announcementsNavLabel: 'Announcements',
