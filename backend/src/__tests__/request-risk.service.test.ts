@@ -77,10 +77,10 @@ describe('assessPendingRequests', () => {
 
   it('marks a blacklisted issuer', async () => {
     const id = uuidv4();
-    // The seeded certificates are self-signed: the issuer DN is CN=<certificate CN>.
+    // The seeded certificates are self-signed: the issuer DN is the certificate subject.
     await db('ca_blacklist').insert({
       id,
-      subject_dn: `CN=dsf-client.${sites[0].orgId}`,
+      subject_dn: `C=DE,O=Example Klinikum,CN=dsf-client.${sites[0].orgId}`,
       added_by: 'test',
       added_at: new Date(),
     });

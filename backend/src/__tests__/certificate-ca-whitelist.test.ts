@@ -63,7 +63,7 @@ describe('certificates and the CA whitelist', () => {
       '127.0.0.1',
     );
     expect(cert.issuerTrusted).toBe(false);
-    expect(cert.issuerDn).toBe(`CN=self.${site.orgId}`);
+    expect(cert.issuerDn).toBe(`C=DE,O=Example Klinikum,CN=self.${site.orgId}`);
     expect(cert).not.toHaveProperty('pem');
   });
 
