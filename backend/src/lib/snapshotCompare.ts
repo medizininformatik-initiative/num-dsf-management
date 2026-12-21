@@ -21,6 +21,9 @@ const VOLATILE_KEYS = new Set([
   'subjectDn',
   'sanDns',
   'notAfter',
+  // Derived from the PEM's subject (OV / personal check); snapshots approved before it was stored must not
+  // read as changed.
+  'allowListIneligibleReason',
   // Derived from the certificates and their use_for_login flag, which are compared themselves;
   // snapshots approved before migration 040 do not have it.
   'loginThumbprints',
