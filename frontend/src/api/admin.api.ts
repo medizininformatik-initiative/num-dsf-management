@@ -109,6 +109,15 @@ export interface PendingCounts {
 
 export type SiteFetchStatus = 'CURRENT' | 'OUTDATED' | 'NEVER';
 
+export type NoticeUrgency = 'URGENT' | 'IMPORTANT' | 'NORMAL';
+
+export interface LastChangeMail {
+  version: number;
+  urgency: NoticeUrgency;
+  mailedAt: string;
+  remindersSent: number;
+}
+
 export interface SiteFetchRow {
   organizationId: string;
   name: string;
@@ -117,6 +126,8 @@ export interface SiteFetchRow {
   lastVersion: number | null;
   via: 'DSF' | 'PORTAL' | null;
   fetchedAt: string | null;
+  lastMail: LastChangeMail | null;
+  hasContacts: boolean;
 }
 
 export interface AllowListFetchOverview {

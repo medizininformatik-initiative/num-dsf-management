@@ -33,6 +33,11 @@ const STATUS_LABEL = {
   OUTDATED: 'fetchesStatusOutdated',
   CURRENT: 'fetchesStatusCurrent',
 } as const;
+const URGENCY_LABEL = {
+  URGENT: 'fetchesUrgencyUrgent',
+  IMPORTANT: 'fetchesUrgencyImportant',
+  NORMAL: 'fetchesUrgencyNormal',
+} as const;
 const FILTER_LABEL = {
   all: 'fetchesFilterAll',
   never: STATUS_LABEL.NEVER,
@@ -74,6 +79,23 @@ export function AdminAllowListFetchesPage() {
   function viaLabel(row: SiteFetchRow): string {
     if (row.via === 'DSF') return t('fetchesViaDsf');
     if (row.via === 'PORTAL') return t('fetchesViaPortal');
+    return t('fetchesNever');
+  }
+
+  function lastMailCell(row: SiteFetchRow) {
+    const m = row.lastMail;
+    if (m) {
+      const parts = [
+        `v${m.version}`,
+        t(URGENCY_LABEL[m.urgency]),
+        formatDateTime(m.mailedAt, lang),
+      ];
+      if (m.remindersSent > 0) parts.push(t('fetchesReminder', { n: m.remindersSent }));
+      return parts.join(' · ');
+    }
+    if (!row.hasContacts) {
+      return <span className="font-medium text-warning-fg">{t('fetchesNoContact')}</span>;
+    }
     return t('fetchesNever');
   }
 
@@ -155,6 +177,7 @@ export function AdminAllowListFetchesPage() {
                       <th className="px-4 py-2 font-semibold">{t('fetchesColVersion')}</th>
                       <th className="px-4 py-2 font-semibold">{t('fetchesColVia')}</th>
                       <th className="px-4 py-2 font-semibold">{t('fetchesColFetchedAt')}</th>
+                      <th className="px-4 py-2 font-semibold">{t('fetchesColLastMail')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -188,6 +211,9 @@ export function AdminAllowListFetchesPage() {
                         <td className="px-4 py-2">{viaLabel(s)}</td>
                         <td className="px-4 py-2">
                           {s.fetchedAt ? formatDateTime(s.fetchedAt, lang) : t('fetchesNever')}
+                        </td>
+                        <td className="px-4 py-2" data-testid="fetch-last-mail">
+                          {lastMailCell(s)}
                         </td>
                       </tr>
                     ))}

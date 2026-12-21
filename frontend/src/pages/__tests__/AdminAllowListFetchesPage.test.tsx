@@ -25,6 +25,8 @@ const site = (id: string, extra: Record<string, unknown>) => ({
   lastVersion: 7,
   via: 'DSF',
   fetchedAt: '2026-05-01T10:00:00Z',
+  lastMail: null,
+  hasContacts: true,
   ...extra,
 });
 
@@ -32,8 +34,15 @@ const OVERVIEW = {
   currentVersion: 7,
   sites: [
     site('alpha', { status: 'NEVER', lastVersion: null, via: null, fetchedAt: null }),
-    site('beta', { status: 'OUTDATED', lastVersion: 5, via: 'PORTAL' }),
-    site('gamma', {}),
+    site('beta', { status: 'OUTDATED', lastVersion: 5, via: 'PORTAL', hasContacts: false }),
+    site('gamma', {
+      lastMail: {
+        version: 130,
+        urgency: 'URGENT',
+        mailedAt: '2026-12-16T05:30:00Z',
+        remindersSent: 1,
+      },
+    }),
   ],
 };
 
@@ -110,5 +119,46 @@ describe('AdminAllowListFetchesPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The fetch status could not be loaded.',
     );
+  });
+
+  it('shows the last change-notice mail with urgency, time and reminder count', async () => {
+    renderWithProviders(<AdminAllowListFetchesPage />);
+    const rows = await screen.findAllByTestId('fetch-row');
+    expect(screen.getByText('Last mail')).toBeInTheDocument();
+    const cell = within(rows[2]).getByTestId('fetch-last-mail');
+    expect(cell).toHaveTextContent(/^v130 · urgent · .*2026.* · reminder 1\/3$/);
+  });
+
+  it('omits the reminder part when none was sent and shows the urgency label', async () => {
+    api.getAllowListFetches.mockResolvedValue({
+      data: {
+        data: {
+          currentVersion: 7,
+          sites: [
+            site('delta', {
+              lastMail: {
+                version: 9,
+                urgency: 'NORMAL',
+                mailedAt: '2026-12-16T05:30:00Z',
+                remindersSent: 0,
+              },
+            }),
+          ],
+        },
+      },
+    });
+    renderWithProviders(<AdminAllowListFetchesPage />);
+    const cell = await screen.findByTestId('fetch-last-mail');
+    expect(cell).toHaveTextContent(/^v9 · normal · /);
+    expect(cell).not.toHaveTextContent('reminder');
+  });
+
+  it('warns about a missing contact address and otherwise shows a dash', async () => {
+    renderWithProviders(<AdminAllowListFetchesPage />);
+    const rows = await screen.findAllByTestId('fetch-row');
+    // beta: no mail, no contacts
+    expect(within(rows[1]).getByTestId('fetch-last-mail')).toHaveTextContent('no contact address');
+    // alpha: no mail but contacts present
+    expect(within(rows[0]).getByTestId('fetch-last-mail')).toHaveTextContent(/^—$/);
   });
 });
