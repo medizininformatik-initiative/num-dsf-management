@@ -119,7 +119,8 @@ describe('admin promotion mails', () => {
   it('requested: four-eyes fact and promotions link', () => {
     const m = renderAdminPromotionRequestedMail('new@imi.de', 'old@imi.de');
     expect(m.subject).toBe('[DSF Management · TEST] Admin-Beförderung beantragt: new@imi.de');
-    expect(m.text).toContain('old@imi.de hat beantragt, new@imi.de zum IMI-Admin zu befördern.');
+    expect(m.text).toContain('old@imi.de hat beantragt, new@imi.de zum Admin zu befördern.');
+    expect(m.text).not.toMatch(/IMI-Admin/);
     expect(m.text).toContain('Zwei Admins von verschiedenen Standorten müssen zustimmen.');
     expect(m.text).toContain('Prüfen: https://portal.example.de/app/admin/promotions');
   });
