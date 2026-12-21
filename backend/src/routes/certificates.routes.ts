@@ -48,6 +48,18 @@ function auditCertificateDenial(req: Request, err: unknown): void {
   }).catch(() => {});
 }
 
+/**
+ * Response meta of an upload or renewal: tells the client a certificate that is not OV or is
+ * personal was stored as login-only (never published in the allow list).
+ */
+function loginOnlyMeta(cert: {
+  allowListIneligibleReason: 'NOT_OV' | 'PERSONAL' | null;
+}): { loginOnlyReason: 'NOT_OV' | 'PERSONAL' } | undefined {
+  return cert.allowListIneligibleReason
+    ? { loginOnlyReason: cert.allowListIneligibleReason }
+    : undefined;
+}
+
 /** 409 when another organization holds the certificate or an incident blocked it, else 400. */
 function uploadErrorStatus(err: unknown): number {
   const code = err instanceof Error ? err.message : '';
@@ -97,7 +109,7 @@ certificatesRouter.post('/', validate(createCertificateSchema), async (req, res)
       req.ip || 'unknown',
       await isAdminCaller(req.user),
     );
-    res.status(201).json({ data: cert });
+    res.status(201).json({ data: cert, meta: loginOnlyMeta(cert) });
   } catch (err: unknown) {
     auditCertificateDenial(req, err);
     if (err instanceof Error && err.message === 'PRIVATE_KEY_REJECTED') {
@@ -206,7 +218,7 @@ certificatesRouter.post('/:cid/renew', validate(renewCertificateSchema), async (
       req.ip || 'unknown',
       await isAdminCaller(req.user),
     );
-    res.json({ data: cert });
+    res.json({ data: cert, meta: loginOnlyMeta(cert) });
   } catch (err: unknown) {
     auditCertificateDenial(req, err);
     if (err instanceof Error && err.message === 'PRIVATE_KEY_REJECTED') {
