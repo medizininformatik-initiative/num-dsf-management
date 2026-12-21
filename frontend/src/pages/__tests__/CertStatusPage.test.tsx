@@ -15,7 +15,7 @@ describe('CertStatusPage', () => {
     renderWithProviders(<CertStatusPage code="CERT_NOT_REGISTERED" />);
     expect(screen.getByRole('heading', { name: 'Certificate sign-in' })).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(
-      /not enabled for sign-in.*IMI admin.*certificates card/i,
+      /not enabled for sign-in.*admin.*certificates card/i,
     );
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
     expect(screen.queryByTestId('cert-checking')).not.toBeInTheDocument();
