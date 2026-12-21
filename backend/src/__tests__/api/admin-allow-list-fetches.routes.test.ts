@@ -23,6 +23,7 @@ let outdated: Site;
 let current: Site;
 let inactive: Site;
 let removed: Site;
+let nullUrgency: Site;
 let currentVersion = 0;
 
 const adminAuth = () => ({ Authorization: `Bearer ${getTestToken(adminEmail, adminId)}` });
@@ -33,7 +34,11 @@ interface Row {
   lastVersion: number | null;
   via: string | null;
   fetchedAt: string | null;
+  lastMail: { version: number; urgency: string; mailedAt: string; remindersSent: number } | null;
+  hasContacts: boolean;
 }
+
+const mailedAt = new Date('2026-12-16T05:30:00Z');
 
 beforeAll(async () => {
   await db('email_whitelist').insert({ id: uuidv4(), email: adminEmail, created_at: new Date() });
@@ -51,13 +56,46 @@ beforeAll(async () => {
     granted_by_b: 'SYSTEM:test',
     signature_hex: signGrant(adminEmail, grantedAt, 'SYSTEM:test', 'SYSTEM:test'),
   });
-  [never, outdated, current, inactive, removed] = await Promise.all([
+  [never, outdated, current, inactive, removed, nullUrgency] = await Promise.all([
     seedSite({ label: 'fetch-never', approval: null }),
     seedSite({ label: 'fetch-old', approval: null }),
     seedSite({ label: 'fetch-cur', approval: null }),
     seedSite({ label: 'fetch-off', approval: null, active: false }),
     seedSite({ label: 'fetch-gone', approval: null }),
+    seedSite({ label: 'fetch-nourg', approval: null }),
   ]);
+  await db('allowlist_change_notices').insert([
+    {
+      instance_id: current.instanceId,
+      version_number: 130,
+      notified_at: mailedAt,
+      urgency: 'URGENT',
+      reminders_sent: 1,
+      last_mailed_at: mailedAt,
+    },
+    {
+      instance_id: outdated.instanceId,
+      version_number: 131,
+      notified_at: mailedAt,
+      urgency: 'NORMAL',
+      reminders_sent: 0,
+      last_mailed_at: null,
+    },
+    {
+      instance_id: nullUrgency.instanceId,
+      version_number: 129,
+      notified_at: mailedAt,
+      urgency: 'NORMAL',
+      reminders_sent: 0,
+      last_mailed_at: mailedAt,
+    },
+  ]);
+  await db('contacts').insert({
+    id: uuidv4(),
+    organization_id: current.orgId,
+    types: JSON.stringify(['DSF_ADMIN']),
+    email: `contact@${current.orgId}`,
+  });
   const snap = await createSnapshot({
     triggeredBy: 'MANUAL',
     triggeredByEmail: adminEmail,
@@ -89,7 +127,19 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const sites = [never, outdated, current, inactive, removed];
+  const sites = [never, outdated, current, inactive, removed, nullUrgency];
+  await db('contacts')
+    .whereIn(
+      'organization_id',
+      sites.map((s) => s.orgId),
+    )
+    .del();
+  await db('allowlist_change_notices')
+    .whereIn(
+      'instance_id',
+      sites.map((s) => s.instanceId),
+    )
+    .del();
   await db('allowlist_fetches')
     .whereIn(
       'instance_id',
@@ -145,5 +195,28 @@ describe('GET /api/v1/admin/allow-list-fetches', () => {
       .map((r) => r.organizationId)
       .filter((id) => mine.includes(id));
     expect(order).toEqual(mine);
+  });
+
+  it('returns the last change-notice mail and whether the site has contacts', async () => {
+    const res = await request(app).get(URL).set(adminAuth());
+    const byId = new Map((res.body.data.sites as Row[]).map((r) => [r.organizationId, r]));
+    expect(byId.get(current.orgId)).toMatchObject({
+      lastMail: {
+        version: 130,
+        urgency: 'URGENT',
+        mailedAt: mailedAt.toISOString(),
+        remindersSent: 1,
+      },
+      hasContacts: true,
+    });
+    // looked at, nothing mailed (last_mailed_at NULL) -> no mail shown
+    expect(byId.get(outdated.orgId)).toMatchObject({ lastMail: null, hasContacts: false });
+    // no notice row at all
+    expect(byId.get(never.orgId)).toMatchObject({ lastMail: null, hasContacts: false });
+    // a mailed NORMAL notice (the column is NOT NULL; the service also maps NULL to NORMAL)
+    expect(byId.get(nullUrgency.orgId)?.lastMail).toMatchObject({
+      version: 129,
+      urgency: 'NORMAL',
+    });
   });
 });
