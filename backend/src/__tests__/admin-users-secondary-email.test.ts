@@ -12,6 +12,7 @@ import { redis } from '../services/redis.service';
 import { signGrant } from '../lib/adminGrants';
 import { addToWhitelist, demoteAdmin, removeFromWhitelist } from '../services/admin-users.service';
 import { withSecondaryAddresses } from '../lib/secondaryRecipients';
+import * as secondaryEmailService from '../services/admin-secondary-email.service';
 
 const SUFFIX = uuidv4().slice(0, 8);
 const ACTOR = `adm-actor-${SUFFIX}@site-q1-${SUFFIX}.example.de`;
@@ -20,7 +21,9 @@ const DEMOTE = `adm-demote-${SUFFIX}@site-q3-${SUFFIX}.example.de`;
 const REMOVE = `adm-remove-${SUFFIX}@site-q4-${SUFFIX}.example.de`;
 const SEC_D = `adm-sec-d-${SUFFIX}@func.example.de`;
 const SEC_R = `adm-sec-r-${SUFFIX}@func.example.de`;
-const ALL = [ACTOR, OTHER, DEMOTE, REMOVE];
+const DEMOTE_FAIL = `adm-demote-f-${SUFFIX}@site-q5-${SUFFIX}.example.de`;
+const REMOVE_FAIL = `adm-remove-f-${SUFFIX}@site-q6-${SUFFIX}.example.de`;
+const ALL = [ACTOR, OTHER, DEMOTE, REMOVE, DEMOTE_FAIL, REMOVE_FAIL];
 
 async function seedAdmin(email: string): Promise<void> {
   await db('email_whitelist').insert({
@@ -87,5 +90,33 @@ describe('second address and admin lifecycle', () => {
       code: 'ALREADY_EXISTS',
     });
     expect(await db('email_whitelist').where({ email: SEC_D }).first()).toBeUndefined();
+  });
+
+  describe('when the second-address cleanup throws', () => {
+    afterEach(() => jest.restoreAllMocks());
+
+    it('demotion still completes and is audited', async () => {
+      jest
+        .spyOn(secondaryEmailService, 'deleteSecondaryEmail')
+        .mockRejectedValue(new Error('ER_NO_SUCH_TABLE'));
+      await expect(demoteAdmin(DEMOTE_FAIL, ACTOR)).resolves.toBeUndefined();
+      expect(await db('admin_grants').where({ email: DEMOTE_FAIL }).first()).toBeUndefined();
+      const audit = await db('audit_logs')
+        .where({ resource_id: DEMOTE_FAIL, operation: 'DELETE' })
+        .first();
+      expect(audit).toBeDefined();
+    });
+
+    it('removal still completes and is audited', async () => {
+      jest
+        .spyOn(secondaryEmailService, 'deleteSecondaryEmail')
+        .mockRejectedValue(new Error('ER_NO_SUCH_TABLE'));
+      await expect(removeFromWhitelist(REMOVE_FAIL, ACTOR)).resolves.toBeUndefined();
+      expect(await db('email_whitelist').where({ email: REMOVE_FAIL }).first()).toBeUndefined();
+      const audit = await db('audit_logs')
+        .where({ resource_id: REMOVE_FAIL, operation: 'DELETE' })
+        .first();
+      expect(audit).toBeDefined();
+    });
   });
 });

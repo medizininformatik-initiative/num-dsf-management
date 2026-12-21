@@ -291,6 +291,15 @@ export async function unlockWhitelistEntry(
   notifyAccountChange('unlocked', email, unlockedBy, wasAdmin);
 }
 
+// Best-effort: runs after the grant or whitelist row is gone, so a failure (missing table,
+// Redis hiccup) must not skip the session revoke and the audit entry. A leftover row is
+// ignored by the mail delivery helper, which only trusts current admins.
+async function cleanupSecondaryEmail(email: string): Promise<void> {
+  await deleteSecondaryEmail(email).catch((err) =>
+    logger.warn({ err }, '[AdminUsers] secondary e-mail cleanup failed'),
+  );
+}
+
 export async function demoteAdmin(
   rawEmail: string,
   demotedBy: string,
@@ -307,7 +316,7 @@ export async function demoteAdmin(
   // longer present an admin certificate at all.
   const removedCerts = await deleteGrantWithQuorumGuard(email, 'demote', demotedBy);
   // A demoted admin can no longer manage the address, so it must stop receiving mail.
-  await deleteSecondaryEmail(email);
+  await cleanupSecondaryEmail(email);
   await revokeAllSessions(email).catch(() => {});
   await writeAuditLog({
     userEmail: demotedBy,
@@ -344,7 +353,7 @@ export async function removeFromWhitelist(
   }
   await db('email_whitelist').where({ email }).del();
   await deleteMailPreferences(email);
-  await deleteSecondaryEmail(email);
+  await cleanupSecondaryEmail(email);
   await revokeAllSessions(email).catch(() => {});
   await writeAuditLog({
     userEmail: removedBy,
