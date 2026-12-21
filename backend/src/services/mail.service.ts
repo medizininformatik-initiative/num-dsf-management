@@ -1,12 +1,13 @@
 /**
  * mail.service.ts – sends the login-code (OTP) mail via Nodemailer
- * Dependencies: nodemailer, .env (SMTP_*), mail-templates/mailCommon
+ * Dependencies: nodemailer, lib/secondaryRecipients, .env (SMTP_*), mail-templates/mailCommon
  *
  * In dev: Mailhog on port 1025 (no auth required)
  * In prod: SMTP relay (e.g. Sendgrid) via SMTP_USER + SMTP_PASS
  */
 import nodemailer from 'nodemailer';
 import { skipUndeliverableRecipients } from '../lib/mailRecipients';
+import { withSecondaryAddresses } from '../lib/secondaryRecipients';
 import { renderMailBody, subjectPrefix, type RenderedMail } from './mail-templates/mailCommon';
 
 const transporter = skipUndeliverableRecipients(
@@ -25,9 +26,10 @@ const transporter = skipUndeliverableRecipients(
 
 export async function sendOtpEmail(to: string, code: string): Promise<void> {
   const mail = renderOtpMail(code, process.env.DSF_ENVIRONMENT || 'TEST');
+  const recipients = await withSecondaryAddresses(to);
   await transporter.sendMail({
     from: process.env.MAIL_FROM || 'noreply@dsf-allowlist.local',
-    to,
+    to: recipients.join(','),
     ...mail,
   });
 }
