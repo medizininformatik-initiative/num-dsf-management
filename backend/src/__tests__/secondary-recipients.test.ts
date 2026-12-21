@@ -7,6 +7,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { signGrant } from '../lib/adminGrants';
+import { logger } from '../lib/logger';
 import { withSecondaryAddresses } from '../lib/secondaryRecipients';
 
 const SUFFIX = uuidv4().slice(0, 8);
@@ -56,6 +57,44 @@ afterAll(async () => {
   await db('admin_grants').whereIn('email', [A, B, LOCKED]).del();
   await db('email_whitelist').whereIn('email', [A, B, LOCKED]).del();
   await db.destroy();
+});
+
+describe('withSecondaryAddresses with differing collations', () => {
+  // Older databases hold tables with another collation than admin_secondary_emails; a
+  // column-vs-column comparison would fail there and silently drop the second address.
+  let original = '';
+
+  beforeAll(async () => {
+    const [rows] = (await db.raw(
+      `SELECT COLLATION_NAME AS c FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'admin_secondary_emails' AND COLUMN_NAME = 'email'`,
+    )) as [Array<{ c: string }>];
+    original = rows[0].c;
+    const wl = (await db.raw(
+      `SELECT COLLATION_NAME AS c FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'email_whitelist' AND COLUMN_NAME = 'email'`,
+    )) as [Array<{ c: string }>];
+    const other = wl[0][0].c === 'utf8mb4_unicode_ci' ? 'utf8mb4_0900_ai_ci' : 'utf8mb4_unicode_ci';
+    await db.raw(
+      `ALTER TABLE admin_secondary_emails CONVERT TO CHARACTER SET utf8mb4 COLLATE ${other}`,
+    );
+  });
+
+  afterAll(async () => {
+    await db.raw(
+      `ALTER TABLE admin_secondary_emails CONVERT TO CHARACTER SET utf8mb4 COLLATE ${original}`,
+    );
+  });
+
+  it('still expands to the verified secondary and logs no lookup failure', async () => {
+    const warn = jest.spyOn(logger, 'warn');
+    try {
+      expect(await withSecondaryAddresses([A])).toEqual([A, SEC_A]);
+      expect(warn).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe('withSecondaryAddresses', () => {
