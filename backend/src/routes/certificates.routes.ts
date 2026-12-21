@@ -32,6 +32,8 @@ const DENIAL_REASONS = new Set([
   'CA_NOT_WHITELISTED',
   'CERT_REGISTERED_ELSEWHERE',
   'CERT_BLOCKED',
+  'CERT_NOT_OV',
+  'CERT_PERSONAL',
 ]);
 
 /** Audit a refused certificate upload (never the PEM itself) without blocking the response. */
