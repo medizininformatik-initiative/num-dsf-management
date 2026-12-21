@@ -18,23 +18,34 @@ export async function withSecondaryAddresses(to: string | string[]): Promise<str
   const original = toList(to);
   if (original.length === 0) return original;
   try {
-    const rows: Array<{ secondary_email: string }> = await db('admin_secondary_emails as s')
-      .whereIn(
-        's.email',
-        original.map((a) => a.toLowerCase()),
-      )
-      .whereNotNull('s.verified_at')
-      .whereExists(db('admin_grants as g').whereRaw('LOWER(g.email) = s.email').select(db.raw('1')))
-      .whereExists(
-        db('email_whitelist as w')
-          .whereRaw('LOWER(w.email) = s.email')
-          .whereNull('w.locked_at')
-          .select(db.raw('1')),
-      )
-      .select('s.secondary_email');
+    // Only column-vs-literal comparisons: tables of older databases carry different collations,
+    // and a column-vs-column JOIN would fail there (ER_CANT_AGGREGATE_2COLLATIONS).
+    const keys = original.map((a) => a.toLowerCase());
+    const rows: Array<{ email: string; secondary_email: string }> = await db(
+      'admin_secondary_emails',
+    )
+      .whereIn('email', keys)
+      .whereNotNull('verified_at')
+      .select('email', 'secondary_email');
+    if (rows.length === 0) return original;
+    const owners = rows.map((r) => r.email.toLowerCase());
+    const marks = owners.map(() => '?').join(',');
+    const granted: string[] = await db('admin_grants')
+      .whereRaw(`LOWER(email) IN (${marks})`, owners)
+      .pluck('email');
+    const unlocked: string[] = await db('email_whitelist')
+      .whereRaw(`LOWER(email) IN (${marks})`, owners)
+      .whereNull('locked_at')
+      .pluck('email');
+    const isGranted = new Set(granted.map((e) => e.toLowerCase()));
+    const isUnlocked = new Set(unlocked.map((e) => e.toLowerCase()));
+    const admins = rows.filter((r) => {
+      const owner = r.email.toLowerCase();
+      return isGranted.has(owner) && isUnlocked.has(owner);
+    });
     const seen = new Set(original.map((a) => a.toLowerCase()));
     const result = [...original];
-    for (const { secondary_email } of rows) {
+    for (const { secondary_email } of admins) {
       const key = secondary_email.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
