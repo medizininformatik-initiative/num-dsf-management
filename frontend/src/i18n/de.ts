@@ -2087,7 +2087,7 @@ export const de: Record<TranslationKey, string> = {
   certStatusProxyNotTrusted:
     'Der Server hat Ihr Zertifikat erhalten, aber seine Proxy-Konfiguration ist unvollständig. Bitte wenden Sie sich an den IMI-Betreiber.',
   certStatusNotRegistered:
-    'Ihr Zertifikat ist für keine Anmeldung freigegeben. Bitten Sie einen IMI-Admin, es in der Zertifikatskarte Ihrer Organisation für den Login freizugeben.',
+    'Ihr Zertifikat ist für keine Anmeldung freigegeben. Bitten Sie einen Admin, es in der Zertifikatskarte Ihrer Organisation für den Login freizugeben.',
   certStatusNoInstance:
     'Diesem Zertifikat ist kein Arbeitsbereich zugeordnet. Wenden Sie sich an den IMI-Betreiber.',
   certStatusLocked: 'Dieses Konto ist gesperrt. Wenden Sie sich an den IMI-Betreiber.',
@@ -2291,7 +2291,7 @@ export const de: Record<TranslationKey, string> = {
   helpS_certificates_3_0:
     'Der Thumbprint ist eine zusammenhängende Zeichenkette aus 128 Hex-Zeichen in Kleinbuchstaben, ohne Trennzeichen.',
   helpS_certificates_login:
-    'Die Anmeldung per Zertifikat funktioniert nur mit Zertifikaten, die ein IMI-Admin für den Login freigegeben hat (Schalter „Für Login freigeben“ in der Zertifikatskarte, erkennbar am Badge „Login“). Eine solche Anmeldung sieht nur Ihre eigene Organisation und endet, sobald die Freigabe entzogen wird.',
+    'Die Anmeldung per Zertifikat funktioniert nur mit Zertifikaten, die ein Admin für den Login freigegeben hat (Schalter „Für Login freigeben“ in der Zertifikatskarte, erkennbar am Badge „Login“). Eine solche Anmeldung sieht nur Ihre eigene Organisation und endet, sobald die Freigabe entzogen wird.',
   helpS_certificates_3_1:
     'Ein als „DSF-CA“ gekennzeichneter Aussteller wird vom Produktiv-DSF akzeptiert; andere Aussteller führen zu einer Warnung.',
   helpS_memberships_title: 'Mitgliedschaften',

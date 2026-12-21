@@ -2041,7 +2041,7 @@ export const en = {
   certStatusProxyNotTrusted:
     'The server received your certificate but its proxy configuration is incomplete. Please contact the IMI operator.',
   certStatusNotRegistered:
-    'Your certificate is not enabled for sign-in. Ask an IMI admin to allow it for login in the certificates card of your organization.',
+    'Your certificate is not enabled for sign-in. Ask an admin to allow it for login in the certificates card of your organization.',
   certStatusNoInstance: 'No workspace is linked to this certificate. Contact the IMI operator.',
   certStatusLocked: 'This account is locked. Contact the IMI operator.',
   certStatusGeneric: 'Sign-in with your certificate failed. Contact the IMI operator.',
@@ -2237,7 +2237,7 @@ export const en = {
   helpS_certificates_3_0:
     'The thumbprint is one continuous string of 128 lower-case hex characters, without separators.',
   helpS_certificates_login:
-    'Signing in with a certificate works only for certificates an IMI admin allowed for login (switch "Allow for login" in the certificates card, shown as a "Login" badge). Such a login sees only your own organization, and a session ends as soon as the permission is withdrawn.',
+    'Signing in with a certificate works only for certificates an admin allowed for login (switch "Allow for login" in the certificates card, shown as a "Login" badge). Such a login sees only your own organization, and a session ends as soon as the permission is withdrawn.',
   helpS_certificates_3_1:
     'An issuer marked "DSF-CA" is accepted by the production DSF; other issuers produce a warning.',
   helpS_memberships_title: 'Memberships',
