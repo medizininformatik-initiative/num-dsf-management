@@ -14,14 +14,21 @@ import { db } from '../../db/connection';
 import { parseCertificate } from '../../services/certificate.service';
 import { sha512FingerprintFromPem } from '../../lib/certFingerprint';
 
-export function makeCertPem(cn: string): string {
+/** A self-signed test certificate; an OV one (O and C in the subject) unless `ov` is false (CN only). */
+export function makeCertPem(cn: string, ov = true): string {
   const keys = forge.pki.rsa.generateKeyPair({ bits: 1024 });
   const cert = forge.pki.createCertificate();
   cert.publicKey = keys.publicKey;
   cert.serialNumber = '01';
   cert.validity.notBefore = new Date('2024-01-01T00:00:00Z');
   cert.validity.notAfter = new Date('2035-01-01T00:00:00Z');
-  const attrs = [{ shortName: 'CN', value: cn }];
+  const attrs = ov
+    ? [
+        { shortName: 'C', value: 'DE' },
+        { shortName: 'O', value: 'Example Klinikum' },
+        { shortName: 'CN', value: cn },
+      ]
+    : [{ shortName: 'CN', value: cn }];
   cert.setSubject(attrs);
   cert.setIssuer(attrs);
   cert.sign(keys.privateKey, forge.md.sha256.create());

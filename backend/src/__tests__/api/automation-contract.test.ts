@@ -19,17 +19,20 @@ const email = `auto-${sfx}@example.de`;
 const instanceId = uuidv4();
 const oldCertId = uuidv4();
 
-function makeCert(cn: string, days: number): string {
+function makeCert(cn: string, days: number, ov = true): string {
   const keys = forge.pki.rsa.generateKeyPair({ bits: 1024 });
   const cert = forge.pki.createCertificate();
   cert.publicKey = keys.publicKey;
   cert.serialNumber = '01';
   cert.validity.notBefore = new Date(Date.now() - 86400_000);
   cert.validity.notAfter = new Date(Date.now() + days * 86400_000);
-  const attrs = [
-    { shortName: 'CN', value: cn },
-    { shortName: 'O', value: `AutoTestCA-${sfx}` },
-  ];
+  const attrs = ov
+    ? [
+        { shortName: 'CN', value: cn },
+        { shortName: 'O', value: `AutoTestCA-${sfx}` },
+        { shortName: 'C', value: 'DE' },
+      ]
+    : [{ shortName: 'CN', value: cn }];
   cert.setSubject(attrs);
   cert.setIssuer(attrs);
   cert.sign(keys.privateKey);
@@ -38,6 +41,7 @@ function makeCert(cn: string, days: number): string {
 
 const OLD_PEM = makeCert(`old.${orgId}`, 10);
 const NEW_PEM = makeCert(`new.${orgId}`, 365);
+const NON_OV_PEM = makeCert(`plain.${orgId}`, 365, false);
 const certHeaders = (pem: string) => ({
   'x-client-verify': 'SUCCESS',
   'x-client-cert': encodeURIComponent(pem),
@@ -146,6 +150,8 @@ describe('site automation contract', () => {
     expect(renewed.body.data.thumbprintSha512).toBe(sha512FingerprintFromPem(NEW_PEM));
     expect(renewed.body.data.publishInAllowlist).toBe(true);
     expect(renewed.body.data.useForLogin).toBe(true);
+    expect(renewed.body.data.allowListIneligibleReason).toBeNull();
+    expect(renewed.body.meta).toBeUndefined();
 
     // The old certificate keeps working as a login until it expires.
     const stillOk = await request(app).get('/api/v1/instances').set(auth);
@@ -171,6 +177,27 @@ describe('site automation contract', () => {
       .set(auth);
     expect(again.status).toBe(400);
     expect(again.body.error.code).toBe('APPROVAL_ALREADY_PENDING');
+  });
+
+  it('renewing with a certificate that is not OV stores it as login-only', async () => {
+    const h = certHeaders(OLD_PEM);
+    const login = await request(app).post('/auth/client-cert-login').set(h);
+    const auth = { ...h, Authorization: `Bearer ${login.body.data.accessToken}` };
+    const certs = await request(app).get(`/api/v1/instances/${instanceId}/certificates`).set(auth);
+    const published = certs.body.data.find(
+      (c: { thumbprintSha512: string }) => c.thumbprintSha512 === sha512FingerprintFromPem(NEW_PEM),
+    );
+    expect(published.publishInAllowlist).toBe(true);
+
+    const renewed = await request(app)
+      .post(`/api/v1/instances/${instanceId}/certificates/${published.id}/renew`)
+      .set(auth)
+      .send({ pem: NON_OV_PEM });
+    expect(renewed.status).toBe(200);
+    expect(renewed.body.data.publishInAllowlist).toBe(false);
+    expect(renewed.body.data.useForLogin).toBe(true);
+    expect(renewed.body.data.allowListIneligibleReason).toBe('NOT_OV');
+    expect(renewed.body.meta).toEqual({ loginOnlyReason: 'NOT_OV' });
   });
 
   it('documented errors: no certificate, private key in PEM', async () => {

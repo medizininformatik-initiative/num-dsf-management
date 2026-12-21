@@ -15,6 +15,7 @@ import {
 } from './ca-whitelist.service';
 import { errMessage } from '../lib/errMessage';
 import { describeCertificate } from '../lib/certDescribe';
+import { allowListEligibility, type AllowListIneligibleReason } from '../lib/certOv';
 import {
   sha512FingerprintFromPem,
   rejectPrivateKeyMaterial,
@@ -164,6 +165,8 @@ async function toApiCertificates<
       publishInAllowlist: boolean;
       /** May log in as the organization once approved (migration 040). */
       useForLogin: boolean;
+      /** Why the certificate may not be newly published (login-only), null when it may (lib/certOv). */
+      allowListIneligibleReason: AllowListIneligibleReason | null;
       thumbprintSha512: string;
       issuerDn: string;
       issuerTrusted: boolean;
@@ -196,6 +199,7 @@ async function toApiCertificates<
       // Rows from before migration 040 count as both.
       publishInAllowlist: publish_in_allowlist === undefined || !!publish_in_allowlist,
       useForLogin: use_for_login === undefined || !!use_for_login,
+      allowListIneligibleReason: allowListEligibility(pem).reason,
       // Only a certificate the clinic itself uploaded may become a login
       // certificate; unknown (NULL) counts as not uploaded by the clinic.
       uploadedByClinic: uploaded_by_admin === 0,
@@ -368,6 +372,8 @@ async function assertNotRegisteredElsewhere(
  * @throws CA_NOT_WHITELISTED if the whitelist is enforced and the issuer is not on it.
  * @throws CERT_REGISTERED_ELSEWHERE if another organization holds the certificate.
  * @throws CERT_BLOCKED if an incident blocked the certificate.
+ * A certificate that is not an OV certificate (no O or no C in the subject) or that is a
+ * personal certificate is stored as login-only: publish_in_allowlist = 0.
  */
 export async function createCertificate(
   instanceId: string,
@@ -385,6 +391,7 @@ export async function createCertificate(
   }
   await assertIssuerAllowed(issuerDn);
   const id = uuidv4();
+  const { eligible } = allowListEligibility(pem);
   await db.transaction(async (trx) => {
     await assertNotRegisteredElsewhere(trx, org.identifier, thumbprint, pem);
     await trx('certificates').insert({
@@ -397,6 +404,7 @@ export async function createCertificate(
       created_at: new Date(),
       uploaded_by: userEmail,
       uploaded_by_admin: uploadedByAdmin ? 1 : 0,
+      publish_in_allowlist: eligible ? 1 : 0,
     });
     await linkUploadedCertificate(trx, org.identifier, id, pem, validUntil);
   });
@@ -498,8 +506,9 @@ export async function renewCertificate(
       created_at: new Date(),
       uploaded_by: userEmail,
       uploaded_by_admin: uploadedByAdmin ? 1 : 0,
-      // The successor keeps what the replaced certificate was used for.
-      publish_in_allowlist: oldCert.publish_in_allowlist,
+      // The successor keeps what the replaced certificate was used for, except that an
+      // ineligible certificate (not OV, or personal) is never published.
+      publish_in_allowlist: allowListEligibility(pem).eligible ? oldCert.publish_in_allowlist : 0,
       use_for_login: oldCert.use_for_login,
     });
 
@@ -548,6 +557,7 @@ export interface CertificatePurposePatch {
  * request (the approval snapshot carries both flags).
  * Side-effects: writes an UPDATE audit log with the old and new values.
  * @throws ORGANIZATION_NOT_FOUND / CERTIFICATE_NOT_FOUND
+ * @throws CERT_NOT_OV / CERT_PERSONAL when publishing is switched on for an ineligible certificate.
  */
 export async function updateCertificatePurpose(
   instanceId: string,
@@ -562,6 +572,12 @@ export async function updateCertificatePurpose(
     .where({ id: certId, organization_id: org.identifier })
     .first();
   if (!cert) throw new Error('CERTIFICATE_NOT_FOUND');
+  // Publishing may only be switched on for an eligible certificate; switching it off is always
+  // allowed.
+  if (patch.publishInAllowlist === true && !cert.publish_in_allowlist) {
+    const { reason } = allowListEligibility(cert.pem);
+    if (reason) throw new Error(reason === 'PERSONAL' ? 'CERT_PERSONAL' : 'CERT_NOT_OV');
+  }
   const next = {
     publish_in_allowlist:
       patch.publishInAllowlist === undefined
