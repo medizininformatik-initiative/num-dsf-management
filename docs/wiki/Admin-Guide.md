@@ -338,6 +338,8 @@ Per certificate a site sets whether its thumbprint is **published in the allow l
 it is **used for login** (`publish_in_allowlist`, `use_for_login`; certificate card or
 `PATCH .../certificates/:cid/purpose`). Both apply with the next approved request.
 
+Only a certificate that is an **OV certificate** (the subject has an organization `O` and a country `C`) and is **not a personal certificate** (the issuer CN contains "S/MIME", or there is no DNS name in the SAN and the CN is not a DNS name) can be newly published. Any other certificate may still be used for login; the portal stores it as login only (`publish_in_allowlist = 0`) on upload and renewal, refuses to switch publishing on (`CERT_NOT_OV`, `CERT_PERSONAL`) and refuses an approval request that newly publishes one. Certificates that are already published stay published until they expire: the certificate card and the request review only show a notice (`allowListIneligibleReason`: `NOT_OV` or `PERSONAL`), nothing is filtered or migrated.
+
 CA Lists (`/app/admin/ca-blacklist`): the **blacklist** rejects uploads and renewals from a
 distrusted CA (`CA_BLACKLISTED`); the **whitelist** holds the CAs the DSF accepts (seeded with the
 DSF 2.1.1 defaults). Other issuers are flagged and, with `CA_WHITELIST_ENFORCE=true`, rejected
