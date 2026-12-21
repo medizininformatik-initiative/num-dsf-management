@@ -4,7 +4,7 @@
  * Dependencies: node-forge, lib/certOv
  */
 import forge from 'node-forge';
-import { allowListEligibility, isOvCertificate } from '../lib/certOv';
+import { allowListEligibility } from '../lib/certOv';
 
 type Attr = { shortName: string; value: string };
 
@@ -38,37 +38,39 @@ const o: Attr = { shortName: 'O', value: 'Example Klinikum' };
 const c: Attr = { shortName: 'C', value: 'DE' };
 const host = 'dsf.example.de';
 
-describe('isOvCertificate', () => {
-  it('is true with O and C', () => {
-    expect(isOvCertificate(pemWith({ subject: [c, o, cn(host)] }))).toBe(true);
+describe('OV check (O and C)', () => {
+  const reason = (subject: Attr[]) => allowListEligibility(pemWith({ subject })).reason;
+
+  it('is eligible with O and C', () => {
+    expect(reason([c, o, cn(host)])).toBeNull();
   });
 
-  it('is false with only a CN', () => {
-    expect(isOvCertificate(pemWith({ subject: [cn(host)] }))).toBe(false);
+  it('is NOT_OV with only a CN', () => {
+    expect(reason([cn(host)])).toBe('NOT_OV');
   });
 
-  it('is false with O but without C', () => {
-    expect(isOvCertificate(pemWith({ subject: [o, cn(host)] }))).toBe(false);
+  it('is NOT_OV with O but without C', () => {
+    expect(reason([o, cn(host)])).toBe('NOT_OV');
   });
 
-  it('is false with C but without O', () => {
-    expect(isOvCertificate(pemWith({ subject: [c, cn(host)] }))).toBe(false);
+  it('is NOT_OV with C but without O', () => {
+    expect(reason([c, cn(host)])).toBe('NOT_OV');
   });
 
-  it('is false when O is only whitespace', () => {
-    expect(
-      isOvCertificate(pemWith({ subject: [c, { shortName: 'O', value: ' ' }, cn(host)] })),
-    ).toBe(false);
+  it('is NOT_OV when O is only whitespace', () => {
+    expect(reason([c, { shortName: 'O', value: ' ' }, cn(host)])).toBe('NOT_OV');
   });
 
   it('does not mistake OU for O', () => {
-    expect(
-      isOvCertificate(pemWith({ subject: [c, { shortName: 'OU', value: 'IT' }, cn(host)] })),
-    ).toBe(false);
+    expect(reason([c, { shortName: 'OU', value: 'IT' }, cn(host)])).toBe('NOT_OV');
   });
 
-  it('is false for text that is no certificate', () => {
-    expect(isOvCertificate('not a certificate')).toBe(false);
+  it('treats text that is no certificate as NOT_OV', () => {
+    expect(allowListEligibility('not a certificate').reason).toBe('NOT_OV');
+  });
+
+  it('treats a wildcard CN as a DNS name', () => {
+    expect(reason([c, o, cn('*.example.de')])).toBeNull();
   });
 });
 

@@ -179,25 +179,83 @@ describe('site automation contract', () => {
     expect(again.body.error.code).toBe('APPROVAL_ALREADY_PENDING');
   });
 
-  it('renewing with a certificate that is not OV stores it as login-only', async () => {
-    const h = certHeaders(OLD_PEM);
-    const login = await request(app).post('/auth/client-cert-login').set(h);
-    const auth = { ...h, Authorization: `Bearer ${login.body.data.accessToken}` };
-    const certs = await request(app).get(`/api/v1/instances/${instanceId}/certificates`).set(auth);
-    const published = certs.body.data.find(
-      (c: { thumbprintSha512: string }) => c.thumbprintSha512 === sha512FingerprintFromPem(NEW_PEM),
-    );
-    expect(published.publishInAllowlist).toBe(true);
+  describe('certificates that are not OV', () => {
+    let auth: Record<string, string>;
+    const listed = async (pem: string) => {
+      const certs = await request(app)
+        .get(`/api/v1/instances/${instanceId}/certificates`)
+        .set(auth);
+      return certs.body.data.find(
+        (c: { thumbprintSha512: string }) => c.thumbprintSha512 === sha512FingerprintFromPem(pem),
+      );
+    };
 
-    const renewed = await request(app)
-      .post(`/api/v1/instances/${instanceId}/certificates/${published.id}/renew`)
-      .set(auth)
-      .send({ pem: NON_OV_PEM });
-    expect(renewed.status).toBe(200);
-    expect(renewed.body.data.publishInAllowlist).toBe(false);
-    expect(renewed.body.data.useForLogin).toBe(true);
-    expect(renewed.body.data.allowListIneligibleReason).toBe('NOT_OV');
-    expect(renewed.body.meta).toEqual({ loginOnlyReason: 'NOT_OV' });
+    beforeAll(async () => {
+      const h = certHeaders(OLD_PEM);
+      const login = await request(app).post('/auth/client-cert-login').set(h);
+      auth = { ...h, Authorization: `Bearer ${login.body.data.accessToken}` };
+    });
+
+    it('refuses renewing a published certificate with one that is not OV', async () => {
+      const published = await listed(NEW_PEM);
+      expect(published.publishInAllowlist).toBe(true);
+      const refused = await request(app)
+        .post(`/api/v1/instances/${instanceId}/certificates/${published.id}/renew`)
+        .set(auth)
+        .send({ pem: NON_OV_PEM });
+      expect(refused.status).toBe(400);
+      expect(refused.body.error.code).toBe('CERT_NOT_OV');
+      expect(refused.body.error.message).toMatch(/stays published until it expires/);
+      expect(refused.body.error.details).toMatchObject({ certificateId: published.id });
+      // Nothing was deleted or replaced.
+      expect((await listed(NEW_PEM)).publishInAllowlist).toBe(true);
+    });
+
+    it('stores the successor of a login-only certificate as login-only', async () => {
+      const published = await listed(NEW_PEM);
+      const off = await request(app)
+        .patch(`/api/v1/instances/${instanceId}/certificates/${published.id}/purpose`)
+        .set(auth)
+        .send({ publishInAllowlist: false });
+      expect(off.status).toBe(200);
+      const renewed = await request(app)
+        .post(`/api/v1/instances/${instanceId}/certificates/${published.id}/renew`)
+        .set(auth)
+        .send({ pem: NON_OV_PEM });
+      expect(renewed.status).toBe(200);
+      expect(renewed.body.data.publishInAllowlist).toBe(false);
+      expect(renewed.body.data.useForLogin).toBe(true);
+      expect(renewed.body.data.allowListIneligibleReason).toBe('NOT_OV');
+      expect(renewed.body.meta).toEqual({ loginOnlyReason: 'NOT_OV' });
+    });
+
+    it('answers 400 CERT_NOT_OV with the certificate when publishing is switched on', async () => {
+      const cert = await listed(NON_OV_PEM);
+      const res = await request(app)
+        .patch(`/api/v1/instances/${instanceId}/certificates/${cert.id}/purpose`)
+        .set(auth)
+        .send({ publishInAllowlist: true });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('CERT_NOT_OV');
+      expect(res.body.error.message).toMatch(/only OV server certificates/);
+      expect(res.body.error.details).toMatchObject({
+        certificateId: cert.id,
+        subject: `plain.${orgId}`,
+      });
+    });
+
+    it('answers 400 CERT_NOT_OV when a submit would newly publish one', async () => {
+      const cert = await listed(NON_OV_PEM);
+      await db('approval_requests').where({ instance_id: instanceId }).del();
+      await db('certificates').where({ id: cert.id }).update({ publish_in_allowlist: 1 });
+      const res = await request(app)
+        .post(`/api/v1/instances/${instanceId}/approval/submit`)
+        .set(auth);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('CERT_NOT_OV');
+      expect(res.body.error.details).toMatchObject({ certificateId: cert.id });
+      await db('certificates').where({ id: cert.id }).update({ publish_in_allowlist: 0 });
+    });
   });
 
   it('documented errors: no certificate, private key in PEM', async () => {
