@@ -1885,6 +1885,7 @@ export const de: Record<TranslationKey, string> = {
   shellPinToTop: 'Oben anheften',
   shellUnpin: 'Anheften aufheben',
   shellNotificationsUnread: 'Benachrichtigungen, {n} ungelesen',
+  shellNotificationsOpen: 'Benachrichtigungen, {n} offen',
   shellCommandPalette: 'Befehlspalette',
   shellBreadcrumb: 'Brotkrümelnavigation',
   shellEntityOrganization: 'Organisation',
@@ -3135,6 +3136,8 @@ export const de: Record<TranslationKey, string> = {
   noticeMore: '+{n} weitere',
   noticeSnooze: 'Für 24 Stunden ausblenden',
   noticeDismissForever: 'Hinweis schließen',
+  noticesTitle: 'Hinweise',
+  noticeSite: '{site}: {text}',
   noticeOpen: 'Öffnen',
   // AdminAnnouncementsPage
   announcementsNavLabel: 'Mitteilungen',
