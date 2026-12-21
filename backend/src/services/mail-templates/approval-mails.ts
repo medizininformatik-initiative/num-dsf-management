@@ -104,7 +104,7 @@ export function renderAdminPromotionRequestedMail(
   requestedBy: string,
 ): RenderedMail {
   return build(`Admin-Beförderung beantragt: ${targetEmail}`, [
-    `${requestedBy} hat beantragt, ${targetEmail} zum IMI-Admin zu befördern. Zwei Admins von verschiedenen Standorten müssen zustimmen.`,
+    `${requestedBy} hat beantragt, ${targetEmail} zum Admin zu befördern. Zwei Admins von verschiedenen Standorten müssen zustimmen.`,
     `Prüfen: ${portalUrl()}/app/admin/promotions`,
   ]);
 }
@@ -115,7 +115,7 @@ export function renderAdminPromotionResultMail(
   reason: string | null,
 ): RenderedMail {
   const word = { APPROVED: 'genehmigt', REJECTED: 'abgelehnt', CANCELLED: 'zurückgezogen' }[status];
-  const paragraphs = [`Der Antrag, ${targetEmail} zum IMI-Admin zu befördern, wurde ${word}.`];
+  const paragraphs = [`Der Antrag, ${targetEmail} zum Admin zu befördern, wurde ${word}.`];
   if (reason) paragraphs.push(`Begründung: ${reason}`);
   return build(`Admin-Beförderung ${word}: ${targetEmail}`, paragraphs);
 }
