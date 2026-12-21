@@ -1,11 +1,11 @@
 /**
  * SecurityPage.tsx – /app/security, titled "My account": the administrator's
- * authenticator app, TAN list and e-mail notifications (MailPreferencesSection). Shows whether TOTP is active and how many TANs are left (a warning
+ * authenticator app, TAN list and e-mail notifications (MailPreferencesSection) and second e-mail address (SecondaryEmailSection). Shows whether TOTP is active and how many TANs are left (a warning
  * from 3 down), generates a new TAN list after a step-up (the old list stops
  * working) and sets up a new authenticator app, for which the current code or a
  * TAN is asked first. A new TAN list is shown once, with download and print.
  * Dependencies: useTotpStatus, useMe, meTotp.api, AdminPageHeader,
- * StepUpConfirmDialog, MailPreferencesSection, TotpCodeField, TanListPanel, TotpEnrolmentFlow, Button,
+ * StepUpConfirmDialog, MailPreferencesSection, SecondaryEmailSection, TotpCodeField, TanListPanel, TotpEnrolmentFlow, Button,
  * Icon, authMode, stepUpCode, getErrorMessage, i18n store, sonner.
  */
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { MailPreferencesSection } from '../components/admin/MailPreferencesSection';
+import { SecondaryEmailSection } from '../components/admin/SecondaryEmailSection';
 import { StepUpConfirmDialog } from '../components/admin/StepUpConfirmDialog';
 import { TotpCodeField } from '../components/admin/TotpCodeField';
 import { TanListPanel } from '../components/auth/TanListPanel';
@@ -126,6 +127,7 @@ export function SecurityPage() {
               </section>
             )}
             {me?.isAdmin && <MailPreferencesSection />}
+            {me?.isAdmin && <SecondaryEmailSection />}
           </>
         )}
 
