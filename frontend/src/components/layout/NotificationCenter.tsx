@@ -10,7 +10,7 @@
  * NoticeItem, i18n.store, lib/dateUtils, usePopover, PopoverPanel, ui/Icon,
  * ui/Button.
  */
-import { useId, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { useNotificationStore } from '../../stores/notification.store';
 import { useCanvasStore } from '../../stores/canvas.store';
 import { useDismissNotice, useNotices } from '../../hooks/useNotices';
@@ -41,6 +41,28 @@ export function NotificationCenter() {
   const severe = notices.some((n) => n.severity !== 'NORMAL');
   const count = unread + notices.length;
   const popover = usePopover();
+  const noticesRef = useRef<HTMLElement>(null);
+  const focusAfter = useRef<{ removed: string; next: string | null } | null>(null);
+
+  // A dismissed row leaves the DOM with the focus on it. Hand the focus to the
+  // next row's close button, or to the panel, so Escape keeps working.
+  useEffect(() => {
+    const pending = focusAfter.current;
+    if (!pending || notices.some((x) => x.key === pending.removed)) return;
+    focusAfter.current = null;
+    const buttons = Array.from(
+      noticesRef.current?.querySelectorAll<HTMLElement>('[data-notice-close]') ?? [],
+    );
+    const next = buttons.find((b) => b.getAttribute('data-notice-close') === pending.next);
+    (next ?? popover.panelRef.current)?.focus();
+  });
+
+  function dismissNotice(key: string) {
+    const i = notices.findIndex((x) => x.key === key);
+    const neighbour = notices[i + 1] ?? notices[i - 1];
+    focusAfter.current = { removed: key, next: neighbour?.key ?? null };
+    dismiss.mutate(key);
+  }
   const panelId = useId();
   const titleId = useId();
 
@@ -86,7 +108,7 @@ export function NotificationCenter() {
         origin="top-right"
         role="region"
         aria-labelledby={titleId}
-        className="right-0 top-full mt-2 w-80 overflow-hidden"
+        className="right-0 top-full mt-2 w-80 overflow-hidden max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto"
       >
         <div className="flex items-center justify-between gap-2 border-b border-[color:var(--border)] py-2 pl-4 pr-2">
           <h2 id={titleId} className="text-sm font-semibold text-[color:var(--text-primary)]">
@@ -107,6 +129,7 @@ export function NotificationCenter() {
         <div className="max-h-[340px] overflow-y-auto">
           {notices.length > 0 && (
             <section
+              ref={noticesRef}
               aria-label={t('noticesTitle')}
               className="border-b border-[color:var(--border)] p-2"
             >
@@ -120,7 +143,7 @@ export function NotificationCenter() {
                     notice={n}
                     variant="row"
                     siteLabel={instance?.label}
-                    onDismiss={(k) => dismiss.mutate(k)}
+                    onDismiss={dismissNotice}
                   />
                 ))}
               </div>
