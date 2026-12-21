@@ -14,6 +14,7 @@ All configuration flows through environment variables. Copy `.env.example` (deve
 - `NODE_ENV` — `production` in prod
 - `PORT` — backend HTTP port (default 3000)
 - `FRONTEND_URL` — public URL for CORS and email links
+- `PORTAL_IP_ADDRESSES` — optional, comma-separated public IPv4/IPv6 address(es) of this portal (for example `192.0.2.10,2001:db8::10`). They are listed first in the IP address list export (Excel, CSV and Apache formats), with the host of `FRONTEND_URL` as endpoint, so site firewalls can allow the portal's own traffic. No CIDR ranges; spaces and empty entries are ignored, invalid entries are skipped with a warning (count only). Unset or empty leaves the export unchanged.
 
 **Database:**
 - `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`
@@ -114,6 +115,8 @@ For a server with no git that instead unpacks a downloaded zip, see "Updating a 
 > **Upgrade note (migrations 038-041).** Apply migrations 038 to 041 (incident archive, site removal, certificate purpose, certificate block lifts) **before** the new backend starts; `scripts/update-server.sh` does this for you. With the new backend and the old schema every site login and every `/fhir` request fails with HTTP 500 (the table `certificate_block_lifts` is missing). On a hand-run `git pull` update, apply them first as described in "Database migrations".
 
 > **Upgrade note (client-certificate proxy secret).** The backend now only trusts the client-certificate headers from a proxy that proves itself with `CLIENT_CERT_PROXY_SECRET` (header `X-Proxy-Auth`). For the **cert-auth stack** (`AUTH_MODE=cert`) the backend refuses to start until the secret (32+ characters) is in `.env.prod`, and the bundled nginx needs `certs/proxy-auth.conf` containing `proxy_set_header X-Proxy-Auth "<secret>";` (`chmod 600`); without both, `scripts/update-server.sh` times out waiting for a healthy backend. Behind host Apache add the `RequestHeader set X-Proxy-Auth` include first (see "Fronting the app with your own Apache2"). In the OTP-mode stacks without a secret, certificate login and FHIR access stay off until it is set. `/health/ready` now answers loopback callers only.
+
+> **Upgrade note (migrations 047-049).** Apply migrations 047 to 049 (allow-list change notice reminders, login notices, admin second e-mail address) **before** the new backend starts; `scripts/update-server.sh` does this for you. The release-image update (`docs/RUN-FROM-IMAGE.md`) is only `up -d` and applies no migrations. With the new backend and the old schema every whitelist add fails with HTTP 500 (the table `admin_secondary_emails` is missing), removing or demoting an admin leaves the second-address cleanup undone, and the fetch overview fails with HTTP 500 (the 047 columns are missing). On a hand-run update apply them in order as described in "Database migrations": `047_*.sql`, `048_*.sql`, `049_*.sql`. All three are idempotent. Optionally set `PORTAL_IP_ADDRESSES` (see "Environment variables").
 
 ### Updating a zip-based deployment (no git on the server)
 
