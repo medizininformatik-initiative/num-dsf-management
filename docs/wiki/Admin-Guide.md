@@ -206,6 +206,10 @@ POST   /api/v1/admin/users/:email/demote  { totpCode }
 DELETE /api/v1/admin/users/:email         { totpCode }       # remove from whitelist
 ```
 
+### Second e-mail address
+
+Each admin can add one optional receive-only second e-mail address in the portal (for example a functional mailbox), confirmed with a 6-digit code sent to it. Once verified, every mail addressed to the admin's primary address also goes to the second address, including login codes. The second address can never be used to sign in, and it cannot equal the primary address or be used by another admin or as a whitelist login. Setting and removing it needs a fresh TOTP code. It is deleted when the admin is demoted or removed from the whitelist; if that cleanup fails, the removal still completes and the leftover row is ignored for delivery. In a mail to several recipients the second address is visible to the others.
+
 ### Resetting a colleague's TOTP
 
 An admin who lost their authenticator and all backup codes does not need an operator. Another admin
