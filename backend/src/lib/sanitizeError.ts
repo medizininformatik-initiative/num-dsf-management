@@ -4,6 +4,8 @@
  * Only whitelisted business error codes are passed through.
  */
 
+import { CertRuleError, type CertRuleDetails } from './certRuleError';
+
 const KNOWN_ERROR_CODES = new Set([
   'NOT_FOUND',
   'ALREADY_EXISTS',
@@ -45,7 +47,15 @@ const KNOWN_ERROR_CODES = new Set([
   'BUNDLE_CORRUPT',
 ]);
 
-export function sanitizeError(err: unknown): { code: string; message: string } {
+export function sanitizeError(err: unknown): {
+  code: string;
+  message: string;
+  details?: CertRuleDetails;
+} {
+  // A certificate-rule refusal carries a readable message and the certificate it concerns.
+  if (err instanceof CertRuleError) {
+    return { code: err.code, message: err.userMessage, details: err.details };
+  }
   const msg = err instanceof Error ? err.message : '';
   if (KNOWN_ERROR_CODES.has(msg)) {
     return { code: msg, message: msg };
