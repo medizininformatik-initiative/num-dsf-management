@@ -23,7 +23,7 @@ export async function requireImiAdmin(
     return;
   }
   if (!admin) {
-    res.status(403).json({ error: { code: 'FORBIDDEN', message: 'IMI admin access required' } });
+    res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Admin access required' } });
     return;
   }
   next();
