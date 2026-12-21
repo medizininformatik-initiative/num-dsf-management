@@ -3,11 +3,20 @@
  * listing the notification history (newest first). The popover grows from the
  * bell on thin glass and leaves faster; focus moves into it on open, Escape
  * returns to the bell, an outside click or focus leaving closes it.
- * Dependencies: notification.store, i18n.store, lib/dateUtils, usePopover,
- * PopoverPanel, ui/Icon, ui/Button.
+ * The popover starts with the login notices of the active site (all
+ * severities, each closable) above the history; the badge counts both and turns
+ * red when a notice is URGENT or IMPORTANT. Opening it never dismisses notices.
+ * Dependencies: notification.store, canvas.store, useNotices, useInstance,
+ * NoticeItem, i18n.store, lib/dateUtils, usePopover, PopoverPanel, ui/Icon,
+ * ui/Button.
  */
 import { useId, type CSSProperties } from 'react';
 import { useNotificationStore } from '../../stores/notification.store';
+import { useCanvasStore } from '../../stores/canvas.store';
+import { useDismissNotice, useNotices } from '../../hooks/useNotices';
+import { useInstance } from '../../hooks/useInstance';
+import { NoticeItem } from '../notices/NoticeItem';
+import { sortNotices } from '../notices/noticeText';
 import { useI18n } from '../../stores/i18n.store';
 import { relTime } from '../../lib/dateUtils';
 import { usePopover } from './usePopover';
@@ -24,6 +33,13 @@ const TYPE_ICON: Record<string, { icon: string; className: string }> = {
 export function NotificationCenter() {
   const { notifications, unread, markAllRead, clear } = useNotificationStore();
   const { t } = useI18n();
+  const activeInstanceId = useCanvasStore((s) => s.activeInstanceId);
+  const { data: noticeData } = useNotices(activeInstanceId);
+  const { data: instance } = useInstance(activeInstanceId);
+  const dismiss = useDismissNotice(activeInstanceId);
+  const notices = sortNotices(noticeData ?? []);
+  const severe = notices.some((n) => n.severity !== 'NORMAL');
+  const count = unread + notices.length;
   const popover = usePopover();
   const panelId = useId();
   const titleId = useId();
@@ -40,19 +56,25 @@ export function NotificationCenter() {
         type="button"
         onClick={handleToggle}
         aria-label={
-          unread > 0 ? t('shellNotificationsUnread', { n: unread }) : t('ariaNotifications')
+          notices.length > 0
+            ? t('shellNotificationsOpen', { n: count })
+            : unread > 0
+              ? t('shellNotificationsUnread', { n: unread })
+              : t('ariaNotifications')
         }
         aria-expanded={popover.open}
         aria-controls={panelId}
         className="press-effect relative inline-flex h-8 w-8 items-center justify-center rounded-control text-[color:var(--text-secondary)] hover:bg-[color:var(--bg-hover)] hover:text-[color:var(--text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--focus-ring)]"
       >
         <Icon name="notifications" size={18} className="block" />
-        {unread > 0 && (
+        {count > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-error px-1 text-2xs font-semibold leading-none text-white"
+            data-testid="bell-badge"
+            data-severe={severe || unread > 0 ? 'true' : 'false'}
+            className={`absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-2xs font-semibold leading-none text-white ${severe || unread > 0 ? 'bg-error' : 'bg-info-fg'}`}
           >
-            {unread > 9 ? '9+' : unread}
+            {count > 9 ? '9+' : count}
           </span>
         )}
       </button>
@@ -83,10 +105,33 @@ export function NotificationCenter() {
           )}
         </div>
         <div className="max-h-[340px] overflow-y-auto">
+          {notices.length > 0 && (
+            <section
+              aria-label={t('noticesTitle')}
+              className="border-b border-[color:var(--border)] p-2"
+            >
+              <h3 className="px-2 pb-1.5 text-2xs font-semibold uppercase tracking-wide text-[color:var(--text-muted)]">
+                {t('noticesTitle')}
+              </h3>
+              <div className="flex flex-col gap-1.5">
+                {notices.map((n) => (
+                  <NoticeItem
+                    key={n.key}
+                    notice={n}
+                    variant="row"
+                    siteLabel={instance?.label}
+                    onDismiss={(k) => dismiss.mutate(k)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
           {notifications.length === 0 ? (
-            <p className="px-6 py-6 text-center text-xs text-[color:var(--text-muted)]">
-              {t('noNotificationsYet')}
-            </p>
+            notices.length === 0 && (
+              <p className="px-6 py-6 text-center text-xs text-[color:var(--text-muted)]">
+                {t('noNotificationsYet')}
+              </p>
+            )
           ) : (
             <ul>
               {notifications.map((n, i) => {
