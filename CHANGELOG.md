@@ -5,6 +5,57 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.3.0...v1.4.0) (2026-12-21)
+
+
+### Features
+
+* **account:** manage the second e-mail address on the account page ([3aa1caf](https://github.com/medizininformatik-initiative/num-dsf-management/commit/3aa1cafede589c502b5af4db4b1d665a17f76a59))
+* **admin:** announcements API client and form schema ([f9bb590](https://github.com/medizininformatik-initiative/num-dsf-management/commit/f9bb59039f89dc3456bd4eddaedaea8393c53eae))
+* **admin:** expose the ids of an admin's open tasks ([77eda91](https://github.com/medizininformatik-initiative/num-dsf-management/commit/77eda91657edad56f0aad935e65bfae68b91691d))
+* **admin:** page to write and withdraw announcements ([5d78541](https://github.com/medizininformatik-initiative/num-dsf-management/commit/5d7854113faafae183c4631600a8c656c1e28bed))
+* **admin:** route and sidebar link for announcements ([7053543](https://github.com/medizininformatik-initiative/num-dsf-management/commit/7053543288ff613c4fa8a468151f8058bbd9d3f1))
+* **announcements:** admin API to publish operator announcements ([88caf40](https://github.com/medizininformatik-initiative/num-dsf-management/commit/88caf4031db22bdb16ec3749cac408820d0eb838))
+* **announcements:** service and schema for operator announcements ([24bdaac](https://github.com/medizininformatik-initiative/num-dsf-management/commit/24bdaacf9f2f24ec2c993a7a4a0cfad509c35977))
+* **api:** serve notices under /api/v1/me/notices ([c7f1945](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c7f19456c0b9da5d6d4a11037665f23b1f9ff167))
+* **db:** add admin secondary e-mail addresses ([312c34f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/312c34fdddbd655218909d69d813d0a37b1a745b))
+* **db:** add announcements and notice dismissals tables ([c92e393](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c92e393a37820f1e2ad8351b59cab5ad860fb7ca))
+* **fetches:** return the last change-notice mail per site ([8ce0e22](https://github.com/medizininformatik-initiative/num-dsf-management/commit/8ce0e229b255064de0587b292695586d42bd9799))
+* **fetches:** show the last change-notice mail in the overview ([f5a7b1a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/f5a7b1a65f1d856bef403d6ef5da68223770a265))
+* **ip-list:** list the portal's own IP addresses first ([ecff895](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ecff8958484e5dbd5ddc3fe77d9757248277fe01))
+* **mail:** also deliver admin mails to a verified second address ([a8ca874](https://github.com/medizininformatik-initiative/num-dsf-management/commit/a8ca87475de11725cdd1e2efcfb01379513cd09a))
+* **me:** let admins add a receive-only second e-mail address ([5e63fa0](https://github.com/medizininformatik-initiative/num-dsf-management/commit/5e63fa070b450096b5a245b48971e482ffe88468))
+* **notices:** compute and dismiss notices per person ([491e4c6](https://github.com/medizininformatik-initiative/num-dsf-management/commit/491e4c6c86396d2d00fa7513fc4487253ca3e73a))
+* **notices:** compute the outdated allow list notice ([165ae97](https://github.com/medizininformatik-initiative/num-dsf-management/commit/165ae9747c2a8239432b284aa361d273488a6487))
+* **notices:** flag own certificates that are not approved ([579555d](https://github.com/medizininformatik-initiative/num-dsf-management/commit/579555dbe6e8bdef40e84b23f85aa974f76a370f))
+* **notices:** flag sites without a DSF_ADMIN contact ([210ec95](https://github.com/medizininformatik-initiative/num-dsf-management/commit/210ec9574c23046b8415ee3cd42076a0ac927feb))
+* **notices:** list active operator announcements ([c926255](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c926255b69897a8950f63379bcc6c6b3cd4b037a))
+* **notices:** notice for open admin tasks ([d1e8417](https://github.com/medizininformatik-initiative/num-dsf-management/commit/d1e841722ad40586439d045a02a030922b352720))
+* **notices:** notices API client and hook ([4d684f0](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4d684f0b7193381d6fca625fa60696ebd6618416))
+* **notices:** show notices under the incident banner ([7cb632d](https://github.com/medizininformatik-initiative/num-dsf-management/commit/7cb632d3764ad826e987c69463962ccb3c78ac45))
+
+
+### Bug Fixes
+
+* **admin:** make second-address cleanup best-effort on demotion and removal ([185166a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/185166afd55c8f3728d2d299856ca96198867ae4))
+* **api:** call the portal role Admin in the access error ([495fd90](https://github.com/medizininformatik-initiative/num-dsf-management/commit/495fd9069ad09009eb5f9e1b2ed05580ca9b4056))
+* **contacts:** drop the Heilbronn example placeholders ([a944599](https://github.com/medizininformatik-initiative/num-dsf-management/commit/a94459954888dd2c23e3359351331aa1201cd8fa))
+* **i18n:** call the portal role Admin instead of IMI admin ([4266f26](https://github.com/medizininformatik-initiative/num-dsf-management/commit/4266f2649d1cdb91f166b05aeebc053c802ff179))
+* **i18n:** name the admins instead of the IMI as reviewers of requests ([3884dad](https://github.com/medizininformatik-initiative/num-dsf-management/commit/3884dadb3c151dde374a1931bdfe993898b4c8b9))
+* **ip-list:** keep the portal first in the Apache export and dedupe its IPs ([5f2086a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/5f2086afe7a0a079678fc9eeca6d982278309752))
+* **mail:** call the portal role Admin in approval mails ([3cffee6](https://github.com/medizininformatik-initiative/num-dsf-management/commit/3cffee6f5cf3b6ca3edeb71e755fe6c67f43e7cc))
+* **mail:** call the portal role Admin in the second-address mails ([a4b8184](https://github.com/medizininformatik-initiative/num-dsf-management/commit/a4b8184e0b48a408601d02e012afe9bd251f0bbc))
+* **mail:** look up second addresses without cross-table collation comparisons ([21b8c35](https://github.com/medizininformatik-initiative/num-dsf-management/commit/21b8c351989cdb49a465923fe73b86ba9e20b490))
+* **mail:** only add second addresses of current admins and keep recipients out of logs ([ea780f2](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ea780f2ba8fca483c1192a95541fff33f764ee71))
+* **mail:** use the nominative in the signature line ([671c69b](https://github.com/medizininformatik-initiative/num-dsf-management/commit/671c69b28e911a14f8764c9c07807b10dec7294a))
+* **me:** drop the second address with the admin, audit and announce changes, refuse it as a login ([c4e1059](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c4e1059438068ba26fa8cedc58f3d3f0aa81b01d))
+* **notices:** evict stale allow list notice cache entries and cache failures briefly ([ed44153](https://github.com/medizininformatik-initiative/num-dsf-management/commit/ed4415373ff905ade68efc82eef2a365cc71dcb2))
+* **notices:** judge certificates by id against legacy approved snapshots ([88261f9](https://github.com/medizininformatik-initiative/num-dsf-management/commit/88261f9b41fae026202e968ab3a4edac1612f287))
+* **notices:** name the admin task counts and use lowercase du-pronouns ([80149db](https://github.com/medizininformatik-initiative/num-dsf-management/commit/80149db67fede18d57d30be93cf0d67569e3b4bb))
+* **notices:** refresh the notice banner after announcement changes ([0d15cce](https://github.com/medizininformatik-initiative/num-dsf-management/commit/0d15cce5580ffa5023842336dd38f25118e9015e))
+* **notices:** restrict external notice links to http(s) and word certificate notices without a subject ([0cf63e3](https://github.com/medizininformatik-initiative/num-dsf-management/commit/0cf63e34a22e35d4e28d15a45158a008b2f165a9))
+* **notices:** treat an unchanged site view as a normal outdated notice ([c3b3611](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c3b3611429b82df92fa8f341a9fc32342d4d432f))
+
 ## [1.3.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.2.0...v1.3.0) (2026-12-14)
 
 
