@@ -158,9 +158,13 @@ export async function sendAdminFirstApprovalEmail(
   orgName: string,
   orgId: string,
   firstApproverEmail: string,
+  silentConsent: boolean,
 ): Promise<void> {
   if (adminEmails.length === 0 || IS_TEST) return;
-  await deliver(adminEmails, renderAdminFirstApprovalMail(orgName, orgId, firstApproverEmail));
+  await deliver(
+    adminEmails,
+    renderAdminFirstApprovalMail(orgName, orgId, firstApproverEmail, silentConsent),
+  );
 }
 
 export async function sendSiteApprovalResultEmail(

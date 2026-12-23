@@ -1,6 +1,6 @@
 /**
  * approval.routes.ts – Tenant-side approval submission + status
- * Dependencies: auth.middleware, instance.middleware, approval.service, sanitizeError
+ * Dependencies: auth.middleware, instance.middleware, approval.service, sanitizeError, lib/isAdmin
  *
  * Endpoints (requireAuth + requireInstanceOwnership):
  *   POST /instances/:id/approval/submit
@@ -16,6 +16,7 @@ import { requireInstanceOwnership } from '../middleware/instance.middleware';
 import * as svc from '../services/approval.service';
 import { sanitizeError } from '../lib/sanitizeError';
 import { asyncHandler } from '../lib/asyncHandler';
+import { isAdminCaller } from '../lib/isAdmin';
 
 export const approvalRouter = Router({ mergeParams: true });
 
@@ -25,6 +26,7 @@ approvalRouter.post('/submit', requireAuth, requireInstanceOwnership, async (req
       req.instance!.id,
       req.user!.email,
       req.ip || 'unknown',
+      await isAdminCaller(req.user),
     );
     res.json({ data: request });
   } catch (err: unknown) {

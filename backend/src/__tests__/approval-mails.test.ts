@@ -46,14 +46,22 @@ describe('admin approval mails', () => {
   });
 
   it('first approval: uses the configured silent-consent period', () => {
-    expect(renderAdminFirstApprovalMail('Klinik A', 'klinik-a.de', 'x@imi.de').text).toContain(
-      'nach 7 Tagen als genehmigt',
-    );
+    expect(
+      renderAdminFirstApprovalMail('Klinik A', 'klinik-a.de', 'x@imi.de', true).text,
+    ).toContain('nach 7 Tagen als genehmigt');
     process.env.APPROVAL_SILENT_CONSENT_DAYS = '14';
-    const m = renderAdminFirstApprovalMail('Klinik A', 'klinik-a.de', 'x@imi.de');
+    const m = renderAdminFirstApprovalMail('Klinik A', 'klinik-a.de', 'x@imi.de', true);
     expect(m.subject).toBe('[DSF Management · TEST] 1 von 2 Genehmigungen: Klinik A');
     expect(m.text).toContain('x@imi.de hat den Antrag von Klinik A (klinik-a.de) genehmigt.');
     expect(m.text).toContain('nach 14 Tagen als genehmigt');
+  });
+
+  it('first approval of an admin-submitted request: second admin required, no period', () => {
+    const m = renderAdminFirstApprovalMail('Klinik A', 'klinik-a.de', 'x@imi.de', false);
+    expect(m.text).toContain(
+      'Der Antrag wurde von einem Admin eingereicht und braucht deshalb die Genehmigung eines Admins von einem anderen Standort.',
+    );
+    expect(m.text).not.toContain('Tagen');
   });
 
   it('result: approved/rejected wording and optional reason', () => {

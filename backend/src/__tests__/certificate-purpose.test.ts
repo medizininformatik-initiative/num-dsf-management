@@ -60,7 +60,7 @@ async function seed(label: string, specs: Spec[]) {
 /** Submit and approve (the one-approval path is enough for clinic-uploaded certificates). */
 async function approve(site: Site): Promise<string> {
   await db('approval_requests').where({ instance_id: site.instanceId }).del();
-  const request = await submitApproval(site.instanceId, site.email, ip);
+  const request = await submitApproval(site.instanceId, site.email, ip, false);
   await db('approval_requests')
     .where({ id: request.id })
     .update({ status: 'APPROVED', resolved_at: new Date(), resolved_by: 'test' });
@@ -136,14 +136,14 @@ describe('submitting', () => {
       { publish: false, login: true },
       { publish: false, login: false },
     ]);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow(
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toThrow(
       'NO_PUBLISHED_CERTIFICATE',
     );
   });
 
   it('works with one published certificate, login not required', async () => {
     const { site } = await seed('purpose-pub', [{ publish: true, login: false }]);
-    const request = await submitApproval(site.instanceId, site.email, ip);
+    const request = await submitApproval(site.instanceId, site.email, ip, false);
     expect(request.status).toBe('PENDING');
   });
 });

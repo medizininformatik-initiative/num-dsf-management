@@ -328,14 +328,18 @@ describe('approval submit', () => {
     const site = await newSite('elig-submit-new');
     await insertRow(site, certPem('ov', `ov.${site.orgId}`), true);
     await insertRow(site, certPem('noO', `x.${site.orgId}`), true);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('CERT_NOT_OV');
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toThrow(
+      'CERT_NOT_OV',
+    );
   });
 
   it('refuses a request that newly publishes a personal certificate', async () => {
     const site = await newSite('elig-submit-personal');
     await insertRow(site, certPem('ov', `ov.${site.orgId}`), true);
     await insertRow(site, certPem('personal', site.orgId), true);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('CERT_PERSONAL');
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toThrow(
+      'CERT_PERSONAL',
+    );
   });
 
   it('accepts an imported site whose approved snapshot has only SHA-512 thumbprints', async () => {
@@ -355,7 +359,7 @@ describe('approval submit', () => {
         },
       },
     });
-    const request = await submitApproval(site.instanceId, site.email, ip);
+    const request = await submitApproval(site.instanceId, site.email, ip, false);
     expect(request.status).toBe('PENDING');
   });
 
@@ -363,7 +367,7 @@ describe('approval submit', () => {
     const site = await newSite('elig-submit-details');
     await insertRow(site, certPem('ov', `ov.${site.orgId}`), true);
     const id = await insertRow(site, certPem('noO', `x.${site.orgId}`), true);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toMatchObject({
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toMatchObject({
       message: 'CERT_NOT_OV',
       details: { certificateId: id, subject: `x.${site.orgId}` },
     });
@@ -385,7 +389,7 @@ describe('approval submit', () => {
         certificates: [{ thumbprint: parseCertificate(legacyPem).thumbprint }],
       }),
     });
-    const request = await submitApproval(site.instanceId, site.email, ip);
+    const request = await submitApproval(site.instanceId, site.email, ip, false);
     expect(request.status).toBe('PENDING');
   });
 });
@@ -400,7 +404,7 @@ describe('already published ineligible certificates', () => {
     await approveWith(site, {
       certificates: [{ thumbprint: parseCertificate(legacyPem).thumbprint }],
     });
-    const request = await submitApproval(site.instanceId, site.email, ip);
+    const request = await submitApproval(site.instanceId, site.email, ip, false);
     await db('approval_requests')
       .where({ id: request.id })
       .update({ status: 'APPROVED', resolved_at: new Date(Date.now() + 1000) });

@@ -47,6 +47,7 @@ adminApprovalRouter.get(
       );
       const enriched = requests.map((r: any) => ({
         ...r,
+        submitted_by_admin: !!r.submitted_by_admin,
         contactEmails: contactEmails.get(r.instance_id) ?? {},
         signatures: sigsByRequest.get(r.id) ?? [],
         risk: risks?.get(r.id) ?? null,

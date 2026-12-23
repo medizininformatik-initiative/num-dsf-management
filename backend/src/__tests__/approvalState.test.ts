@@ -21,10 +21,10 @@ describe('siteOfEmail', () => {
 
 describe('deriveStatus', () => {
   it('PENDING with no signatures', () => {
-    expect(deriveStatus([], NOW, 7)).toBe('PENDING');
+    expect(deriveStatus([], NOW, 7, true)).toBe('PENDING');
   });
   it('PENDING with 1 fresh APPROVE', () => {
-    expect(deriveStatus([sig({})], NOW, 7)).toBe('PENDING');
+    expect(deriveStatus([sig({})], NOW, 7, true)).toBe('PENDING');
   });
   it('APPROVED with 2 APPROVE from different sites', () => {
     expect(
@@ -35,6 +35,7 @@ describe('deriveStatus', () => {
         ],
         NOW,
         7,
+        true,
       ),
     ).toBe('APPROVED');
   });
@@ -47,12 +48,24 @@ describe('deriveStatus', () => {
         ],
         NOW,
         7,
+        true,
       ),
     ).toBe('PENDING');
   });
   it('APPROVED via silent consent after 7 days', () => {
     const old = new Date('2026-04-19T11:00:00Z');
-    expect(deriveStatus([sig({ signed_at: old.toISOString() })], NOW, 7)).toBe('APPROVED');
+    expect(deriveStatus([sig({ signed_at: old.toISOString() })], NOW, 7, true)).toBe('APPROVED');
+  });
+  it('without silent consent an old single APPROVE stays PENDING', () => {
+    const old = new Date('2026-04-19T11:00:00Z').toISOString();
+    expect(deriveStatus([sig({ signed_at: old })], NOW, 7, false)).toBe('PENDING');
+  });
+  it('without silent consent two sites still approve', () => {
+    const two = [
+      sig({ admin_email: 'a@imi.de', admin_site: 'imi.de' }),
+      sig({ admin_email: 'b@charite.de', admin_site: 'charite.de' }),
+    ];
+    expect(deriveStatus(two, NOW, 7, false)).toBe('APPROVED');
   });
   it('REJECTED short-circuits everything', () => {
     expect(
@@ -64,6 +77,7 @@ describe('deriveStatus', () => {
         ],
         NOW,
         7,
+        true,
       ),
     ).toBe('REJECTED');
   });

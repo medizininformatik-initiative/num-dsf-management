@@ -51,9 +51,13 @@ export function renderAdminFirstApprovalMail(
   orgName: string,
   orgId: string,
   firstApprover: string,
+  silentConsent: boolean,
 ): RenderedMail {
+  const next = silentConsent
+    ? `Es fehlt die Entscheidung eines Admins von einem anderen Standort; ohne Ablehnung gilt der Antrag nach ${silentConsentDays()} Tagen als genehmigt.`
+    : 'Der Antrag wurde von einem Admin eingereicht und braucht deshalb die Genehmigung eines Admins von einem anderen Standort.';
   return build(`1 von 2 Genehmigungen: ${orgName}`, [
-    `${firstApprover} hat den Antrag von ${orgName} (${orgId}) genehmigt. Es fehlt die Entscheidung eines Admins von einem anderen Standort; ohne Ablehnung gilt der Antrag nach ${silentConsentDays()} Tagen als genehmigt.`,
+    `${firstApprover} hat den Antrag von ${orgName} (${orgId}) genehmigt. ${next}`,
     adminLink(),
   ]);
 }

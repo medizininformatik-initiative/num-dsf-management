@@ -2,7 +2,8 @@
  * approval-silent-consent.service.ts – Daily job that promotes approval
  * requests with exactly one APPROVE signature older than the silent-consent
  * window (default 7 days, configurable via APPROVAL_SILENT_CONSENT_DAYS) to
- * APPROVED. Implements "Schweigen als Zustimmung".
+ * APPROVED. Implements "Schweigen als Zustimmung". A request submitted by an admin
+ * is never promoted by silence.
  *
  * Dependencies: db/connection, audit.service, approval-reminder.service,
  * approval.service, bundle-versions.service (dynamic), login-certificate-sync.service,
@@ -27,11 +28,12 @@ const SILENT_CONSENT_DAYS = Math.max(
 export async function runSilentConsentSweep(now: Date = new Date()): Promise<number> {
   const cutoff = new Date(now.getTime() - SILENT_CONSENT_DAYS * 86400_000);
   // Skip the multi-KB snapshot_json column — the sweep only needs the ids.
-  // A removed site's request is never promoted.
+  // A removed site's request is never promoted, nor is one submitted by an admin.
   const pending = await db('approval_requests as r')
     .join('instances as i', 'i.id', 'r.instance_id')
     .whereNull('i.removed_at')
     .where('r.status', 'PENDING')
+    .where('r.submitted_by_admin', false)
     .select('r.id as id', 'r.instance_id as instance_id');
 
   // One signature query for the whole sweep instead of one per request.

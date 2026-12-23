@@ -82,7 +82,7 @@ afterAll(async () => {
 
 describe('GET /api/v1/admin/approval/pending risk', () => {
   it('flags a first request and still checks the certificate issuer', async () => {
-    const req = await submitApproval(site.instanceId, site.email, '203.0.113.7');
+    const req = await submitApproval(site.instanceId, site.email, '203.0.113.7', false);
     requestIds.push(req.id);
     const risk = await pendingRisk(req.id);
     expect(risk.firstRequest).toBe(true);
@@ -117,7 +117,7 @@ describe('GET /api/v1/admin/approval/pending risk', () => {
       ipAddress: '203.0.113.99',
     });
     await db('organizations').where({ identifier: site.orgId }).update({ name: 'Renamed Site' });
-    const req = await submitApproval(site.instanceId, site.email, '203.0.113.99');
+    const req = await submitApproval(site.instanceId, site.email, '203.0.113.99', false);
     requestIds.push(req.id);
     const risk = await pendingRisk(req.id);
     expect(risk.firstRequest).toBe(false);
@@ -151,7 +151,7 @@ describe('GET /api/v1/admin/approval/pending risk', () => {
   });
 
   it('counts a rejection of the last 30 days as context', async () => {
-    const req = await submitApproval(site.instanceId, site.email, '203.0.113.99');
+    const req = await submitApproval(site.instanceId, site.email, '203.0.113.99', false);
     requestIds.push(req.id);
     const risk = await pendingRisk(req.id);
     expect(risk.findings.map((f) => f.code)).toContain('RECENT_REJECTIONS');
@@ -176,7 +176,7 @@ describe('GET /api/v1/admin/approval/pending contactEmails', () => {
       .where({ instance_id: site.instanceId, status: 'PENDING' })
       .update({ status: 'WITHDRAWN', resolved_at: new Date() });
     try {
-      const req = await submitApproval(site.instanceId, site.email, '203.0.113.9');
+      const req = await submitApproval(site.instanceId, site.email, '203.0.113.9', false);
       requestIds.push(req.id);
       // The e-mail changes after submission; the review must show the current value.
       const current = `changed-${SUFFIX}@site-r-${SUFFIX}.example.de`;

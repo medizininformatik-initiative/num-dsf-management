@@ -35,7 +35,7 @@ beforeAll(async () => {
     created_at: new Date(),
     updated_at: new Date(),
   });
-  const request = await submitApproval(site.instanceId, site.email, '127.0.0.1');
+  const request = await submitApproval(site.instanceId, site.email, '127.0.0.1', false);
   await db('approval_requests')
     .where({ id: request.id })
     .update({ status: 'APPROVED', resolved_at: new Date() });
