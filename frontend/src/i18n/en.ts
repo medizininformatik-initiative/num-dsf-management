@@ -57,6 +57,8 @@ export const en = {
   totpNotConfigured:
     'Two-factor authentication is not set up for your account yet. Set up an authenticator app before confirming this action.',
   certStepUpFailedToast: 'Certificate re-verification failed. Reload the page and try again.',
+  requesterNotAdmin:
+    'The requester is locked or no longer an admin, so this request cannot be confirmed.',
   instances: 'Instances',
   newInstance: 'New instance',
   searchInstances: 'Search instances',

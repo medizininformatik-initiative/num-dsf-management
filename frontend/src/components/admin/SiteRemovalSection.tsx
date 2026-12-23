@@ -15,7 +15,7 @@ import {
   type InstanceRemoval,
 } from '../../api/adminInstanceRemovals.api';
 import { useToastMutation } from '../../hooks/useToastMutation';
-import { getErrorMessageForStepUp } from '../../lib/getErrorMessage';
+import { getErrorCode, getErrorMessageForStepUp } from '../../lib/getErrorMessage';
 import { StepUpConfirmDialog } from './StepUpConfirmDialog';
 import { FIELD_CLASS, LABEL_CLASS } from './fieldClasses';
 import { Button } from '../ui/Button';
@@ -103,7 +103,11 @@ export function SiteRemovalSection({ meEmail }: { meEmail: string | null }) {
       refresh();
     },
     onError: (err: unknown) =>
-      toast.error(getErrorMessageForStepUp(err, errorFallback, t('certStepUpFailedToast'))),
+      toast.error(
+        getErrorCode(err) === 'REQUESTER_NOT_ADMIN'
+          ? t('requesterNotAdmin')
+          : getErrorMessageForStepUp(err, errorFallback, t('certStepUpFailedToast')),
+      ),
   });
 
   function close() {

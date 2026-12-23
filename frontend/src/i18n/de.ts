@@ -59,6 +59,8 @@ export const de: Record<TranslationKey, string> = {
     'Die Zwei-Faktor-Authentifizierung ist für Ihr Konto noch nicht eingerichtet. Richten Sie eine Authenticator-App ein, bevor Sie diese Aktion bestätigen.',
   certStepUpFailedToast:
     'Die erneute Zertifikatsprüfung ist fehlgeschlagen. Seite neu laden und erneut versuchen.',
+  requesterNotAdmin:
+    'Die antragstellende Person ist gesperrt oder kein Admin mehr, deshalb kann dieser Antrag nicht bestätigt werden.',
   instances: 'Instanzen',
   newInstance: 'Neue Instanz',
   searchInstances: 'Instanz suchen',

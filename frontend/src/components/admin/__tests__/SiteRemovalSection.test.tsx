@@ -89,6 +89,22 @@ describe('SiteRemovalSection', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalled());
   });
 
+  it('explains a confirmation refused because of the requester', async () => {
+    api.confirm.mockRejectedValue({
+      response: { data: { error: { code: 'REQUESTER_NOT_ADMIN', message: 'raw' } } },
+    });
+    renderWithProviders(<SiteRemovalSection meEmail="b@uni-b.example.de" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm removal' }));
+    fireEvent.change(await screen.findByLabelText(/TOTP|code/i), { target: { value: '123456' } });
+    const buttons = screen.getAllByRole('button', { name: 'Confirm removal' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'The requester is locked or no longer an admin, so this request cannot be confirmed.',
+      ),
+    );
+  });
+
   it('needs a site and a reason before a request can be made, then sends the code', async () => {
     api.list.mockResolvedValue([]);
     api.request.mockResolvedValue({});
