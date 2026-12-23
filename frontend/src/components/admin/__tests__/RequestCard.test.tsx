@@ -363,8 +363,9 @@ describe('RequestCard (submitted by an admin)', () => {
   });
 
   it('words both lines in German', () => {
-    useI18n.getState().setLang('de');
-    renderWithProviders(<RequestCard request={makeRequest(byAdmin)} meEmail="op@imi.de" />);
+    renderWithProviders(<RequestCard request={makeRequest(byAdmin)} meEmail="op@imi.de" />, {
+      lang: 'de',
+    });
 
     expect(screen.getByText('Eingereicht von Admin boss@imi-a.example.de')).toBeInTheDocument();
     expect(
