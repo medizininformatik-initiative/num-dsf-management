@@ -9,7 +9,8 @@
  * login, and the daily cleanup removes certificates and login entries 30 days
  * after expiry.
  * Dependencies: db, approval.service, certificate.service, login-certificate-sync,
- *               cert-cleanup, auth.service, helpers/allowListSites
+ *               cert-cleanup, auth.service, helpers/allowListSites,
+ *               helpers/admins
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
@@ -20,9 +21,21 @@ import { runExpiredCertificateCleanup } from '../services/cert-cleanup.service';
 import { resolveCertLogin } from '../services/auth.service';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import { makeCertPem } from './helpers/allowListSites';
+import { removeAdmins, seedAdmins, type TestAdmin } from './helpers/admins';
 
 const sfx = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 const ip = '127.0.0.1';
+const adminOne = `a-${sfx}@site-one.example.de`;
+const adminTwo = `b-${sfx}@site-two.example.de`;
+let admins: TestAdmin[] = [];
+
+beforeAll(async () => {
+  admins = Object.values(await seedAdmins({ one: adminOne, two: adminTwo }));
+});
+
+afterAll(async () => {
+  await removeAdmins(admins);
+});
 
 interface Site {
   instanceId: string;
@@ -278,9 +291,9 @@ describe('login certificates from the approved allow list', () => {
     const id = await approvedRequest(site, [fp]);
     await db('approval_requests').where({ id }).update({ status: 'PENDING', resolved_at: null });
 
-    await approveRequest(id, `a-${sfx}@site-one.example.de`, ip);
+    await approveRequest(id, adminOne, ip);
     expect(await entry(fp)).toBeUndefined();
-    await approveRequest(id, `b-${sfx}@site-two.example.de`, ip);
+    await approveRequest(id, adminTwo, ip);
 
     expect(await entry(fp)).toMatchObject({ source: 'APPROVAL', organization_id: site.org });
   });
