@@ -531,7 +531,8 @@ export const en = {
   loginCertDisableTitle: 'Withdraw login permission?',
   loginCertDisableMessage:
     'The certificate will no longer be able to sign in as organization {org}.',
-  loginCertDisableConsequence: 'Sessions that use this certificate end with their next request.',
+  loginCertDisableConsequence:
+    'Sessions that use this certificate end with their next request. The site’s mark “Use for login” is switched off too: the certificate can sign in again only after the site switches it on and a new request is approved, or an admin allows it for login again afterwards.',
   loginCertDisableConfirm: 'Withdraw permission',
   loginCertEnabledToast: 'Certificate allowed for login.',
   loginCertDisabledToast: 'Login permission withdrawn.',

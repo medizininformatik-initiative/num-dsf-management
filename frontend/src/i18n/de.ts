@@ -542,7 +542,8 @@ export const de: Record<TranslationKey, string> = {
   loginCertEnableConfirm: 'Für Login freigeben',
   loginCertDisableTitle: 'Login-Freigabe entziehen?',
   loginCertDisableMessage: 'Das Zertifikat kann sich nicht mehr als Organisation {org} anmelden.',
-  loginCertDisableConsequence: 'Sitzungen mit diesem Zertifikat enden mit ihrer nächsten Anfrage.',
+  loginCertDisableConsequence:
+    'Sitzungen mit diesem Zertifikat enden mit ihrer nächsten Anfrage. Auch die Markierung „Für Login verwenden“ des Standorts wird ausgeschaltet: Anmelden kann sich das Zertifikat erst wieder, wenn der Standort sie einschaltet und ein neuer Antrag genehmigt ist, oder wenn ein Admin es danach wieder für den Login freigibt.',
   loginCertDisableConfirm: 'Freigabe entziehen',
   loginCertEnabledToast: 'Zertifikat für den Login freigegeben.',
   loginCertDisabledToast: 'Login-Freigabe entzogen.',
