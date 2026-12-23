@@ -15,13 +15,14 @@
  * certificate_block_lifts (the block rows themselves stay): incident-blocks.service treats a block
  * as effective only while no lift exists for its (fingerprint, incident), so the allow list, the
  * login, the login sync and the upload guards all follow. Afterwards the site's APPROVAL login
- * entries are restored from its approved request (unless the instance was removed or another
+ * entries are restored from its approved request (the removal records this incident wrote for
+ * the lifted thumbprints are deleted first) (unless the instance was removed or another
  * incident still suspends the organization) and a new allow-list version is published; when that
  * fails the lift still stands and the result says so. Both steps append incident events
  * (BLOCK_LIFT_REQUESTED, BLOCKS_LIFTED) and are audited.
  * Dependencies: db/connection, incidents.service, incident-events.service,
  *               incident-blocks.service, bundle-versions.service,
- *               login-certificate-sync.service, lib/approvalState, lib/adminGrants, lib/logger
+ *               login-certificate-sync.service, org-login-certificates.service, lib/approvalState, lib/adminGrants, lib/logger
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
@@ -37,6 +38,7 @@ import { appendEvent } from './incident-events.service';
 import { suspendedOrganizations } from './incident-blocks.service';
 import { createSnapshot } from './bundle-versions.service';
 import { syncLoginCertificatesAfterApproval } from './login-certificate-sync.service';
+import { incidentRemovalActor } from './org-login-certificates.service';
 import { isActiveAdminEmail, REQUESTER_NOT_ADMIN } from '../lib/adminGrants';
 
 export type LiftStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
@@ -302,6 +304,14 @@ export async function confirmLift(
       )
       .pluck('b.fingerprint');
     if (fingerprints.length === 0) throw new Error('NOTHING_TO_LIFT');
+    // The logins this false alarm removed may be restored; other removals stay.
+    await trx('org_login_certificate_removals')
+      .where({
+        organization_id: row.organization_id,
+        removed_by: incidentRemovalActor(incidentId),
+      })
+      .whereIn('fingerprint', fingerprints)
+      .del();
     await trx('certificate_block_lifts').insert(
       fingerprints.map((fingerprint) => ({
         id: uuidv4(),

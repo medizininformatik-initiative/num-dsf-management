@@ -497,14 +497,14 @@ Which client certificates may log in as an organization (029). A login through a
 
 ## org_login_certificate_removals
 
-Login certificates an admin removed (051). Removing one also sets `certificates.use_for_login = 0` on the organization's certificate(s) with that thumbprint. The approval sync (also the re-sync after a lifted incident block) skips a removed thumbprint unless the request was submitted after the removal; `submitted_at` has whole seconds, so it must be more than one second after the removal's second. An admin enabling the certificate deletes the row.
+Login certificates that were removed (051): by an admin (which also sets `certificates.use_for_login = 0` on the organization's certificate(s) with that thumbprint), by deleting the certificate, by an incident suspension, or by an onboarding re-import that replaces the login. The approval sync (also the re-sync after a lifted incident block) skips a removed thumbprint unless the request was submitted after the removal; `submitted_at` has whole seconds, so it must be more than one second after the removal's second. Enabling the certificate again (admin or onboarding) deletes the row, and so does a confirmed block lift for the rows its false-alarm incident wrote.
 
 | Column | Type | Null | Default | Notes |
 |--------|------|------|---------|-------|
 | organization_id | VARCHAR(255) | no | — | PK; FK → organizations.identifier ON DELETE CASCADE |
 | fingerprint | CHAR(128) | no | — | PK; SHA-512 of the certificate DER, lower-case hex |
 | removed_at | DATETIME(3) | no | — | Latest removal |
-| removed_by | VARCHAR(255) | yes | NULL | Admin who removed it |
+| removed_by | VARCHAR(255) | yes | NULL | Who removed it; `incident:<id>` for an incident's measures |
 
 ## certificate_thumbprint_locks
 

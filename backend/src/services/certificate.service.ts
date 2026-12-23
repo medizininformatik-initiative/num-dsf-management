@@ -26,7 +26,11 @@ import {
   linkUploadedCertificate,
   unlinkRenewedCertificate,
 } from './login-certificate-sync.service';
-import { recordSystemLoginChange } from './org-login-certificates.service';
+import {
+  lockOrganization,
+  recordRemoval,
+  recordSystemLoginChange,
+} from './org-login-certificates.service';
 import { isFingerprintBlocked } from './incident-blocks.service';
 import { v4 as uuidv4 } from 'uuid';
 import { CertRuleError } from '../lib/certRuleError';
@@ -452,11 +456,16 @@ export async function deleteCertificate(
   // A login entry linked to this certificate goes with it (FK cascade): a
   // deleted, possibly compromised certificate must not keep logging in. Unlike
   // a renewal (unlinkRenewedCertificate) there is no successor, so the clinic
-  // is told like about every other login change.
-  const logins: string[] = await db('org_login_certificates')
-    .where({ certificate_id: certId })
-    .pluck('fingerprint');
-  await db('certificates').where({ id: certId }).delete();
+  // is told like about every other login change, and the removal is recorded.
+  const logins = await db.transaction(async (trx) => {
+    await lockOrganization(trx, org.identifier);
+    const linked: string[] = await trx('org_login_certificates')
+      .where({ certificate_id: certId })
+      .pluck('fingerprint');
+    await trx('certificates').where({ id: certId }).delete();
+    for (const fp of linked) await recordRemoval(trx, org.identifier, fp, userEmail);
+    return linked;
+  });
   for (const fp of logins) {
     await recordSystemLoginChange(org.identifier, 'disable', userEmail, fp, 'certificate_deleted');
   }

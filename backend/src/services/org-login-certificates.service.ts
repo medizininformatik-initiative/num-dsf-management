@@ -14,10 +14,13 @@
  * organization's DSF_ADMIN contacts (fallback: the organization e-mail) get a
  * mail whenever a login certificate is enabled or removed.
  *
- * A removed certificate stays removed: remove() switches its use_for_login flag
- * off and records the removal (org_login_certificate_removals, migration 051),
- * which the approval sync honours for requests submitted up to then. enable()
- * deletes the record.
+ * A removed certificate stays removed: every removal is recorded
+ * (org_login_certificate_removals, migration 051, recordRemoval) and the approval
+ * sync honours the record for requests submitted up to then: remove() (which also
+ * switches use_for_login off), deleting the certificate, the incident suspension
+ * and an onboarding re-import that replaces the login. enable() deletes the
+ * record. A confirmed block lift of a false alarm deletes the records written by
+ * that incident (incidentRemovalActor), so its logins can be restored.
  *
  * A thumbprint blocked by an incident is never enabled; removeAllForOrganization
  * is the incident suspension's bulk removal.
@@ -86,8 +89,31 @@ async function requireOrg(identifier: string): Promise<OrgRow> {
 }
 
 /** Serializes login changes of one organization (also taken by the approval sync). */
-async function lockOrganization(trx: Knex.Transaction, identifier: string): Promise<void> {
+export async function lockOrganization(trx: Knex.Transaction, identifier: string): Promise<void> {
   await trx('organizations').where({ identifier }).forUpdate().first('identifier');
+}
+
+/** removed_by of a removal made by an incident's measures; its false-alarm lift undoes these. */
+export function incidentRemovalActor(incidentId: string): string {
+  return `incident:${incidentId}`;
+}
+
+/** Record that a login certificate was removed, in the transaction that removes it. */
+export async function recordRemoval(
+  trx: Knex.Transaction,
+  identifier: string,
+  fingerprint: string,
+  removedBy: string,
+): Promise<void> {
+  // The latest removal wins (removed_by is assigned first: it reads the old removed_at).
+  await trx.raw(
+    `INSERT INTO org_login_certificate_removals
+       (organization_id, fingerprint, removed_at, removed_by) VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       removed_by = IF(VALUES(removed_at) >= removed_at, VALUES(removed_by), removed_by),
+       removed_at = GREATEST(removed_at, VALUES(removed_at))`,
+    [identifier, fingerprint, new Date(), removedBy],
+  );
 }
 
 function hasFingerprint(pem: string, fingerprint: string): boolean {
@@ -209,8 +235,6 @@ export async function enable(
     .first();
   if (!cert) throw new Error('CERTIFICATE_NOT_FOUND');
   if (cert.uploaded_by_admin !== 0) throw new Error('NOT_CLINIC_UPLOADED');
-  // The site excluded this certificate from login (migration 040).
-  if (!cert.use_for_login) throw new Error('NOT_FOR_LOGIN');
   let fingerprint: string;
   try {
     fingerprint = sha512FingerprintFromPem(String(cert.pem));
@@ -221,10 +245,17 @@ export async function enable(
     throw new Error('ADMIN_CERTIFICATE');
   }
   if (await isFingerprintBlocked(fingerprint)) throw new Error('CERT_BLOCKED');
-  const existing = await db('org_login_certificates').where({ fingerprint }).first();
-  if (existing && existing.organization_id !== identifier) throw new Error('FINGERPRINT_IN_USE');
   await db.transaction(async (trx) => {
     await lockOrganization(trx, identifier);
+    // Read under the lock: a removal that ran meanwhile has switched the flag off.
+    const current = await trx('certificates')
+      .where({ id: certificateId, organization_id: identifier })
+      .first('use_for_login');
+    if (!current) throw new Error('CERTIFICATE_NOT_FOUND');
+    // The site excluded this certificate from login (migration 040).
+    if (!current.use_for_login) throw new Error('NOT_FOR_LOGIN');
+    const existing = await trx('org_login_certificates').where({ fingerprint }).first();
+    if (existing && existing.organization_id !== identifier) throw new Error('FINGERPRINT_IN_USE');
     if (existing) {
       await trx('org_login_certificates')
         .where({ fingerprint })
@@ -290,15 +321,7 @@ export async function remove(
       .filter((c) => c.id === entry.certificate_id || hasFingerprint(c.pem, fp))
       .map((c) => c.id);
     if (ids.length) await trx('certificates').whereIn('id', ids).update({ use_for_login: 0 });
-    // The latest removal wins (removed_by is assigned first: it reads the old removed_at).
-    await trx.raw(
-      `INSERT INTO org_login_certificate_removals
-         (organization_id, fingerprint, removed_at, removed_by) VALUES (?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         removed_by = IF(VALUES(removed_at) >= removed_at, VALUES(removed_by), removed_by),
-         removed_at = GREATEST(removed_at, VALUES(removed_at))`,
-      [identifier, fp, new Date(), actorEmail],
-    );
+    await recordRemoval(trx, identifier, fp, actorEmail);
   });
   await audit(org, actorEmail, ip, {
     action: 'login_certificate',
@@ -311,29 +334,38 @@ export async function remove(
 /**
  * Remove every login certificate of the organization at once (incident
  * suspension or site removal). Audited as one change with the reason; the
- * incident mail informs the site.
+ * incident mail informs the site. An incident's removals are recorded.
  * @returns the removed fingerprints.
  */
 export async function removeAllForOrganization(
   identifier: string,
   actorEmail: string,
   ip: string,
-  reason: 'incident' | 'site_removal',
+  cause: 'site_removal' | { incidentId: string },
 ): Promise<string[]> {
   const org = await requireOrg(identifier);
-  const fingerprints: string[] = await db('org_login_certificates')
-    .where({ organization_id: identifier })
-    .pluck('fingerprint');
+  const fingerprints = await db.transaction(async (trx) => {
+    await lockOrganization(trx, identifier);
+    const found: string[] = await trx('org_login_certificates')
+      .where({ organization_id: identifier })
+      .pluck('fingerprint');
+    if (found.length === 0) return found;
+    await trx('org_login_certificates').where({ organization_id: identifier }).del();
+    await trx('organizations')
+      .where({ identifier })
+      .whereNotNull('client_cert_fingerprint')
+      .update({ client_cert_fingerprint: null });
+    if (cause !== 'site_removal') {
+      const by = incidentRemovalActor(cause.incidentId);
+      for (const fp of found) await recordRemoval(trx, identifier, fp, by);
+    }
+    return found;
+  });
   if (fingerprints.length === 0) return [];
-  await db('org_login_certificates').where({ organization_id: identifier }).del();
-  await db('organizations')
-    .where({ identifier })
-    .whereNotNull('client_cert_fingerprint')
-    .update({ client_cert_fingerprint: null });
   await audit(org, actorEmail, ip, {
     action: 'login_certificate',
     change: 'disable',
-    reason,
+    reason: cause === 'site_removal' ? cause : 'incident',
     count: fingerprints.length,
   });
   return fingerprints;
