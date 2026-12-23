@@ -73,10 +73,19 @@ describe('rate-limit hit audit', () => {
   it('records RATE_LIMITED with the bucket and answers with the configured body', () => {
     writeMock.mockClear();
     const res = resMock();
-    const options = { statusCode: 429, message: { error: { code: 'RATE_LIMITED' } } };
+    const options = {
+      statusCode: 429,
+      message: { error: { code: 'RATE_LIMITED' } },
+      requestPropertyName: 'rateLimit',
+    };
     const handler = auditedLimitHandler('otp') as unknown as (...a: unknown[]) => void;
     handler(
-      { body: { email: 'x@example.de' }, originalUrl: '/auth/verify-otp?a=1', ip: '1.2.3.4' },
+      {
+        rateLimit: { limit: 5, used: 6 },
+        user: { email: 'x@example.de' },
+        originalUrl: '/auth/verify-otp?a=1',
+        ip: '1.2.3.4',
+      },
       res,
       jest.fn(),
       options,
