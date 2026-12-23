@@ -8,7 +8,8 @@
  * rows stay, and a later incident can block the same thumbprint again. Events are chained,
  * the lift is audited, and writes need the step-up.
  * Dependencies: supertest, app, db, helpers/auth, helpers/allowListSites, incidents.service,
- *               incident-suspension.service, incident-blocks.service, fhir.service
+ *               incident-suspension.service, incident-blocks.service, fhir.service,
+ *               org-login-certificates.service
  */
 jest.mock('../../services/totp.service', () => ({
   ...jest.requireActual('../../services/totp.service'),
@@ -31,6 +32,7 @@ import { loadAllowListInput } from '../../services/fhir.service';
 import { resolveCertLogin } from '../../services/auth.service';
 import { syncLoginCertificatesFromApproval } from '../../services/login-certificate-sync.service';
 import { createCertificate } from '../../services/certificate.service';
+import { remove } from '../../services/org-login-certificates.service';
 import { AdminCertError, assertAcceptable } from '../../services/admin-certificates.service';
 
 const sfx = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -419,6 +421,24 @@ describe('a confirmed lift', () => {
       liftedBy: admins.b.email,
     });
     expect(list.body.data.request).toBeNull();
+  });
+
+  it('does not bring back a login certificate an admin had removed', async () => {
+    const s = await falseAlarm('lift-removed');
+    await db('org_login_certificates').insert({
+      fingerprint: s.fp,
+      organization_id: s.site.orgId,
+      source: 'APPROVAL',
+      created_at: new Date(),
+    });
+    await remove(s.site.orgId, s.fp, admins.a.email, '127.0.0.1');
+
+    const rid = (await requestLift('a', s.incidentId)).body.data.id as string;
+    expect((await decide('b', s.incidentId, rid, 'confirm')).status).toBe(200);
+
+    expect(await isFingerprintBlocked(s.fp)).toBe(false);
+    expect(await db('org_login_certificates').where({ fingerprint: s.fp }).first()).toBeUndefined();
+    expect(await resolveCertLogin(s.fp)).toBeNull();
   });
 
   it('writes chained events and audit entries, and a later incident can block it again', async () => {

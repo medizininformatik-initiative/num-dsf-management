@@ -11,7 +11,8 @@
  * is removed. Entries from onboarding, the migration or an admin are never
  * removed here. Admin certificates and thumbprints that already log in for
  * another organization are skipped, and so are thumbprints an incident
- * blocked (migration 035). A certificate an admin uploaded (e.g. one
+ * blocked (migration 035). A thumbprint an admin removed (migration 051) is not
+ * enabled by a request submitted up to the removal. A certificate an admin uploaded (e.g. one
  * a site sent by mail), one deleted after submit and one of unknown origin
  * (uploaded_by_admin NULL) log in only after real four-eyes approval: two
  * APPROVE signatures from distinct sites; one approval plus silent consent is
@@ -72,6 +73,16 @@ function fingerprintsOf(certs: CertRow[]): Map<string, CertRow> {
 }
 
 /**
+ * submitted_at is stored rounded to whole seconds, removed_at with milliseconds:
+ * a stored time up to one second after the removal's second may stem from a
+ * submission before the removal, so it does not count as later.
+ */
+function removalCovers(removedAt: Date, submittedAt: Date): boolean {
+  const removedSecond = Math.floor(removedAt.getTime() / 1000) * 1000;
+  return submittedAt.getTime() <= removedSecond + 1000;
+}
+
+/**
  * Bring the APPROVAL login entries of the request's organization in line with
  * its approved snapshot. Call after the request turned APPROVED.
  * @returns the thumbprints that were added and removed.
@@ -81,13 +92,14 @@ export async function syncLoginCertificatesFromApproval(
 ): Promise<{ added: string[]; removed: string[] }> {
   const request = await db('approval_requests')
     .where({ id: requestId, status: 'APPROVED' })
-    .first('snapshot_json');
+    .first('snapshot_json', 'submitted_at', 'created_at');
   const section = request ? allowListOf(request.snapshot_json) : null;
   const identifier = section?.member?.identifier;
   // Snapshots before the allowList section, and withdrawals, leave logins alone.
   if (!section || !section.active || !identifier || !Array.isArray(section.member?.thumbprints)) {
     return { added: [], removed: [] };
   }
+  const submittedAt = new Date(request.submitted_at ?? request.created_at);
   const blocked = await blockedFingerprints();
   const approved = [
     ...new Set(
@@ -104,7 +116,8 @@ export async function syncLoginCertificatesFromApproval(
   ];
 
   const result = await db.transaction(async (trx) => {
-    const org = await trx('organizations').where({ identifier }).first('identifier');
+    // Locked: a concurrent removal of a login certificate finishes before or after the sync.
+    const org = await trx('organizations').where({ identifier }).forUpdate().first('identifier');
     if (!org) return { added: [], removed: [] };
     const certs = fingerprintsOf(
       await trx('certificates')
@@ -138,6 +151,15 @@ export async function syncLoginCertificatesFromApproval(
           r,
         ],
       ),
+    );
+
+    const removals: Array<{ fingerprint: string; removed_at: Date }> = await trx(
+      'org_login_certificate_removals',
+    )
+      .where({ organization_id: identifier })
+      .select('fingerprint', 'removed_at');
+    const removedByAdmin = new Set(
+      removals.filter((r) => removalCovers(r.removed_at, submittedAt)).map((r) => r.fingerprint),
     );
 
     const added: string[] = [];
@@ -177,6 +199,13 @@ export async function syncLoginCertificatesFromApproval(
             .where({ fingerprint: fp })
             .update({ certificate_id: cert.id, valid_until: cert.valid_until });
         }
+        continue;
+      }
+      if (removedByAdmin.has(fp)) {
+        logger.warn(
+          { identifier },
+          '[LoginSync] login certificate was removed after the request was submitted, skipped',
+        );
         continue;
       }
       await trx('org_login_certificates').insert({
