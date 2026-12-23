@@ -9,7 +9,7 @@
  * login, and the daily cleanup removes certificates and login entries 30 days
  * after expiry.
  * Dependencies: db, approval.service, certificate.service, login-certificate-sync,
- *               cert-cleanup, auth.service, helpers/allowListSites,
+ *               cert-cleanup, approval-silent-consent.service, auth.service, helpers/allowListSites,
  *               helpers/admins
  */
 import { v4 as uuidv4 } from 'uuid';
@@ -17,6 +17,7 @@ import { db } from '../db/connection';
 import { approveRequest } from '../services/approval.service';
 import { createCertificate, renewCertificate } from '../services/certificate.service';
 import { syncLoginCertificatesFromApproval } from '../services/login-certificate-sync.service';
+import { runSilentConsentSweep } from '../services/approval-silent-consent.service';
 import { runExpiredCertificateCleanup } from '../services/cert-cleanup.service';
 import { resolveCertLogin } from '../services/auth.service';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
@@ -105,14 +106,14 @@ async function approvedRequest(site: Site, thumbprints: string[], active = true)
   return id;
 }
 
-async function sign(requestId: string, adminEmail: string): Promise<void> {
+async function sign(requestId: string, adminEmail: string, signedAt = new Date()): Promise<void> {
   await db('approval_signatures').insert({
     id: uuidv4(),
     approval_request_id: requestId,
     admin_email: adminEmail,
     admin_site: adminEmail.split('@')[1],
     decision: 'APPROVE',
-    signed_at: new Date(),
+    signed_at: signedAt,
   });
 }
 
@@ -296,6 +297,52 @@ describe('login certificates from the approved allow list', () => {
     await approveRequest(id, adminTwo, ip);
 
     expect(await entry(fp)).toMatchObject({ source: 'APPROVAL', organization_id: site.org });
+  });
+});
+
+describe('approvals that do not count', () => {
+  const locked = `locked-${sfx}@site-three.example.de`;
+  const signers = async (id: string) =>
+    (
+      await db('approval_signatures').where({ approval_request_id: id }).pluck('admin_email')
+    ).sort();
+
+  beforeAll(async () => {
+    admins.push(...Object.values(await seedAdmins({ locked })));
+    await db('email_whitelist').where({ email: locked }).update({ locked_at: new Date() });
+  });
+
+  /** A pending request for an admin-uploaded certificate carrying the locked admin's APPROVE. */
+  async function pendingWithLeftover(label: string) {
+    const site = await makeSite(label);
+    const pem = makeCertPem(`dsf.${site.org}`);
+    const fp = sha512FingerprintFromPem(pem);
+    await insertCert(site, pem, true);
+    const id = await approvedRequest(site, [fp]);
+    await db('approval_requests').where({ id }).update({ status: 'PENDING', resolved_at: null });
+    await sign(id, locked);
+    return { id, fp };
+  }
+
+  it('are deleted when two admins approve', async () => {
+    const { id } = await pendingWithLeftover('left-a');
+
+    await approveRequest(id, adminOne, ip);
+    expect(await signers(id)).toContain(locked);
+    await approveRequest(id, adminTwo, ip);
+
+    expect(await signers(id)).toEqual([adminOne, adminTwo].sort());
+  });
+
+  it('are deleted by silent consent, which then is not four eyes in the sync', async () => {
+    const { id, fp } = await pendingWithLeftover('left-b');
+    await sign(id, adminOne, new Date(Date.now() - 30 * 86_400_000));
+
+    await runSilentConsentSweep();
+
+    expect((await db('approval_requests').where({ id }).first()).status).toBe('APPROVED');
+    expect(await signers(id)).toEqual([adminOne]);
+    expect(await entry(fp)).toBeUndefined();
   });
 });
 
