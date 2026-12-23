@@ -4,6 +4,8 @@
  * 'otp') so downstream guards (stepUp.middleware) know whether a sensitive
  * write can be re-verified with a TOTP code or must re-present a client cert.
  *
+ * In OTP mode a locked account is refused at once, not only when its token
+ * expires (cert mode checks the lock as part of the certificate session).
  * With AUTH_MODE=cert (certificate-only deployment) the bearer token alone is
  * never enough, see certSessionValid below.
  * An org-scoped session (token claims kind:'org' + inst, issued for an
@@ -12,7 +14,7 @@
  * Such a token is refused once an incident ended that scope
  * (scope-revocation.service).
  * Dependencies: auth.service (verifyAccessToken, findCertBinding), lib/authMode,
- * lib/clientCert, db/connection, scope-revocation.service
+ * lib/clientCert, lib/exactAddress, db/connection, scope-revocation.service
  */
 import { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken, findCertBinding } from '../services/auth.service';
@@ -22,6 +24,7 @@ import { isCertAuthMode } from '../lib/authMode';
 import { extractClientCert } from '../lib/clientCert';
 import { certHeadersWithoutTrustedProxy } from '../lib/certProxyTrust';
 import { db } from '../db/connection';
+import { isExactAddress } from '../lib/exactAddress';
 import { isTotpEnrolmentRequired } from '../lib/totpEnrolment';
 
 // Extend req.user types
@@ -67,6 +70,16 @@ async function certSessionValid(
   }
   const wl = await db('email_whitelist').where({ email: email.toLowerCase().trim() }).first();
   return !!wl && !wl.locked_at;
+}
+
+/** True when the whitelist row of exactly this address is locked; no row is not locked. */
+async function isLockedAccount(email: string): Promise<boolean> {
+  const normalized = email.toLowerCase().trim();
+  const rows: Array<{ email: string }> = await db('email_whitelist')
+    .where({ email: normalized })
+    .whereNotNull('locked_at')
+    .select('email');
+  return rows.some((r) => isExactAddress(r.email, normalized));
 }
 
 /**
@@ -163,6 +176,19 @@ async function authenticate(
           message: 'A valid registered client certificate is required.',
         },
       });
+      return;
+    }
+  } else {
+    let locked = true;
+    try {
+      locked = await isLockedAccount(payload.email);
+    } catch {
+      // Fail closed: the lock state cannot be checked.
+    }
+    if (locked) {
+      res
+        .status(401)
+        .json({ error: { code: 'UNAUTHORIZED', message: 'Invalid or expired token' } });
       return;
     }
   }
