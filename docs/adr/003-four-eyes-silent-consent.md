@@ -24,7 +24,8 @@ Status is derived by `deriveStatus`:
 - any REJECT signature → `REJECTED`;
 - two or more APPROVE signatures from distinct sites → `APPROVED`;
 - exactly one APPROVE signature older than the silent-consent window, with no
-  REJECT → `APPROVED` (silent consent / "Schweigen als Zustimmung").
+  REJECT → `APPROVED` (silent consent / "Schweigen als Zustimmung"), for
+  requests the site submitted (see the amendment below).
 
 `validateApproval` blocks a second approval from the same admin or the same
 site. `approveRequest` re-derives status inside a row-locked transaction after
@@ -50,3 +51,22 @@ Negative:
   review if the second admin neither approves nor rejects within the window.
 - Site identity is derived purely from the email domain, so two admins must use
   addresses on genuinely different domains for the four-eyes check to hold.
+
+## Amendment (2026-12-23)
+
+Silent consent is limited to requests the site submitted itself.
+
+- A request submitted from an admin session needs two APPROVE signatures from
+  admins of different sites. It is never approved by silent consent. The
+  submitting admin may give one of the two signatures.
+- Only approvals of current, unlocked admins count and are listed. Locking an
+  admin withdraws their approvals from open requests; unlocking does not restore
+  them.
+- A four-eyes request (bundle restore, site removal, block lift, admin
+  certificate, TOTP reset, promotion) can only be confirmed while its requester
+  is an unlocked admin (`REQUESTER_NOT_ADMIN` otherwise).
+
+Reason: silent consent assumes that the site asks and the admins check. When an
+admin submits the change, that separation is missing, so two explicit decisions
+are required. For the same reason a decision or a request counts only while the
+person behind it still holds the admin role.
