@@ -3,9 +3,12 @@
  * plus the canonical verified-admin lookups (single source of truth).
  * Private key from ADMIN_GRANT_PRIVATE_KEY_BASE64 (or fallback to JWT private key).
  * Public key from ADMIN_GRANT_PUBLIC_KEY_BASE64 (or fallback to JWT public key).
- * Dependencies: crypto, db/connection
+ * A "verified" admin holds a validly signed grant; an "active" one is verified, whitelisted and
+ * not locked. Addresses are compared exactly after trim and lower-casing.
+ * Dependencies: crypto, knex (types), db/connection
  */
 import crypto from 'crypto';
+import type { Knex } from 'knex';
 import { db } from '../db/connection';
 
 function decodeBase64Pem(envName: string, fallbackEnvName: string): string {
@@ -71,11 +74,47 @@ export function verifyGrant(
   }
 }
 
-export async function isVerifiedAdminEmail(email: string): Promise<boolean> {
-  const grant = await db('admin_grants').where({ email: email.toLowerCase().trim() }).first();
-  if (!grant) return false;
-  return verifyGrant(grant);
+const normalise = (email: string): string => email.toLowerCase().trim();
+
+/**
+ * The normalised addresses among the given ones that hold a verified grant. The database
+ * collation ignores accents, so every match is compared again here.
+ */
+async function verifiedAmong(emails: string[], conn: Knex): Promise<string[]> {
+  const wanted = new Set(emails.map(normalise));
+  if (wanted.size === 0) return [];
+  const grants: AdminGrant[] = await conn('admin_grants').whereIn('email', [...wanted]);
+  return grants
+    .filter((g) => wanted.has(normalise(g.email)) && verifyGrant(g))
+    .map((g) => normalise(g.email));
 }
+
+export async function isVerifiedAdminEmail(email: string): Promise<boolean> {
+  return (await verifiedAmong([email], db)).length > 0;
+}
+
+/**
+ * The normalised addresses among the given ones that belong to an active admin: verified grant
+ * and a whitelist row that is not locked. Pass the transaction to read inside it.
+ */
+export async function activeAdminEmails(emails: string[], conn: Knex = db): Promise<Set<string>> {
+  const verified = await verifiedAmong(emails, conn);
+  if (verified.length === 0) return new Set();
+  const unlocked: string[] = await conn('email_whitelist')
+    .whereIn('email', verified)
+    .whereNull('locked_at')
+    .pluck('email');
+  const usable = new Set(unlocked.map(normalise));
+  return new Set(verified.filter((e) => usable.has(e)));
+}
+
+export async function isActiveAdminEmail(email: string, conn: Knex = db): Promise<boolean> {
+  return (await activeAdminEmails([email], conn)).has(normalise(email));
+}
+
+/** Answer of a four-eyes approval whose requester is no longer an active admin (HTTP 409). */
+export const REQUESTER_NOT_ADMIN = 'REQUESTER_NOT_ADMIN';
+export const REQUESTER_NOT_ADMIN_MESSAGE = 'The requester is no longer an active admin.';
 
 export async function listVerifiedAdminEmails(): Promise<string[]> {
   const grants = await db('admin_grants');
