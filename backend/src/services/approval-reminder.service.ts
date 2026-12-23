@@ -104,6 +104,7 @@ export async function notifySiteOnApproval(
 export async function notifyImiOnFirstApproval(
   instanceId: string,
   firstApproverEmail: string,
+  silentConsent: boolean,
 ): Promise<void> {
   const imiEmails = await adminRecipientsFor('FIRST_APPROVAL', {
     exclude: firstApproverEmail,
@@ -111,7 +112,13 @@ export async function notifyImiOnFirstApproval(
   if (imiEmails.length === 0) return;
   const org = await db('organizations').where({ instance_id: instanceId }).first();
   if (!org) return;
-  await sendAdminFirstApprovalEmail(imiEmails, org.name, org.identifier, firstApproverEmail);
+  await sendAdminFirstApprovalEmail(
+    imiEmails,
+    org.name,
+    org.identifier,
+    firstApproverEmail,
+    silentConsent,
+  );
 }
 
 export async function runApprovalReminders(): Promise<void> {

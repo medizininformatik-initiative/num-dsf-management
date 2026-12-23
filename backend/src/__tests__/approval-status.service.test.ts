@@ -7,6 +7,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { getApprovalStatus } from '../services/approval.service';
+import { seedAdminUser } from './helpers/seed';
 
 describe('approval.service – getApprovalStatus', () => {
   const instanceId = uuidv4();
@@ -41,15 +42,25 @@ describe('approval.service – getApprovalStatus', () => {
     await db('approval_signatures').where({ approval_request_id: requestId }).del();
     await db('approval_requests').where({ instance_id: instanceId }).del();
     await db('instances').where({ id: instanceId }).del();
+    for (const table of ['admin_grants', 'users', 'email_whitelist']) {
+      await db(table).where({ email: 'admin@site-one.example.de' }).del();
+    }
     await db('users').where({ id: userId }).del();
   });
 
   it('reports no approvals and no silent-consent date for a fresh request', async () => {
     const status = await getApprovalStatus(instanceId);
-    expect(status?.fourEyes).toEqual({ approvals: 0, required: 2, silentConsentAt: null });
+    expect(status?.fourEyes).toEqual({
+      approvals: 0,
+      required: 2,
+      silentConsentAt: null,
+      secondApprovalRequired: false,
+    });
   });
 
   it('counts the first approval and dates silent consent from it', async () => {
+    // Only the approval of an active admin counts.
+    await seedAdminUser('admin@site-one.example.de');
     await db('approval_signatures').insert({
       id: uuidv4(),
       approval_request_id: requestId,

@@ -1,6 +1,6 @@
 /**
  * organization.routes.ts – Organization upsert + removal-request
- * Dependencies: auth/instance middleware, organization.service, schema, sanitizeError
+ * Dependencies: auth/instance middleware, organization.service, schema, sanitizeError, lib/isAdmin
  *
  * client_cert_thumbprint writes are gated by an admin-vs-owner check
  * (FORBIDDEN_THUMBPRINT_WRITE) so an admin's session can't plant a
@@ -14,6 +14,7 @@ import { validate } from '../middleware/validate.middleware';
 import { upsertOrganizationSchema } from '../schemas/organization.schema';
 import * as svc from '../services/organization.service';
 import { asyncHandler } from '../lib/asyncHandler';
+import { isAdminCaller } from '../lib/isAdmin';
 import { db } from '../db/connection';
 import { checkStepUp } from '../middleware/stepUp.middleware';
 import { stepUpTotpRateLimit } from '../middleware/rateLimit.middleware';
@@ -101,7 +102,12 @@ organizationRouter.post(
   '/request-removal',
   asyncHandler(async (req, res) => {
     const { submitApproval } = await import('../services/approval.service');
-    const request = await submitApproval(req.instance!.id, req.user!.email, req.ip || 'unknown');
+    const request = await submitApproval(
+      req.instance!.id,
+      req.user!.email,
+      req.ip || 'unknown',
+      await isAdminCaller(req.user),
+    );
     res.json({ data: request });
   }),
 );

@@ -4,8 +4,9 @@
  * Status derivation rules:
  *   - Any REJECT sig                            → REJECTED
  *   - 2+ APPROVE sigs from different sites      → APPROVED
- *   - 1 APPROVE sig older than silentConsentDays
- *     and no REJECT sig                          → APPROVED (silent consent)
+ *   - 1 APPROVE sig older than silentConsentDays,
+ *     no REJECT sig and silent consent allowed   → APPROVED (silent consent; never for a
+ *                                                  request submitted by an admin)
  *   - Otherwise                                  → PENDING
  *
  * Site identity = lowercased email domain.
@@ -31,12 +32,13 @@ export function deriveStatus(
   sigs: ApprovalSig[],
   now: Date,
   silentConsentDays: number,
+  silentConsentAllowed: boolean,
 ): DerivedStatus {
   if (sigs.some((s) => s.decision === 'REJECT')) return 'REJECTED';
   const approves = sigs.filter((s) => s.decision === 'APPROVE');
   const sites = new Set(approves.map((s) => s.admin_site));
   if (sites.size >= 2) return 'APPROVED';
-  if (approves.length >= 1) {
+  if (silentConsentAllowed && approves.length >= 1) {
     const first = approves.map((s) => new Date(s.signed_at).getTime()).sort((a, b) => a - b)[0];
     const ageMs = now.getTime() - first;
     if (ageMs >= silentConsentDays * 86400_000) return 'APPROVED';

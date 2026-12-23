@@ -204,8 +204,15 @@ async function newlyPublishedIneligible(
  *   (DSF needs at least one thumbprint).
  * @throws NO_CERTIFICATE if an active site has not uploaded any certificate.
  * @throws CERT_NOT_OV / CERT_PERSONAL if an ineligible certificate is newly published.
+ * @param submittedByAdmin whether an admin session submits (never for an org-scoped one); such a
+ *   request needs two approvals and is not subject to silent consent.
  */
-export async function submitApproval(instanceId: string, userEmail: string, ipAddress: string) {
+export async function submitApproval(
+  instanceId: string,
+  userEmail: string,
+  ipAddress: string,
+  submittedByAdmin: boolean,
+) {
   return db.transaction(async (trx) => {
     // A removed site (migration 039) can never be approved again. The instance row is locked
     // so a removal that is being confirmed (it locks the same row) cannot slip between this
@@ -255,6 +262,8 @@ export async function submitApproval(instanceId: string, userEmail: string, ipAd
       status: 'PENDING',
       created_at: now,
       submitted_at: now,
+      submitted_by: userEmail,
+      submitted_by_admin: submittedByAdmin,
       snapshot_json: JSON.stringify(snapshot),
     });
     await writeAuditLog({
@@ -346,21 +355,29 @@ export async function getApprovalStatus(instanceId: string) {
   const firstApproval = approvals
     .map((s) => new Date(s.signed_at).getTime())
     .sort((a, b) => a - b)[0];
+  const secondApprovalRequired = !!request.submitted_by_admin;
   const silentConsentAt =
-    request.status === 'PENDING' && firstApproval !== undefined
+    !secondApprovalRequired && request.status === 'PENDING' && firstApproval !== undefined
       ? new Date(firstApproval + SILENT_CONSENT_DAYS * 86400_000).toISOString()
       : null;
-  // Who submitted it: the CREATE audit entry of the request (best effort; the
-  // audit write is failure-tolerant, so it may be missing).
-  const submitted = await db('audit_logs')
-    .where({ resource_type: 'APPROVAL', resource_id: request.id, operation: 'CREATE' })
-    .first('user_email');
+  // Who submitted it: the column; for older rows the CREATE audit entry of the request
+  // (best effort; the audit write is failure-tolerant, so it may be missing).
+  const submitted = request.submitted_by
+    ? { user_email: request.submitted_by }
+    : await db('audit_logs')
+        .where({ resource_type: 'APPROVAL', resource_id: request.id, operation: 'CREATE' })
+        .first('user_email');
   return {
     ...request,
     submitted_by: (submitted?.user_email as string | undefined) ?? null,
     changedSinceApproval:
       request.status === 'PENDING' ? null : await changedSinceLastApproval(instanceId),
-    fourEyes: { approvals: approvals.length, required: 2, silentConsentAt },
+    fourEyes: {
+      approvals: approvals.length,
+      required: 2,
+      silentConsentAt,
+      secondApprovalRequired,
+    },
   };
 }
 
@@ -481,7 +498,13 @@ export async function approveRequest(
       throw err;
     }
 
-    const newStatus = deriveStatus([...sigs, newSig], new Date(), SILENT_CONSENT_DAYS);
+    const silentConsent = !request.submitted_by_admin;
+    const newStatus = deriveStatus(
+      [...sigs, newSig],
+      new Date(),
+      SILENT_CONSENT_DAYS,
+      silentConsent,
+    );
 
     if (newStatus === 'APPROVED') {
       await trx('approval_requests').where({ id: requestId }).update({
@@ -494,8 +517,9 @@ export async function approveRequest(
 
     return {
       status: 'PENDING' as const,
-      reason: 'AWAITING_SECOND_OR_SILENT_CONSENT',
+      reason: silentConsent ? 'AWAITING_SECOND_OR_SILENT_CONSENT' : 'AWAITING_SECOND_APPROVAL',
       instanceId: request.instance_id as string,
+      silentConsent,
     };
   });
 
@@ -522,7 +546,7 @@ export async function approveRequest(
       ipAddress,
       diffJson: { firstApproval: true },
     });
-    notifyImiOnFirstApproval(result.instanceId, resolvedBy).catch(() => {});
+    notifyImiOnFirstApproval(result.instanceId, resolvedBy, result.silentConsent).catch(() => {});
   }
 
   // Post-commit hook: snapshot the federation-wide bundle whenever an
@@ -552,8 +576,7 @@ export async function approveRequest(
 
   // instanceId is internal plumbing for the post-commit work — keep the
   // response shape unchanged for the route.
-  const { instanceId: _instanceId, ...response } = result;
-  return response;
+  return { status: result.status, ...('reason' in result ? { reason: result.reason } : {}) };
 }
 
 /**

@@ -69,13 +69,17 @@ async function seedImported(label: string, thumbprints: string[]) {
 describe('submitting without a certificate', () => {
   it('is refused with NO_CERTIFICATE for an active site, also with approved thumbprints', async () => {
     const { site } = await seedImported('nocert-imported', [sha512Like()]);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toThrow(
+      'NO_CERTIFICATE',
+    );
   });
 
   it('is refused with NO_CERTIFICATE for a site that never had one', async () => {
     const site = await seedSite({ label: 'nocert', certificate: false, approval: null });
     sites.push(site);
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow('NO_CERTIFICATE');
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toThrow(
+      'NO_CERTIFICATE',
+    );
   });
 
   it('keeps NO_PUBLISHED_CERTIFICATE when certificates exist but none is published', async () => {
@@ -92,7 +96,7 @@ describe('submitting without a certificate', () => {
       publish_in_allowlist: 0,
       use_for_login: 1,
     });
-    await expect(submitApproval(site.instanceId, site.email, ip)).rejects.toThrow(
+    await expect(submitApproval(site.instanceId, site.email, ip, false)).rejects.toThrow(
       'NO_PUBLISHED_CERTIFICATE',
     );
   });
@@ -105,10 +109,14 @@ describe('submitting without a certificate', () => {
       active: false,
     });
     sites.push(inactive);
-    expect((await submitApproval(inactive.instanceId, inactive.email, ip)).status).toBe('PENDING');
+    expect((await submitApproval(inactive.instanceId, inactive.email, ip, false)).status).toBe(
+      'PENDING',
+    );
     const withCert = await seedSite({ label: 'withcert', approval: null });
     sites.push(withCert);
-    expect((await submitApproval(withCert.instanceId, withCert.email, ip)).status).toBe('PENDING');
+    expect((await submitApproval(withCert.instanceId, withCert.email, ip, false)).status).toBe(
+      'PENDING',
+    );
   });
 });
 

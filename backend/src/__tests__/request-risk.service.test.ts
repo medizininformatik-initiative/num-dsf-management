@@ -25,7 +25,7 @@ beforeAll(async () => {
   for (const label of ['risk-q1', 'risk-q2', 'risk-q3']) {
     const site = await seedSite({ label, approval: null });
     sites.push(site);
-    const req = await submitApproval(site.instanceId, site.email, '203.0.113.5');
+    const req = await submitApproval(site.instanceId, site.email, '203.0.113.5', false);
     requests.push(req as PendingRequestRow);
   }
 });
@@ -101,6 +101,7 @@ describe('assessPendingRequests', () => {
         site.instanceId,
         site.email,
         '203.0.113.5',
+        false,
       )) as PendingRequestRow;
       requests.push(req);
       batch.push(req);

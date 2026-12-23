@@ -148,7 +148,7 @@ describe('approval admin mails respect per-admin preferences', () => {
 
   it('FIRST_APPROVAL skips an opted-out admin and still excludes the first approver', async () => {
     await optOut('FIRST_APPROVAL');
-    await notifyImiOnFirstApproval(instanceId, FIRST_APPROVER);
+    await notifyImiOnFirstApproval(instanceId, FIRST_APPROVER, true);
     const to = recipientsOf(sendAdminFirstApprovalEmail as jest.Mock);
     expect(to).toContain(B);
     expect(to).not.toContain(A);
@@ -238,7 +238,7 @@ describe('approval admin mails never end up without a recipient', () => {
   it('FIRST_APPROVAL still reaches the others when the only opted-in admin is the first approver', async () => {
     await off(C1, 'FIRST_APPROVAL');
     await off(C3, 'FIRST_APPROVAL');
-    await notifyImiOnFirstApproval(instanceId, C2);
+    await notifyImiOnFirstApproval(instanceId, C2, true);
     const to = recipientsOf(sendAdminFirstApprovalEmail as jest.Mock);
     expect(to.sort()).toEqual([C1, C3]);
   });

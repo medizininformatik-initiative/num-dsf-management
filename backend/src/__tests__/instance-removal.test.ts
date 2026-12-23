@@ -154,7 +154,9 @@ describe('confirming', () => {
     expect((await db('approval_requests').where({ id: pendingId }).first()).status).toBe(
       'WITHDRAWN',
     );
-    await expect(submitApproval(site.instanceId, adminB, 'ip')).rejects.toThrow('INSTANCE_REMOVED');
+    await expect(submitApproval(site.instanceId, adminB, 'ip', false)).rejects.toThrow(
+      'INSTANCE_REMOVED',
+    );
 
     // The new version deletes Organization, Endpoints and affiliations.
     const input = await loadAllowListInput();

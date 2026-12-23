@@ -39,7 +39,7 @@ async function newSite(spec: Partial<SiteSpec> = {}): Promise<Site> {
 /** Submit the live state and approve it, as the four-eyes flow would end up. */
 async function submitAndApprove(site: Site): Promise<string> {
   await pause();
-  const request = await submitApproval(site.instanceId, site.email, '127.0.0.1');
+  const request = await submitApproval(site.instanceId, site.email, '127.0.0.1', false);
   await db('approval_requests')
     .where({ id: request.id })
     .update({ status: 'APPROVED', resolved_at: new Date() });
@@ -177,7 +177,7 @@ describe('unreviewed live edits stay out', () => {
   it('does not list a site that was never approved', async () => {
     const site = await newSite();
     await pause();
-    await submitApproval(site.instanceId, site.email, '127.0.0.1');
+    await submitApproval(site.instanceId, site.email, '127.0.0.1', false);
     expect(await memberOf(site)).toBeUndefined();
     expect(await removalOf(site)).toBeUndefined();
   });
@@ -203,7 +203,7 @@ describe('deactivation', () => {
     const before = await memberOf(site);
     await db('organizations').where({ identifier: site.orgId }).update({ active: false });
     await pause();
-    await submitApproval(site.instanceId, site.email, '127.0.0.1');
+    await submitApproval(site.instanceId, site.email, '127.0.0.1', false);
     expect(await memberOf(site)).toEqual(before);
     expect(await removalOf(site)).toBeUndefined();
   });
@@ -351,7 +351,7 @@ describe('IP address list and network map follow the approved state', () => {
       is_bpe: 0,
     });
     await pause();
-    await submitApproval(site.instanceId, site.email, '127.0.0.1');
+    await submitApproval(site.instanceId, site.email, '127.0.0.1', false);
 
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(
@@ -375,7 +375,7 @@ describe('IP address list and network map follow the approved state', () => {
       .where({ organization_id: site.orgId })
       .update({ deleted_at: new Date() });
     await pause();
-    await submitApproval(site.instanceId, site.email, '127.0.0.1');
+    await submitApproval(site.instanceId, site.email, '127.0.0.1', false);
 
     const { organizations } = await getNetworkMap({ isAdmin: true });
     const found = organizations.find(
