@@ -103,6 +103,7 @@ describe('requests submitted by an admin', () => {
     await approveRequest(id, b.email);
     const status = await getApprovalStatus(site.instanceId);
     expect(status?.submitted_by).toBe(a.email);
+    expect(status?.submitted_by_admin).toBe(true);
     expect(status?.fourEyes).toEqual({
       approvals: 1,
       required: 2,

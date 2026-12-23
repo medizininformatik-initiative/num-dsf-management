@@ -389,6 +389,7 @@ export async function getApprovalStatus(instanceId: string) {
   return {
     ...request,
     submitted_by: (submitted?.user_email as string | undefined) ?? null,
+    submitted_by_admin: secondApprovalRequired,
     changedSinceApproval:
       request.status === 'PENDING' ? null : await changedSinceLastApproval(instanceId),
     fourEyes: {
