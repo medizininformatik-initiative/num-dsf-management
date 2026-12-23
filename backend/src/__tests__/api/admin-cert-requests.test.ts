@@ -184,6 +184,21 @@ describe('approval rules', () => {
     expect(row.status).toBe('PENDING');
   });
 
+  it('refuses the approval once the requester is no longer an active admin', async () => {
+    const { id } = await openRequest('locked');
+    await db('email_whitelist').where({ email: A.email }).update({ locked_at: new Date() });
+    const res = await post(`${BASE}/${id}/approve`, C);
+    await db('email_whitelist').where({ email: A.email }).update({ locked_at: null });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: 'REQUESTER_NOT_ADMIN',
+      message: 'The requester is no longer an active admin.',
+    });
+    const row = await db('admin_cert_requests').where({ id }).first();
+    expect(row.status).toBe('PENDING');
+    await post(`${BASE}/${id}/cancel`, A).expect(200);
+  });
+
   it('a third admin from another site activates it; the target logs in only afterwards', async () => {
     const { id, pem } = await openRequest('approve');
     await request(app)

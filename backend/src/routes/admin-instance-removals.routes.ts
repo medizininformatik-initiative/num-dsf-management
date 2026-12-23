@@ -37,6 +37,7 @@ const STATUS: Record<string, number> = {
   NOT_FOUND: 404,
   INSTANCE_NOT_FOUND: 404,
   NOT_PENDING: 409,
+  REQUESTER_NOT_ADMIN: 409,
   ALREADY_REMOVED: 409,
   REQUEST_ALREADY_PENDING: 409,
   SELF_CONFIRM: 403,
@@ -47,7 +48,7 @@ const STATUS: Record<string, number> = {
 
 function fail(res: Response, err: unknown): boolean {
   if (!(err instanceof InstanceRemovalError)) return false;
-  res.status(STATUS[err.code] ?? 400).json({ error: { code: err.code, message: err.code } });
+  res.status(STATUS[err.code] ?? 400).json({ error: { code: err.code, message: err.message } });
   return true;
 }
 

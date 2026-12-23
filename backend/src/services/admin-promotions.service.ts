@@ -1,14 +1,22 @@
 /**
  * admin-promotions.service.ts – 4-eyes admin promotion lifecycle.
  * Requester creates a request; second admin from a DIFFERENT site approves;
- * NO silent-consent timer (explicit approval only). On approval, signed
+ * NO silent-consent timer (explicit approval only). The requester must still be an active
+ * admin then (REQUESTER_NOT_ADMIN). On approval, signed
  * admin_grants row is created. All admins notified by email at each stage.
  * Dependencies: db/connection, uuid, lib/adminGrants, lib/approvalState,
  *               audit.service, notification.service
  */
 import { db } from '../db/connection';
 import { v4 as uuidv4 } from 'uuid';
-import { signGrant, isVerifiedAdminEmail, listVerifiedAdminEmails } from '../lib/adminGrants';
+import {
+  signGrant,
+  isVerifiedAdminEmail,
+  listVerifiedAdminEmails,
+  isActiveAdminEmail,
+  REQUESTER_NOT_ADMIN,
+  REQUESTER_NOT_ADMIN_MESSAGE,
+} from '../lib/adminGrants';
 import { siteOfEmail } from '../lib/approvalState';
 import { writeAuditLog } from './audit.service';
 import {
@@ -122,8 +130,8 @@ export async function approvePromotion(
   }
   // The request may have waited: re-check at decision time what creating it
   // required (requester still admin, target still whitelisted and unlocked).
-  if (!(await isVerifiedAdminEmail(req.requested_by))) {
-    throw new PromotionError('REQUESTER_NOT_ADMIN', 'The requester is no longer an admin');
+  if (!(await isActiveAdminEmail(req.requested_by))) {
+    throw new PromotionError(REQUESTER_NOT_ADMIN, REQUESTER_NOT_ADMIN_MESSAGE);
   }
   const wl = await db('email_whitelist').where({ email: req.target_email }).first();
   if (!wl) throw new PromotionError('NOT_WHITELISTED', 'Target email is not whitelisted');

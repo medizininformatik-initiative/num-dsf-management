@@ -33,7 +33,7 @@ function handleError(err: unknown, res: Response): Response {
           ? 409
           : err.code === 'ALREADY_ADMIN'
             ? 409
-            : err.code === 'NOT_PENDING'
+            : err.code === 'NOT_PENDING' || err.code === 'REQUESTER_NOT_ADMIN'
               ? 409
               : err.code === 'SAME_SITE'
                 ? 403

@@ -27,6 +27,7 @@ const rejectSchema = z.object({ comment: z.string().min(1).max(1000) });
 const STATUS: Record<string, number> = {
   NOT_FOUND: 404,
   NOT_PENDING: 409,
+  REQUESTER_NOT_ADMIN: 409,
   REQUEST_ALREADY_PENDING: 409,
   TARGET_HAS_NO_TOTP: 409,
   SELF_APPROVE: 403,
@@ -44,7 +45,7 @@ function fail(res: Response, err: unknown): boolean {
   if (!(err instanceof TotpResetRequestError)) return false;
   const status = STATUS[err.code];
   if (!status) return false;
-  res.status(status).json({ error: { code: err.code, message: err.code } });
+  res.status(status).json({ error: { code: err.code, message: err.message } });
   return true;
 }
 
