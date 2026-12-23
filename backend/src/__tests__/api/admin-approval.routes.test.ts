@@ -80,6 +80,7 @@ const PRESIGNED_SITE = `site-y-${SUFFIX}.example.de`;
 // a totpCode.
 const CERT_ADMIN_EMAIL = `aa-cert-${SUFFIX}@site-z-${SUFFIX}.example.de`;
 const CERT_ADMIN_ID = uuidv4();
+const PRESIGNED_ADMIN_ID = uuidv4();
 const CERT_ADMIN_PEM = makeSelfSignedCert(`aa-cert-${SUFFIX}.example.de`);
 
 const INSTANCE_ID = uuidv4();
@@ -176,6 +177,7 @@ beforeAll(async () => {
   await seedInstance();
   await seedAdmin(ADMIN_ID, ADMIN_EMAIL);
   await seedAdmin(CERT_ADMIN_ID, CERT_ADMIN_EMAIL);
+  await seedAdmin(PRESIGNED_ADMIN_ID, PRESIGNED_ADMIN_EMAIL);
   await db('admin_cert_fingerprints').insert({
     id: uuidv4(),
     email: CERT_ADMIN_EMAIL,
@@ -196,9 +198,11 @@ afterAll(async () => {
   await db('admin_grants')
     .whereIn('email', [ADMIN_EMAIL, PRESIGNED_ADMIN_EMAIL, CERT_ADMIN_EMAIL])
     .del();
-  await db('users').whereIn('id', [ADMIN_ID, NON_ADMIN_ID, CERT_ADMIN_ID]).del();
+  await db('users')
+    .whereIn('id', [ADMIN_ID, NON_ADMIN_ID, CERT_ADMIN_ID, PRESIGNED_ADMIN_ID])
+    .del();
   await db('email_whitelist')
-    .whereIn('email', [ADMIN_EMAIL, NON_ADMIN_EMAIL, CERT_ADMIN_EMAIL])
+    .whereIn('email', [ADMIN_EMAIL, NON_ADMIN_EMAIL, CERT_ADMIN_EMAIL, PRESIGNED_ADMIN_EMAIL])
     .del();
   await db.destroy();
 });

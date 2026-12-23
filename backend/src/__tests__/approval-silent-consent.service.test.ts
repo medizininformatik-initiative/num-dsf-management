@@ -59,6 +59,11 @@ describe('approval-silent-consent.service – runSilentConsentSweep', () => {
       })
       .onConflict('email')
       .ignore();
+    // ... and a whitelist row without a lock.
+    await db('email_whitelist')
+      .insert({ id: uuidv4(), email: eligibleAdmin, created_at: new Date() })
+      .onConflict('email')
+      .ignore();
     await db('approval_requests').insert([
       {
         id: eligibleId,
@@ -135,6 +140,7 @@ describe('approval-silent-consent.service – runSilentConsentSweep', () => {
       await db('approval_requests').whereIn('id', [eligibleId, recentId, revokedId]).del();
     } finally {
       await db('admin_grants').where({ email: eligibleAdmin }).del();
+      await db('email_whitelist').where({ email: eligibleAdmin }).del();
       await db('instances').where({ id: instanceId }).del();
       await db('users').where({ id: userId }).del();
     }

@@ -5,7 +5,9 @@
  * Dependencies: db/connection, audit.service, approval-reminder.service, fhir.service
  *               (loadMembers), approved-snapshot.service (types), lib/approvalState,
  *               login-certificate-sync.service, lib/approvedIps, lib/snapshotCompare,
- *               lib/certDescribe
+ *               lib/certDescribe, lib/adminGrants
+ *
+ * Only the APPROVE signature of an active admin (verified, whitelisted, not locked) counts.
  */
 import crypto from 'crypto';
 import { Knex } from 'knex';
@@ -35,6 +37,7 @@ import {
   type AllowListSection,
 } from './approved-snapshot.service';
 import { errCode } from '../lib/errMessage';
+import { activeAdminEmails, isActiveAdminEmail } from '../lib/adminGrants';
 import { logger } from '../lib/logger';
 import type { OrganizationRow, EndpointRow, EndpointIpRow } from '../types/rows';
 
@@ -336,6 +339,23 @@ async function changedSinceLastApproval(instanceId: string): Promise<boolean | n
 }
 
 /**
+ * The signatures that count: REJECTs always, APPROVEs only of signers that are active admins
+ * now. Pass the transaction to read inside it.
+ */
+export async function countingSignatures<T extends Pick<ApprovalSig, 'admin_email' | 'decision'>>(
+  sigs: T[],
+  conn: Knex = db,
+): Promise<T[]> {
+  const active = await activeAdminEmails(
+    sigs.filter((s) => s.decision === 'APPROVE').map((s) => s.admin_email),
+    conn,
+  );
+  return sigs.filter(
+    (s) => s.decision !== 'APPROVE' || active.has(s.admin_email.toLowerCase().trim()),
+  );
+}
+
+/**
  * Latest request of an instance plus its four-eyes progress, so the site sees
  * how many of the two approvals it has and when silent consent would approve
  * it. Signer identities stay hidden; only counts and dates are exposed.
@@ -346,11 +366,10 @@ export async function getApprovalStatus(instanceId: string) {
     .orderBy('created_at', 'desc')
     .first();
   if (!request) return null;
-  const sigs: Array<{ decision: 'APPROVE' | 'REJECT'; signed_at: Date | string }> = await db(
-    'approval_signatures',
-  )
+  const stored: ApprovalSig[] = await db('approval_signatures')
     .where({ approval_request_id: request.id })
-    .select('decision', 'signed_at');
+    .select('admin_email', 'decision', 'signed_at');
+  const sigs = await countingSignatures(stored);
   const approvals = sigs.filter((s) => s.decision === 'APPROVE');
   const firstApproval = approvals
     .map((s) => new Date(s.signed_at).getTime())
@@ -431,6 +450,15 @@ export async function getSignaturesForRequests(
   return map;
 }
 
+/** getSignaturesForRequests without the APPROVEs that do not count. */
+export async function getCountingSignaturesForRequests(
+  requestIds: string[],
+): Promise<Map<string, ApprovalSig[]>> {
+  const all = await getSignaturesForRequests(requestIds);
+  const counting = new Set(await countingSignatures([...all.values()].flat()));
+  return new Map([...all].map(([id, sigs]) => [id, sigs.filter((s) => counting.has(s))]));
+}
+
 /**
  * Record an admin's APPROVE signature; promote to APPROVED once the four-eyes
  * (or silent-consent) rule is met. Side-effects: inserts a signature, may
@@ -439,6 +467,7 @@ export async function getSignaturesForRequests(
  * @throws INVALID_ADMIN_EMAIL if the approver's email maps to no site.
  * @throws REQUEST_NOT_FOUND / REQUEST_FINALIZED if the request is missing or already resolved.
  * @throws INSTANCE_REMOVED if the site was removed.
+ * @throws APPROVER_NOT_ADMIN if the approver is not an active admin (any more).
  * @throws ALREADY_DECIDED if this admin already signed the request.
  */
 export async function approveRequest(
@@ -473,9 +502,13 @@ export async function approveRequest(
       throw new Error('APPROVAL_WITHOUT_THUMBPRINT');
     }
 
-    const sigs = (await trx('approval_signatures').where({
+    // Read after the row lock: a lock or demotion of an account withdraws its signatures under
+    // the same lock, so none can be added for it afterwards.
+    if (!(await isActiveAdminEmail(resolvedBy, trx))) throw new Error('APPROVER_NOT_ADMIN');
+    const stored = (await trx('approval_signatures').where({
       approval_request_id: requestId,
     })) as ApprovalSig[];
+    const sigs = await countingSignatures(stored, trx);
 
     const validation = validateApproval(sigs, resolvedBy, adminSite);
     if (validation) throw new Error(validation);
