@@ -4,7 +4,8 @@
  *   GET  /               pending + recently decided requests
  *   POST /               { instanceId, reason } open a request (step-up)
  *   POST /:id/confirm    second admin of another e-mail domain executes it (step-up)
- *   POST /:id/cancel     the requester withdraws a pending request (step-up)
+ *   POST /:id/cancel     the requester withdraws it, or another admin once the
+ *                      requester is no longer an active admin (step-up)
  * Dependencies: auth/admin/totp/rateLimit middleware, instance-removal.service, Zod
  */
 import { Router, type Response } from 'express';

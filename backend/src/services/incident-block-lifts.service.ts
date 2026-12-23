@@ -5,8 +5,9 @@
  *
  * Admin A requests the lift with a reason (only for a FALSE_ALARM incident that does not suspend
  * its site). Admin B, whose e-mail domain differs from A's (lib/approvalState.siteOfEmail, the
- * four-eyes rule of the approval), confirms; A may cancel while it is PENDING and nobody can
- * confirm their own request. The first decision wins (conditional UPDATE).
+ * four-eyes rule of the approval), confirms; A may cancel while it is PENDING (any other active admin may,
+ * once A is no longer one) and nobody can confirm their own request. The first decision wins
+ * (conditional UPDATE).
  *
  * A confirm also needs A to still be an active admin (REQUESTER_NOT_ADMIN).
  *
@@ -49,6 +50,8 @@ export interface BlockLiftRequest {
   status: LiftStatus;
   decidedBy: string | null;
   decidedAt: Date | null;
+  /** False only for a PENDING request whose requester is no longer an active admin. */
+  requesterActive: boolean;
 }
 
 export interface BlockedThumbprint {
@@ -73,8 +76,9 @@ interface RequestRow {
 
 const lower = (e: string): string => e.toLowerCase().trim();
 
-function toApi(r: RequestRow): BlockLiftRequest {
+function toApi(r: RequestRow, requesterActive = true): BlockLiftRequest {
   return {
+    requesterActive,
     id: r.id,
     incidentId: r.incident_id,
     reason: r.reason,
@@ -84,6 +88,11 @@ function toApi(r: RequestRow): BlockLiftRequest {
     decidedBy: r.decided_by,
     decidedAt: r.decided_at,
   };
+}
+
+/** toApi with requesterActive; only a pending request needs the lookup. */
+async function withRequesterState(r: RequestRow): Promise<BlockLiftRequest> {
+  return toApi(r, r.status !== 'PENDING' || (await isActiveAdminEmail(r.requested_by)));
 }
 
 function isDuplicateKey(err: unknown): boolean {
@@ -120,7 +129,7 @@ export async function listBlocks(
       liftedAt: r.confirmed_at,
       liftedBy: r.confirmed_by,
     })),
-    request: pending ? toApi(pending) : null,
+    request: pending ? await withRequesterState(pending) : null,
   };
 }
 
@@ -184,7 +193,7 @@ export async function requestLift(
     requestId: id,
   });
   const created: RequestRow = await db('certificate_block_lift_requests').where({ id }).first();
-  return toApi(created);
+  return withRequesterState(created);
 }
 
 async function requirePending(incidentId: string, requestId: string): Promise<RequestRow> {
@@ -197,7 +206,8 @@ async function requirePending(incidentId: string, requestId: string): Promise<Re
 }
 
 /**
- * The requester withdraws a pending request.
+ * The requester withdraws a pending request; once the requester is no longer an
+ * active admin, any other active admin may.
  * @throws LIFT_NOT_FOUND / LIFT_NOT_PENDING / NOT_REQUESTER
  */
 export async function cancelLift(
@@ -206,7 +216,12 @@ export async function cancelLift(
   caller: IncidentCaller,
 ): Promise<BlockLiftRequest> {
   const request = await requirePending(incidentId, requestId);
-  if (lower(caller.email) !== lower(request.requested_by)) throw new Error('NOT_REQUESTER');
+  if (
+    lower(caller.email) !== lower(request.requested_by) &&
+    ((await isActiveAdminEmail(request.requested_by)) || !(await isActiveAdminEmail(caller.email)))
+  ) {
+    throw new Error('NOT_REQUESTER');
+  }
   const won = await db('certificate_block_lift_requests')
     .where({ id: requestId, status: 'PENDING' })
     .update({ status: 'CANCELLED', decided_by: lower(caller.email), decided_at: new Date() });
