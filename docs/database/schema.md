@@ -194,6 +194,8 @@ Approval workflow header. Effective status derived from `approval_signatures` (s
 | comment | TEXT | yes | NULL | |
 | snapshot_json | JSON | yes | NULL | |
 | last_reminded_at | TIMESTAMP | yes | NULL | |
+| submitted_by | VARCHAR(255) | yes | NULL | e-mail of the submitting account (050) |
+| submitted_by_admin | TINYINT(1) | no | 0 | submitted by an admin session: two approvals, no silent consent (050) |
 
 FKs: `instance_id` → `instances.id` ON DELETE CASCADE (fk_ar_inst).
 
