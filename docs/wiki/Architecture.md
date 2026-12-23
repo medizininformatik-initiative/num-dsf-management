@@ -158,7 +158,8 @@ Notes:
 ## 4. Approval & bundle lifecycle
 
 A site submits its instance for review; two IMI admins from different sites must
-sign (4-eyes), or silent consent auto-approves after 7 days. The
+sign (4-eyes), or, for a request the site submitted itself, silent consent auto-approves one
+signature after 7 days. A request submitted from an admin session always needs both signatures. The
 `PENDING → APPROVED` transition triggers a post-commit snapshot of the
 federation-wide bundle into `bundle_versions`, RS256-signed and content-hashed.
 Each site contributes the data of its **latest APPROVED request**: at submit
@@ -237,7 +238,7 @@ does not abort the scheduler.
 |------|-----|--------|
 | `*/5 * * * *` | `flushPendingNotifications` | Deliver due `pending_notifications` rows (site emails after approve/reject). |
 | `0 6 * * *` | `runApprovalReminders` | Email reminders for still-pending approval requests. |
-| `0 7 * * *` | `runSilentConsentSweep` | Auto-approve requests pending past the silent-consent window (default 7 d). |
+| `0 7 * * *` | `runSilentConsentSweep` | Auto-approve site-submitted requests whose single approval is past the silent-consent window (default 7 d). |
 | `0 8 * * *` | `runCertExpiryCheck` and related | Notify about certificates nearing expiry, clean up expired certificates, warn about expiring admin certificates, expire stale admin certificate requests. |
 | `0 9 * * *` | `runMembershipCleanup` | Hard-delete soft-deleted memberships older than the retention window (default 90 d). |
 | `0 10 * * *` | `syncMarketplaceAll` | Sync marketplace GitHub repository metadata. |

@@ -108,4 +108,5 @@ first approval (a second vote is needed) and the result (approved or rejected).
 Incidents, admin rights, admin certificates and the expiry of your own
 certificate are always sent. The last admin still receiving an event cannot
 switch it off (`LAST_RECIPIENT`), because without that e-mail a request could
-be approved after 7 days without anyone having reviewed it.
+wait unnoticed or, if the site submitted it, be approved after 7 days without a
+second review.

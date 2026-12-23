@@ -148,7 +148,7 @@ Mounted at `/api/v1/instances/:instanceId/approval`. All endpoints `requireOwner
 |--------|------|------|---------|
 | POST | /api/v1/instances/:instanceId/approval/submit | requireOwner | Submit the instance for approval. |
 | POST | /api/v1/instances/:instanceId/approval/withdraw | requireOwner | Withdraw the PENDING request (status `WITHDRAWN`, audit `WITHDRAW`). `409 NOT_PENDING` when no request is pending or an admin decision won the race. Partial four-eyes approvals on it never count later. |
-| GET | /api/v1/instances/:instanceId/approval/status | requireOwner | Current approval status. |
+| GET | /api/v1/instances/:instanceId/approval/status | requireOwner | Current approval status, including `submitted_by`, `submitted_by_admin` and `fourEyes: { approvals, required, silentConsentAt, secondApprovalRequired? }` (`silentConsentAt` is null when a second approval is required). |
 | GET | /api/v1/instances/:instanceId/approval/history | requireOwner | Approval-request history (last 20) with `decisions: [{ admin_email, decision, signed_at }]` per request, i.e. the deciding admins. |
 
 ### Allow-list freshness
@@ -184,8 +184,8 @@ Mounted at `/api/v1/admin/approval`.
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| GET | /api/v1/admin/approval/pending | requireAdmin | List pending requests, enriched with collected signatures and a `risk` assessment: `{ level: "LOW"\|"MEDIUM"\|"HIGH", score, firstRequest, findings: [{ code, severity: "info"\|"low"\|"medium"\|"high", weight, params }] }` (findings sorted by severity, highest first; rules in the Admin Guide). `risk` is `null` if the assessment could not be computed; an unreadable snapshot yields the single finding `SNAPSHOT_UNREADABLE`. |
-| POST | /api/v1/admin/approval/:rid/approve | requireAdmin + requireTotp | Approve a request (4-eyes; same-site/double-decision guarded). Body `{ totpCode }`. `409 APPROVAL_WITHOUT_THUMBPRINT` when the request is for an active site but publishes no thumbprint (reject it and ask the site to upload its certificate and resubmit). |
+| GET | /api/v1/admin/approval/pending | requireAdmin | List pending requests, enriched with collected signatures and a `risk` assessment: `{ level: "LOW"\|"MEDIUM"\|"HIGH", score, firstRequest, findings: [{ code, severity: "info"\|"low"\|"medium"\|"high", weight, params }] }` (findings sorted by severity, highest first; rules in the Admin Guide). `risk` is `null` if the assessment could not be computed; an unreadable snapshot yields the single finding `SNAPSHOT_UNREADABLE`. Each entry carries `submitted_by` and `submitted_by_admin`; only approvals of current, unlocked admins are listed. |
+| POST | /api/v1/admin/approval/:rid/approve | requireAdmin + requireTotp | Approve a request (4-eyes; same-site/double-decision guarded). A request submitted from an admin session needs two approvals from different sites and has no silent consent; the submitting admin may give one. Body `{ totpCode }`. `409 APPROVAL_WITHOUT_THUMBPRINT` when the request is for an active site but publishes no thumbprint (reject it and ask the site to upload its certificate and resubmit). |
 | POST | /api/v1/admin/approval/:rid/reject | requireAdmin + requireTotp | Reject a request. Body `{ totpCode, comment? }`. |
 
 ### Users (whitelist)
@@ -196,8 +196,8 @@ Mounted at `/api/v1/admin/users`. All `requireAdmin`; writes also `requireTotp`.
 |--------|------|------|---------|
 | GET | /api/v1/admin/users | requireAdmin | List whitelist entries + admin grants. Each entry carries `organizations: [{ identifier, name }]`, the organizations of the instances the user owns (archived included, removed excluded), ordered by identifier; `[]` when there are none. |
 | POST | /api/v1/admin/users | requireAdmin + requireTotp | Add an email to the whitelist. Body `{ email, totpCode }` (201). |
-| POST | /api/v1/admin/users/:email/lock | requireAdmin + requireTotp | Lock an account. Body `{ reason?, totpCode }`. |
-| POST | /api/v1/admin/users/:email/unlock | requireAdmin + requireTotp | Unlock an account. Body `{ totpCode }`. |
+| POST | /api/v1/admin/users/:email/lock | requireAdmin + requireTotp | Lock an account. Body `{ reason?, totpCode }`. An admin's approvals on open requests are withdrawn. |
+| POST | /api/v1/admin/users/:email/unlock | requireAdmin + requireTotp | Unlock an account. Body `{ totpCode }`. Withdrawn approvals are not restored. |
 | POST | /api/v1/admin/users/:email/demote | requireAdmin + requireTotp | Remove admin grant. Body `{ totpCode }`. |
 | DELETE | /api/v1/admin/users/:email | requireAdmin + requireTotp | Remove from whitelist. Body `{ totpCode }`. |
 
@@ -209,7 +209,7 @@ Mounted at `/api/v1/admin/promotions`. All `requireAdmin`; writes also `requireT
 |--------|------|------|---------|
 | GET | /api/v1/admin/promotions | requireAdmin | List pending promotion requests. |
 | POST | /api/v1/admin/promotions | requireAdmin + requireTotp | Create a promotion request. Body `{ targetEmail, totpCode }` (201). |
-| POST | /api/v1/admin/promotions/:id/approve | requireAdmin + requireTotp | Approve (must be a different admin from a different site). Body `{ totpCode }`. |
+| POST | /api/v1/admin/promotions/:id/approve | requireAdmin + requireTotp | Approve (must be a different admin from a different site). Body `{ totpCode }`. `409 REQUESTER_NOT_ADMIN` when the requester is locked or no longer admin. |
 | POST | /api/v1/admin/promotions/:id/reject | requireAdmin + requireTotp | Reject. Body `{ reason?, totpCode }`. |
 | POST | /api/v1/admin/promotions/:id/cancel | requireAdmin + requireTotp | Cancel a pending request. Body `{ totpCode }`. |
 
@@ -243,7 +243,7 @@ Mounted at `/api/v1/admin/organizations`. All `requireAdmin`; writes need the st
 |--------|------|------|---------|
 | GET | /api/v1/admin/organizations/:identifier/login-certificates | requireAdmin | Login certificates of the organization: `[{ fingerprint, certificateId, source, createdBy, createdAt, uploadedByClinic }]`. |
 | POST | /api/v1/admin/organizations/:identifier/login-certificates | requireAdmin + step-up | Enable an uploaded certificate of the organization as login certificate. Body `{ certificateId, totpCode? }` (SHA-512 computed server-side) → 201. `409 NOT_CLINIC_UPLOADED` unless the clinic itself uploaded the certificate (an admin upload or unknown origin never qualifies), `409 ADMIN_CERTIFICATE` for an admin certificate, `409 FINGERPRINT_IN_USE` if another organization uses it, `404` for an unknown organization or certificate. |
-| DELETE | /api/v1/admin/organizations/:identifier/login-certificates/:fingerprint | requireAdmin + step-up | Remove a login entry (also fingerprint-only entries from onboarding) → `{ deleted: true }`. |
+| DELETE | /api/v1/admin/organizations/:identifier/login-certificates/:fingerprint | requireAdmin + step-up | Remove a login entry (also fingerprint-only entries from onboarding) → `{ deleted: true }`. Also switches off the site's "for login" mark: the certificate signs in again only after the site switches it on and a new request is approved, or an admin enables it afterwards. |
 | POST | /api/v1/admin/users/:email/certificates | requireAdmin + step-up | Four-eyes: REQUEST an admin certificate for a colleague. Body `{ pem, label?, totpCode? }` → 201 `{ id, status: "PENDING" }`; nothing becomes active. Same validation as an upload plus `409 REQUEST_ALREADY_PENDING`. |
 | GET | /api/v1/admin/me/certificates | requireAdmin | The caller's admin certificates; `current` marks the one presented on this request. |
 | POST | /api/v1/admin/me/certificates/preview | requireAdmin | Parse a PEM without storing it. Body `{ pem }`. |
@@ -253,12 +253,12 @@ Mounted at `/api/v1/admin/organizations`. All `requireAdmin`; writes need the st
 | GET | /api/v1/admin/admin-certificates | requireAdmin | All admin certificates. |
 | DELETE | /api/v1/admin/users/:email/certificates/:id | requireAdmin + fresh TOTP | Remove another admin's certificate at once (not your own: `USE_SELF_SERVICE`); the affected and all other admins are mailed. |
 | GET | /api/v1/admin/admin-cert-requests | requireAdmin | Pending and recently decided certificate requests (never the PEM). |
-| POST | /api/v1/admin/admin-cert-requests/:id/approve | requireAdmin + step-up | Third admin from a different site than the requester activates the certificate. `403 SELF_APPROVE` / `TARGET_APPROVE` / `SAME_SITE`, `409 NOT_PENDING` (first decision wins), validation errors if the certificate went stale. |
+| POST | /api/v1/admin/admin-cert-requests/:id/approve | requireAdmin + step-up | Third admin from a different site than the requester activates the certificate. `403 SELF_APPROVE` / `TARGET_APPROVE` / `SAME_SITE`, `409 NOT_PENDING` (first decision wins), validation errors if the certificate went stale, `409 REQUESTER_NOT_ADMIN`. |
 | POST | /api/v1/admin/admin-cert-requests/:id/reject | requireAdmin + step-up | Body `{ comment, totpCode? }`. |
 | POST | /api/v1/admin/admin-cert-requests/:id/cancel | requireAdmin + step-up | Requester withdraws the request. Pending requests expire after 7 days. |
 | GET | /api/v1/admin/totp-reset-requests | requireAdmin | Pending and recently decided TOTP reset requests. |
 | POST | /api/v1/admin/totp-reset-requests | requireAdmin + step-up | Body `{ targetEmail, totpCode? }` → `201 { data }`. Target must be another verified admin with TOTP enabled. `400 USE_SELF_SERVICE` / `NOT_AN_ADMIN`, `409 TARGET_HAS_NO_TOTP` / `REQUEST_ALREADY_PENDING`. The target and all other admins are mailed. |
-| POST | /api/v1/admin/totp-reset-requests/:id/approve | requireAdmin + step-up | Third admin from a different site than the requester resets the target's TOTP and ends their sessions. `403 SELF_APPROVE` / `TARGET_APPROVE` / `SAME_SITE`, `400 NOT_AN_ADMIN` (target no longer an admin, request stays pending), `409 TARGET_HAS_NO_TOTP`, `409 NOT_PENDING` (first decision wins). |
+| POST | /api/v1/admin/totp-reset-requests/:id/approve | requireAdmin + step-up | Third admin from a different site than the requester resets the target's TOTP and ends their sessions. `403 SELF_APPROVE` / `TARGET_APPROVE` / `SAME_SITE`, `400 NOT_AN_ADMIN` (target no longer an admin, request stays pending), `409 TARGET_HAS_NO_TOTP`, `409 NOT_PENDING` (first decision wins), `409 REQUESTER_NOT_ADMIN`. |
 | POST | /api/v1/admin/totp-reset-requests/:id/reject | requireAdmin + step-up | Body `{ comment, totpCode? }`; `400 USE_CANCEL` for the requester. |
 | POST | /api/v1/admin/totp-reset-requests/:id/cancel | requireAdmin + step-up | Requester withdraws the request (`403 NOT_REQUESTER`). Pending requests expire after 7 days. |
 | GET | /api/v1/admin/pending-counts | requireAdmin | Open four-eyes work of the signed-in admin: `{ data: { approvals, promotions, certRequests, totpResets, siteRemovals, bundleRestores, total } }`. Excludes what the admin requested, what concerns them and requests from their own site; approvals also drop what they signed or their site already approved. `Cache-Control: no-store`. |
@@ -272,7 +272,7 @@ Mounted at `/api/v1/admin/instance-removals`. All `requireAdmin`; writes need th
 |--------|------|------|---------|
 | GET | /api/v1/admin/instance-removals | requireAdmin | Pending requests plus those decided in the last 30 days: `[{ id, instanceId, organizationId, reason, requestedBy, requestedAt, status, decidedBy, decidedAt, versionNumber }]`. |
 | POST | /api/v1/admin/instance-removals | requireAdmin + step-up | Request the removal. Body `{ instanceId, reason, totpCode? }` → 201. `404 INSTANCE_NOT_FOUND`, `409 ALREADY_REMOVED` / `REQUEST_ALREADY_PENDING`. |
-| POST | /api/v1/admin/instance-removals/:id/confirm | requireAdmin + step-up | A second admin of another e-mail domain executes it → `{ removal, versionNumber, published }` (`published` false when the new allow-list version could not be created; create one by hand). `403 SELF_CONFIRM` / `SAME_SITE`, `409 NOT_PENDING` (first decision wins). |
+| POST | /api/v1/admin/instance-removals/:id/confirm | requireAdmin + step-up | A second admin of another e-mail domain executes it → `{ removal, versionNumber, published }` (`published` false when the new allow-list version could not be created; create one by hand). `403 SELF_CONFIRM` / `SAME_SITE`, `409 NOT_PENDING` (first decision wins), `409 REQUESTER_NOT_ADMIN`. |
 | POST | /api/v1/admin/instance-removals/:id/cancel | requireAdmin + step-up | The requester withdraws the pending request (`403 NOT_REQUESTER`). |
 
 `GET /api/v1/admin/instances` now carries `removed_at`. A removed instance answers `403` on every `/api/v1/instances/:id/...` route for non-admins and is left out of their instance list.
@@ -285,7 +285,7 @@ Mounted under `/api/v1/admin/incidents`. All `requireAdmin`; writes need the ste
 |--------|------|------|---------|
 | GET | /api/v1/admin/incidents/:id/block-lifts | requireAdmin | `{ blocks: [{ fingerprint, blockedAt, blockedBy, lifted, liftedAt, liftedBy }], request }` (`request` is the pending lift request or null). |
 | POST | /api/v1/admin/incidents/:id/block-lifts | requireAdmin + step-up | Request lifting all blocks of the incident. Body `{ reason, totpCode? }` → 201. `409 NOT_FALSE_ALARM` / `STILL_SUSPENDED` / `NOTHING_TO_LIFT` / `LIFT_ALREADY_PENDING`. |
-| POST | /api/v1/admin/incidents/:id/block-lifts/:rid/confirm | requireAdmin + step-up | An admin of another e-mail domain than the requester confirms → `{ request, lifted, versionNumber, published }` (`published` false when the new allow-list version could not be created). `403 SELF_CONFIRM` / `SAME_SITE`, `409 LIFT_NOT_PENDING` (first decision wins). |
+| POST | /api/v1/admin/incidents/:id/block-lifts/:rid/confirm | requireAdmin + step-up | An admin of another e-mail domain than the requester confirms → `{ request, lifted, versionNumber, published }` (`published` false when the new allow-list version could not be created). `403 SELF_CONFIRM` / `SAME_SITE`, `409 LIFT_NOT_PENDING` (first decision wins), `409 REQUESTER_NOT_ADMIN`. |
 | POST | /api/v1/admin/incidents/:id/block-lifts/:rid/cancel | requireAdmin + step-up | The requester withdraws the pending request (`403 NOT_REQUESTER`). |
 
 A lift appends the events `BLOCK_LIFT_REQUESTED` and `BLOCKS_LIFTED` to the incident timeline and is audited (`INCIDENT`, `diff_json.action` `incident_block_lift_*`).
@@ -309,7 +309,7 @@ Mounted at `/api/v1/admin/bundle-restores`. All `requireAdmin`; the writes need 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
 | GET | /api/v1/admin/bundle-restores | requireAdmin | Restore requests, newest first (`id`, `sourceVersionId`, `sourceVersionNumber`, `reason`, `requestedBy`, `requestedAt`, `status` PENDING/APPROVED/REJECTED/CANCELLED, `decidedBy`, `decidedAt`, `decisionComment`, `resultingVersionId`, `resultingVersionNumber`). |
-| POST | /api/v1/admin/bundle-restores/:rid/approve | requireAdmin + step-up | Second admin of another site approves: the old version is published again as a new version (`triggered_by` RESTORE, `triggered_by_email` the approver) → `{ id, versionNumber, restoredFromVersion }`. 403 `SELF_APPROVE` / `SAME_SITE`, 404 unknown request, 409 `NOT_PENDING` (already decided) or `VERSION_NOT_RESTORABLE` (checked again; the request stays pending). |
+| POST | /api/v1/admin/bundle-restores/:rid/approve | requireAdmin + step-up | Second admin of another site approves: the old version is published again as a new version (`triggered_by` RESTORE, `triggered_by_email` the approver) → `{ id, versionNumber, restoredFromVersion }`. 403 `SELF_APPROVE` / `SAME_SITE`, 404 unknown request, 409 `NOT_PENDING` (already decided) or `VERSION_NOT_RESTORABLE` (checked again; the request stays pending), `REQUESTER_NOT_ADMIN`. |
 | POST | /api/v1/admin/bundle-restores/:rid/reject | requireAdmin + step-up | Body `{ comment (3-500) }`. Closes the request, nothing is published. 409 `NOT_PENDING`. |
 | POST | /api/v1/admin/bundle-restores/:rid/cancel | requireAdmin + step-up | The requester withdraws a pending request. 403 `NOT_REQUESTER`, 409 `NOT_PENDING`. |
 

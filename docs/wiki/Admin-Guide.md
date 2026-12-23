@@ -60,12 +60,26 @@ approve them. The numbers refresh every 30 seconds.
 7. Admins are notified immediately of the decision
 8. Site contacts receive notification after 30 minutes (gives time to reverse)
 
+A request needs two approvals from admins of different sites. For a request the site submitted
+itself, one approval is enough if no admin rejects it within 7 days (silent consent). A request
+submitted from an admin session always needs both approvals and is never approved automatically; the
+card says so and names the submitting admin, who may give one of the two.
+
+Only approvals of current, unlocked admins count and are listed. Locking an admin withdraws their
+approvals from open requests, and unlocking does not bring them back. Other four-eyes requests
+(bundle restore, site removal, block lift, admin certificate, TOTP reset, promotion) cannot be
+confirmed once the person who requested them is locked or no longer admin
+(`REQUESTER_NOT_ADMIN`).
+
 The site's approval history (`GET .../approval/history`) lists each request with the admins who
 decided it (e-mail, decision, time), so a site can see who approved or rejected.
 
 Each certificate in the snapshot shows two badges: **In allow list** / **Not published** and
 **Login** / **No login**. The site sets both per certificate before submitting. Only published
 thumbprints reach the allow list, only login certificates may sign in once the request is approved
+(when an admin withdraws a certificate's login permission, the site's mark "for login" is switched
+off as well: the certificate signs in again only after the site switches it on and a new request is
+approved, or an admin allows it for login again afterwards)
 (a login-only certificate never appears in a bundle, a published-only one never logs in). Older
 snapshots without the flags count as both set. At least one certificate must be published.
 
@@ -201,7 +215,7 @@ docker compose exec backend npx ts-node src/db/seed-whitelist.ts user@example.co
 # Or via the Admin API (admin + TOTP)
 POST   /api/v1/admin/users            { email, totpCode }   # add to whitelist
 POST   /api/v1/admin/users/:email/lock    { reason, totpCode }
-POST   /api/v1/admin/users/:email/unlock  { totpCode }
+POST   /api/v1/admin/users/:email/unlock  { totpCode }   # withdrawn approvals stay withdrawn
 POST   /api/v1/admin/users/:email/demote  { totpCode }
 DELETE /api/v1/admin/users/:email         { totpCode }       # remove from whitelist
 ```
