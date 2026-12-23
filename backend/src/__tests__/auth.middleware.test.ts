@@ -71,24 +71,24 @@ describe('auth.middleware – requireAuth', () => {
     await db('email_whitelist').where({ email }).del();
   });
 
-  it('accepts a valid Bearer token: calls next() and populates req.user', () => {
+  it('accepts a valid Bearer token: calls next() and populates req.user', async () => {
     const req = makeReq(`Bearer ${getTestToken(email, userId)}`);
     const spy = makeRes();
     const next = jest.fn() as unknown as NextFunction;
 
-    requireAuth(req, spy.res, next);
+    await requireAuth(req, spy.res, next);
 
     expect(next).toHaveBeenCalledTimes(1);
     expect(spy.statusCode).toBeNull();
     expect(req.user).toEqual({ id: userId, email, authMethod: 'otp' });
   });
 
-  it('rejects a missing Authorization header with 401 and never calls next()', () => {
+  it('rejects a missing Authorization header with 401 and never calls next()', async () => {
     const req = makeReq(undefined);
     const spy = makeRes();
     const next = jest.fn() as unknown as NextFunction;
 
-    requireAuth(req, spy.res, next);
+    await requireAuth(req, spy.res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(spy.statusCode).toBe(401);
@@ -96,24 +96,24 @@ describe('auth.middleware – requireAuth', () => {
     expect(req.user).toBeUndefined();
   });
 
-  it('rejects a non-Bearer / garbage header with 401', () => {
+  it('rejects a non-Bearer / garbage header with 401', async () => {
     const req = makeReq('Basic Zm9vOmJhcg==');
     const spy = makeRes();
     const next = jest.fn() as unknown as NextFunction;
 
-    requireAuth(req, spy.res, next);
+    await requireAuth(req, spy.res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(spy.statusCode).toBe(401);
     expect(spy.body).toMatchObject({ error: { code: 'UNAUTHORIZED' } });
   });
 
-  it('rejects a malformed Bearer token with 401', () => {
+  it('rejects a malformed Bearer token with 401', async () => {
     const req = makeReq('Bearer not.a.jwt');
     const spy = makeRes();
     const next = jest.fn() as unknown as NextFunction;
 
-    requireAuth(req, spy.res, next);
+    await requireAuth(req, spy.res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(spy.statusCode).toBe(401);
@@ -121,7 +121,7 @@ describe('auth.middleware – requireAuth', () => {
     expect(req.user).toBeUndefined();
   });
 
-  it('rejects a token signed with a foreign RSA key with 401', () => {
+  it('rejects a token signed with a foreign RSA key with 401', async () => {
     // Throwaway keypair the service public key will not validate against.
     const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     const forged = jwt.sign(
@@ -136,7 +136,7 @@ describe('auth.middleware – requireAuth', () => {
     const spy = makeRes();
     const next = jest.fn() as unknown as NextFunction;
 
-    requireAuth(req, spy.res, next);
+    await requireAuth(req, spy.res, next);
 
     expect(next).not.toHaveBeenCalled();
     expect(spy.statusCode).toBe(401);
