@@ -135,7 +135,7 @@ export const en = {
   adminPageSubtitle: 'Approve or reject pending requests from DSF participants.',
   adminFourEyesTitle: '4-eyes principle',
   adminFourEyesBody:
-    'Two admins from different sites must approve before a request is finalized. After the first approval, a second admin has 7 days to reject; if no rejection arrives, the request is automatically approved.',
+    'Two admins from different sites must approve before a request is finalized. For a request the site submitted, a second admin has 7 days to reject after the first approval; if no rejection arrives, the request is automatically approved. Requests submitted by an admin always need both approvals.',
   adminAccessDenied: 'Access denied. You do not have admin privileges.',
   adminLoadFailed: 'Failed to load pending requests. Please try again later.',
   adminLoadingRequests: 'Loading pending requests…',
@@ -1256,7 +1256,7 @@ export const en = {
   adminHelpApprovalP1:
     'Every submission requires approvals from two admins working at different sites (different email domains).',
   adminHelpApprovalP2:
-    'After the first approval, a 7-day silent-consent window opens. The request auto-approves at 07:00 UTC unless a second admin rejects it.',
+    'For a request the site submitted, a 7-day silent-consent window opens after the first approval: it auto-approves at 07:00 UTC unless a second admin rejects it. A request submitted by an admin always needs two approvals from admins of different sites; the submitting admin may give one of them.',
   adminHelpApprovalLi1:
     'You cannot approve and reject the same request — the first decision is final for you.',
   adminHelpApprovalLi2:
@@ -1306,7 +1306,7 @@ export const en = {
   adminHelpMailPrefsP1:
     'Under My account › Notifications each admin chooses which approval mails they receive: new approval request, reminder about pending requests, first approval (second vote needed) and result (approved or rejected). The setting applies to you only and every change is audited.',
   adminHelpMailPrefsP2:
-    'The first three mails cannot be switched off by the last admin who still receives them, otherwise a request could be approved after 7 days without anyone reviewing it. Mails about incidents, admin rights, admin certificates and the expiry of your own certificate are always sent.',
+    'The first three mails cannot be switched off by the last admin who still receives them, otherwise a request the site submitted could be approved after 7 days without a second review, or a request could wait unnoticed. Mails about incidents, admin rights, admin certificates and the expiry of your own certificate are always sent.',
 
   // Admin certificate lifecycle
   adminCertTitle: 'My admin certificates',
@@ -2257,7 +2257,7 @@ export const en = {
   helpS_approval_title: 'Submitting and the four-eyes review',
   helpS_approval_toc: 'Approval',
   helpS_approval_0:
-    'Changes only take effect after review. When your data is complete, open the Approval card and submit. An admin checks the request; a second person decides on it (four-eyes principle), so nobody can approve their own request.',
+    'Changes only take effect after review. When your data is complete, open the Approval card and submit. An admin checks the request; a second person decides on it (four-eyes principle), so nobody can approve a request alone.',
   helpS_approval_1_0:
     'Status: Draft, Pending, Approved, Rejected or Withdrawn. While a request is pending, you cannot submit another one: clicking "Send for approval" again shows the running request, which you can withdraw there.',
   helpS_approval_1_1:
@@ -2727,7 +2727,7 @@ export const en = {
   mailPrefAlwaysOn:
     'Always on: incidents · admin rights · admin certificates · expiry of your own certificate',
   mailPrefLastRecipient:
-    'You are the last admin receiving this e-mail. Without it a request could be approved after 7 days without anyone reviewing it.',
+    'You are the last admin receiving this e-mail. Without it a request could wait unnoticed or, if the site submitted it, be approved after 7 days without a second review.',
   mailPrefSaved: 'Saved',
   mailPrefSaveFailed: 'The setting could not be saved.',
   secondaryEmailTitle: 'Second e-mail address',
@@ -2853,7 +2853,7 @@ export const en = {
   introS3_b1: 'Changes are saved as a draft and submitted',
   introS3_b2: 'Admins of two different sites approve',
   introS3_b3:
-    'After the first approval a second admin has 7 days to reject, otherwise it is approved',
+    'Submitted by the site: 7 days to reject after the first approval, otherwise approved',
   introS3_b4: 'Every approval publishes a versioned allow list with history and diff',
   introS3_b5: 'Withdrawn sites are sent to DSF as DELETE entries',
   introS3_draft: 'Draft',

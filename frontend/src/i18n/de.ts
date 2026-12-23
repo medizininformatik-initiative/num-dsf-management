@@ -137,7 +137,7 @@ export const de: Record<TranslationKey, string> = {
   adminPageSubtitle: 'Ausstehende Anträge von DSF-Teilnehmern genehmigen oder ablehnen.',
   adminFourEyesTitle: '4-Augen-Prinzip',
   adminFourEyesBody:
-    'Zwei Admins von verschiedenen Standorten müssen genehmigen, bevor ein Antrag abgeschlossen wird. Nach der ersten Genehmigung hat ein zweiter Admin 7 Tage Zeit zum Ablehnen; bleibt eine Ablehnung aus, wird der Antrag automatisch genehmigt.',
+    'Zwei Admins von verschiedenen Standorten müssen genehmigen, bevor ein Antrag abgeschlossen wird. Bei einem vom Standort eingereichten Antrag hat nach der ersten Genehmigung ein zweiter Admin 7 Tage Zeit zum Ablehnen; bleibt eine Ablehnung aus, wird der Antrag automatisch genehmigt. Von einem Admin eingereichte Anträge brauchen immer beide Genehmigungen.',
   adminAccessDenied: 'Zugriff verweigert. Sie haben keine Admin-Rechte.',
   adminLoadFailed:
     'Ausstehende Anträge konnten nicht geladen werden. Bitte später erneut versuchen.',
@@ -1275,7 +1275,7 @@ export const de: Record<TranslationKey, string> = {
   adminHelpApprovalP1:
     'Jede Einreichung erfordert Genehmigungen von zwei Admins unterschiedlicher Sites (unterschiedliche E-Mail-Domains).',
   adminHelpApprovalP2:
-    'Nach der ersten Genehmigung beginnt ein 7-tägiges Schweigen-als-Zustimmung-Fenster. Die Anfrage wird täglich um 07:00 UTC automatisch genehmigt, sofern kein zweiter Admin sie ablehnt.',
+    'Bei einem vom Standort eingereichten Antrag beginnt nach der ersten Genehmigung ein 7-tägiges Schweigen-als-Zustimmung-Fenster: Er wird täglich um 07:00 UTC geprüft und automatisch genehmigt, sofern kein zweiter Admin ihn ablehnt. Ein von einem Admin eingereichter Antrag braucht immer zwei Genehmigungen von Admins unterschiedlicher Sites; der einreichende Admin darf eine davon geben.',
   adminHelpApprovalLi1:
     'Sie können dieselbe Anfrage nicht sowohl genehmigen als auch ablehnen — Ihre erste Entscheidung ist endgültig.',
   adminHelpApprovalLi2:
@@ -1325,7 +1325,7 @@ export const de: Record<TranslationKey, string> = {
   adminHelpMailPrefsP1:
     'Unter Mein Konto › Benachrichtigungen legt jeder Admin fest, welche Freigabe-Mails er erhält: neuer Antrag, Erinnerung an offene Anträge, erste Freigabe (zweite Stimme nötig) und Ergebnis (genehmigt oder abgelehnt). Die Einstellung gilt nur für Sie, jede Änderung wird im Audit-Log festgehalten.',
   adminHelpMailPrefsP2:
-    'Die ersten drei Mails kann der letzte Admin, der sie noch erhält, nicht abschalten, sonst könnte ein Antrag nach 7 Tagen ohne jede Prüfung genehmigt werden. Mails zu Vorfällen, Admin-Rechten, Admin-Zertifikaten und zum Ablauf Ihres eigenen Zertifikats werden immer gesendet.',
+    'Die ersten drei Mails kann der letzte Admin, der sie noch erhält, nicht abschalten, sonst könnte ein vom Standort eingereichter Antrag nach 7 Tagen ohne zweite Prüfung genehmigt werden oder ein Antrag unbemerkt liegen bleiben. Mails zu Vorfällen, Admin-Rechten, Admin-Zertifikaten und zum Ablauf Ihres eigenen Zertifikats werden immer gesendet.',
 
   // Admin certificate lifecycle
   adminCertTitle: 'Meine Admin-Zertifikate',
@@ -2310,7 +2310,7 @@ export const de: Record<TranslationKey, string> = {
   helpS_approval_title: 'Einreichen und Vier-Augen-Prüfung',
   helpS_approval_toc: 'Genehmigung',
   helpS_approval_0:
-    'Änderungen wirken erst nach einer Prüfung. Sobald Ihre Daten vollständig sind, öffnen Sie die Karte „Genehmigung“ und reichen ein. Ein Admin prüft den Antrag; eine zweite Person entscheidet darüber (Vier-Augen-Prinzip), sodass niemand den eigenen Antrag freigeben kann.',
+    'Änderungen wirken erst nach einer Prüfung. Sobald Ihre Daten vollständig sind, öffnen Sie die Karte „Genehmigung“ und reichen ein. Ein Admin prüft den Antrag; eine zweite Person entscheidet darüber (Vier-Augen-Prinzip), sodass niemand einen Antrag allein freigeben kann.',
   helpS_approval_1_0:
     'Status: Entwurf, In Prüfung, Genehmigt, Abgelehnt oder Zurückgezogen. Solange ein Antrag in Prüfung ist, können Sie keinen weiteren einreichen: Ein erneuter Klick auf „Zur Genehmigung senden“ zeigt den laufenden Antrag, den Sie dort zurückziehen können.',
   helpS_approval_1_1:
@@ -2793,7 +2793,7 @@ export const de: Record<TranslationKey, string> = {
   mailPrefAlwaysOn:
     'Immer an: Vorfälle · Admin-Rechte · Admin-Zertifikate · Ablauf eigenes Zertifikat',
   mailPrefLastRecipient:
-    'Sie sind der letzte Admin, der diese E-Mail bekommt. Ohne sie könnte ein Antrag nach 7 Tagen ungeprüft als genehmigt gelten.',
+    'Sie sind der letzte Admin, der diese E-Mail bekommt. Ohne sie könnte ein Antrag unbemerkt liegen bleiben oder, wenn der Standort ihn eingereicht hat, nach 7 Tagen ohne zweite Prüfung als genehmigt gelten.',
   mailPrefSaved: 'Gespeichert',
   mailPrefSaveFailed: 'Die Einstellung konnte nicht gespeichert werden.',
   secondaryEmailTitle: 'Zweite E-Mail-Adresse',
@@ -2919,7 +2919,7 @@ export const de: Record<TranslationKey, string> = {
   introS3_b1: 'Änderungen werden als Entwurf gespeichert und eingereicht',
   introS3_b2: 'Admins von zwei verschiedenen Standorten genehmigen',
   introS3_b3:
-    'Nach der ersten Genehmigung hat ein zweiter Admin 7 Tage zum Ablehnen, sonst gilt sie als genehmigt',
+    'Vom Standort eingereicht: nach der ersten Genehmigung 7 Tage zum Ablehnen, sonst genehmigt',
   introS3_b4: 'Jede Freigabe veröffentlicht eine versionierte Allow List mit Verlauf und Diff',
   introS3_b5: 'Zurückgezogene Standorte gehen als DELETE-Einträge an DSF',
   introS3_draft: 'Entwurf',
