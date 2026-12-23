@@ -1,6 +1,7 @@
 /**
  * auth.service.ts – Auth flow orchestration
- * Dependencies: otp.service, totp.service, mail.service, audit.service, DB, JWT, Redis
+ * Dependencies: otp.service, totp.service, mail.service, audit.service, DB, JWT, Redis,
+ *               lib/exactAddress
  *
  * Flow:
  * requestOtp → verifyOtp → (verifyTotp | setupTotp + confirmTotp) → createSession
@@ -26,6 +27,7 @@ import { REFRESH_TOKEN_TTL_SEC as REFRESH_TTL_SEC } from '../lib/time';
 import { logger } from '../lib/logger';
 import { isValidSha512Fingerprint } from '../lib/certFingerprint';
 import { isCertAuthMode } from '../lib/authMode';
+import { isExactAddress } from '../lib/exactAddress';
 
 // JWT keys loaded from Base64 env vars
 const JWT_PRIVATE_KEY = Buffer.from(process.env.JWT_PRIVATE_KEY_BASE64 || '', 'base64').toString(
@@ -87,7 +89,7 @@ export async function requestOtp(email: string, ipAddress: string): Promise<void
 
   // Whitelist check (generic error message on rejection – no hint if email exists or is locked)
   const whitelisted = await db('email_whitelist').where({ email: normalized }).first();
-  if (!whitelisted || whitelisted.locked_at) {
+  if (!whitelisted || !isExactAddress(whitelisted.email, normalized) || whitelisted.locked_at) {
     await writeAuditLog({
       userEmail: normalized,
       resourceType: 'AUTH',
@@ -143,6 +145,17 @@ export async function verifyOtpAndGetTempToken(
     const id = uuidv4();
     await db('users').insert({ id, email: normalized, created_at: new Date() });
     user = await db('users').where({ id }).first();
+  }
+  // The row found may belong to an address that only differs in accents.
+  if (!isExactAddress(user.email, normalized)) {
+    logger.error('[auth] user row does not match the address of the login code');
+    await writeAuditLog({
+      userEmail: normalized,
+      resourceType: 'AUTH',
+      operation: 'FAILED_LOGIN',
+      ipAddress,
+    });
+    throw new Error('INVALID_OTP');
   }
 
   await writeAuditLog({
