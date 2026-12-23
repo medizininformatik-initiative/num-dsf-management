@@ -24,13 +24,15 @@
  * login until the new certificate is approved and the old one expires.
  *
  * Dependencies: db/connection, org-login-certificates.service, incident-blocks.service,
- *               lib/certFingerprint, lib/logger
+ *               lib/certFingerprint, lib/logger,
+ *               lib/errMessage
  */
 import type { Knex } from 'knex';
 import { db } from '../db/connection';
 import { recordSystemLoginChange } from './org-login-certificates.service';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import { logger } from '../lib/logger';
+import { errCode } from '../lib/errMessage';
 import { siteOfEmail } from '../lib/approvalState';
 import { blockedFingerprints } from './incident-blocks.service';
 
@@ -241,10 +243,18 @@ export async function syncLoginCertificatesFromApproval(
   return result;
 }
 
-/** Post-commit hook for an approval: a failure is logged, never thrown. */
+/**
+ * Post-commit hook for an approval: retried once after a deadlock (the transaction was rolled
+ * back as a whole); a failure is logged, never thrown.
+ */
 export async function syncLoginCertificatesAfterApproval(requestId: string): Promise<void> {
   try {
-    await syncLoginCertificatesFromApproval(requestId);
+    try {
+      await syncLoginCertificatesFromApproval(requestId);
+    } catch (err) {
+      if (errCode(err) !== 'ER_LOCK_DEADLOCK') throw err;
+      await syncLoginCertificatesFromApproval(requestId);
+    }
   } catch (err) {
     logger.error(
       { err: err instanceof Error ? err.message : 'unknown', requestId },

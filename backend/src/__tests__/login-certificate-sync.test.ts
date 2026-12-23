@@ -16,10 +16,14 @@ import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { approveRequest } from '../services/approval.service';
 import { createCertificate, renewCertificate } from '../services/certificate.service';
-import { syncLoginCertificatesFromApproval } from '../services/login-certificate-sync.service';
+import {
+  syncLoginCertificatesAfterApproval,
+  syncLoginCertificatesFromApproval,
+} from '../services/login-certificate-sync.service';
 import { runSilentConsentSweep } from '../services/approval-silent-consent.service';
 import { runExpiredCertificateCleanup } from '../services/cert-cleanup.service';
 import { resolveCertLogin } from '../services/auth.service';
+import * as blocks from '../services/incident-blocks.service';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import { makeCertPem } from './helpers/allowListSites';
 import { removeAdmins, seedAdmins, type TestAdmin } from './helpers/admins';
@@ -342,6 +346,42 @@ describe('approvals that do not count', () => {
 
     expect((await db('approval_requests').where({ id }).first()).status).toBe('APPROVED');
     expect(await signers(id)).toEqual([adminOne]);
+    expect(await entry(fp)).toBeUndefined();
+  });
+});
+
+describe('the sync after an approval', () => {
+  const deadlock = () => Object.assign(new Error('Deadlock found'), { code: 'ER_LOCK_DEADLOCK' });
+
+  async function pendingSync(label: string) {
+    const site = await makeSite(label);
+    const pem = makeCertPem(`dsf.${site.org}`);
+    await insertCert(site, pem, false);
+    const fp = sha512FingerprintFromPem(pem);
+    return { id: await approvedRequest(site, [fp]), fp };
+  }
+
+  it('retries once after a deadlock', async () => {
+    const { id, fp } = await pendingSync('dead-once');
+    const spy = jest.spyOn(blocks, 'blockedFingerprints').mockRejectedValueOnce(deadlock());
+
+    await syncLoginCertificatesAfterApproval(id);
+    spy.mockRestore();
+
+    expect(await entry(fp)).toMatchObject({ source: 'APPROVAL' });
+  });
+
+  it('gives up after the second deadlock without throwing', async () => {
+    const { id, fp } = await pendingSync('dead-twice');
+    const spy = jest
+      .spyOn(blocks, 'blockedFingerprints')
+      .mockRejectedValueOnce(deadlock())
+      .mockRejectedValueOnce(deadlock());
+
+    await expect(syncLoginCertificatesAfterApproval(id)).resolves.toBeUndefined();
+    expect(spy).toHaveBeenCalledTimes(2);
+    spy.mockRestore();
+
     expect(await entry(fp)).toBeUndefined();
   });
 });
