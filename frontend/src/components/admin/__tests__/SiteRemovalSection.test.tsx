@@ -105,6 +105,23 @@ describe('SiteRemovalSection', () => {
     );
   });
 
+  it('lets any admin cancel, and nobody confirm, when the requester is inactive', async () => {
+    api.list.mockResolvedValue([{ ...PENDING, requesterActive: false }]);
+    api.cancel.mockResolvedValue({});
+    renderWithProviders(<SiteRemovalSection meEmail="a2@uni-a.example.de" />);
+    expect(await screen.findByRole('button', { name: 'Confirm removal' })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'The requester is locked or no longer an admin. Cancel this request and request it again.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel request' }));
+    fireEvent.change(await screen.findByLabelText(/TOTP|code/i), { target: { value: '123456' } });
+    const buttons = screen.getAllByRole('button', { name: 'Cancel request' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() => expect(api.cancel).toHaveBeenCalledWith('r1', '123456'));
+  });
+
   it('needs a site and a reason before a request can be made, then sends the code', async () => {
     api.list.mockResolvedValue([]);
     api.request.mockResolvedValue({});

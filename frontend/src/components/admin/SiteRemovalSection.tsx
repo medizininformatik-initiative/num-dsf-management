@@ -2,7 +2,8 @@
  * SiteRemovalSection.tsx – Remove a whole site with two admins (admin page).
  * A form requests the removal (site + reason, step-up); open requests list
  * Confirm for an eligible second admin (another e-mail domain, not the
- * requester) and Cancel for the requester. The consequences are spelled out in
+ * requester) and Cancel for the requester; when the requester is no longer an
+ * active admin, nobody can confirm and every admin can cancel. The consequences are spelled out in
  * the dialogs. Executed removals of the last 30 days are listed below.
  * Dependencies: adminInstanceRemovalsApi, StepUpConfirmDialog, useToastMutation,
  * Button, Icon, StatusPill, dateUtils, i18n store, tanstack-query, sonner.
@@ -35,6 +36,7 @@ const same = (a: string, b: string | null) => b != null && a.toLowerCase() === b
 
 /** Why this viewer cannot confirm, as a translation key (null = may confirm). */
 function confirmBlocker(removal: InstanceRemoval, me: string | null): TranslationKey | null {
+  if (removal.requesterActive === false) return 'requesterInactiveHint';
   if (me == null) return null;
   if (same(removal.requestedBy, me)) return 'siteRemovalOwnHint';
   if (siteOf(removal.requestedBy) === siteOf(me)) return 'siteRemovalSameSiteHint';
@@ -187,7 +189,8 @@ export function SiteRemovalSection({ meEmail }: { meEmail: string | null }) {
           <ul className="mt-2 divide-y divide-[color:var(--border)]">
             {pending.map((removal) => {
               const blocker = confirmBlocker(removal, meEmail);
-              const mine = same(removal.requestedBy, meEmail);
+              const canCancel =
+                removal.requesterActive === false || same(removal.requestedBy, meEmail);
               const hintId = `${titleId}-${removal.id}`;
               return (
                 <li
@@ -228,7 +231,7 @@ export function SiteRemovalSection({ meEmail }: { meEmail: string | null }) {
                       <Icon name="delete" size={16} />
                       {t('siteRemovalConfirm')}
                     </Button>
-                    {mine && (
+                    {canCancel && (
                       <Button
                         size="sm"
                         variant="secondary"

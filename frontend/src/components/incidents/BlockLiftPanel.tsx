@@ -3,7 +3,8 @@
  * in the incident admin panel. Lists every blocked thumbprint with its lifted state, offers
  * "Request lifting the blocks" (reason + step-up) while one is still blocked, and shows the open
  * request with Confirm (another admin of a different e-mail domain; the buttons say why not
- * otherwise) and Cancel (the requester). The dialogs state the consequences.
+ * otherwise) and Cancel (the requester, or every admin once the requester is no longer an
+ * active admin; then nobody can confirm). The dialogs state the consequences.
  * Dependencies: useBlockLifts, useBlockLiftActions, useMe, StepUpConfirmDialog, incidentErrors,
  * Button, Icon, StatusPill, dateUtils, i18n store, sonner.
  */
@@ -43,8 +44,10 @@ export function BlockLiftPanel({ incident }: { incident: Incident }) {
   const stillBlocked = blocks.some((b) => !b.lifted);
   const mine =
     me !== null && request !== null && request.requestedBy.toLowerCase() === me.toLowerCase();
-  const confirmBlocker: TranslationKey | null =
-    me === null || request === null
+  const orphaned = request?.requesterActive === false;
+  const confirmBlocker: TranslationKey | null = orphaned
+    ? 'requesterInactiveHint'
+    : me === null || request === null
       ? null
       : mine
         ? 'blockLiftOwnHint'
@@ -203,7 +206,7 @@ export function BlockLiftPanel({ incident }: { incident: Incident }) {
               <Icon name="lock_open" size={16} />
               {t('blockLiftConfirm')}
             </Button>
-            {mine && (
+            {(mine || orphaned) && (
               <Button size="sm" variant="secondary" onClick={() => setAction('cancel')}>
                 {t('blockLiftCancel')}
               </Button>

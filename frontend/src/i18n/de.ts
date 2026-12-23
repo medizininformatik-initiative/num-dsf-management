@@ -61,6 +61,8 @@ export const de: Record<TranslationKey, string> = {
     'Die erneute Zertifikatsprüfung ist fehlgeschlagen. Seite neu laden und erneut versuchen.',
   requesterNotAdmin:
     'Die antragstellende Person ist gesperrt oder kein Admin mehr, deshalb kann dieser Antrag nicht bestätigt werden.',
+  requesterInactiveHint:
+    'Die antragstellende Person ist gesperrt oder kein Admin mehr. Brechen Sie den Antrag ab und stellen Sie ihn neu.',
   instances: 'Instanzen',
   newInstance: 'Neue Instanz',
   searchInstances: 'Instanz suchen',
