@@ -55,7 +55,7 @@ All configuration flows through environment variables. Copy `.env.example` (deve
 - `CA_WHITELIST_ENFORCE`. Set to `true` to reject certificate uploads whose issuer is not on the CA whitelist (`CA_NOT_WHITELISTED`). Unset by default: other issuers, self-signed test certificates included, are accepted and shown without the DSF CA badge. The whitelist is seeded at init with the CAs DSF 2.1.1 accepts by default (migration 022: DFN, D-TRUST, GEANT and HARICA, Sectigo/USERTrust, T-TeleSec and others) and is managed through `/api/v1/admin/ca-whitelist`.
 
 **Approval workflow:**
-- `APPROVAL_SILENT_CONSENT_DAYS` — number of days a single-approved request waits before auto-approving via silent consent (Schweigen als Zustimmung). Default `7`.
+- `APPROVAL_SILENT_CONSENT_DAYS` — number of days a single-approved request waits before auto-approving via silent consent (Schweigen als Zustimmung). Default `7`. Applies only to requests the site submitted; requests submitted from an admin session always need two approvals.
 
 **Session inactivity:**
 - `IDLE_TIMEOUT_MS` — sliding inactivity timeout (default 1800000)
@@ -436,7 +436,7 @@ How a site obtains its fingerprint: it runs `certtool --fingerprint --hash=sha51
 `scripts/hackathon-prepare.sh [N] [DIR]` prepares a repeatable demo on a running cert-auth stack: N fictional users (default 3), each with a self-signed client certificate (key and `.p12` in `DIR`, default `/opt/dsf-allowlist/hackathon`), a complete dummy site and a PENDING approval request. It runs inside the backend container (`docker compose exec`), writes `manifest.json` (consumed by `backend/src/db/seed-hackathon.ts`) and an `onboarding.csv` for the bulk-import page.
 
 - Users are `hack<i>@klinik-<i>.example.de` on `.example.de` domains and RFC 5737 test IPs, never real data.
-- Every user is an admin on a different e-mail domain, so any two of them can approve each other's requests (the four-eyes rule compares e-mail domains).
+- Every user is an admin on a different e-mail domain, so any two of them can approve each other's requests (the four-eyes rule compares e-mail domains). A request submitted from an admin session needs two approvals.
 - The script is idempotent and regenerates all certificates on each run; `.p12` files handed out earlier stop working. A smaller N does not remove users from a larger earlier run.
 - The seed refuses to run when `DSF_ENVIRONMENT=PRODUCTION` unless `HACKATHON_ALLOW_PRODUCTION=1` is set.
 
@@ -472,7 +472,7 @@ The scheduler starts with the backend (`backend/src/services/scheduler.service.t
 | every 5 min | `flushPendingNotifications` | Sends delayed site mails (30 minutes after an approval decision) |
 | 06:00 daily | `runApprovalReminders` | Re-emails admins for approval requests pending more than 3 days |
 | 06:30 daily (Europe/Berlin) | `runAllowListChangeNotices` | Mails sites whose allow list changed since the version they last have (see "Allow-list change notice") |
-| 07:00 daily | `runSilentConsentSweep` | Promotes single-approved requests older than `APPROVAL_SILENT_CONSENT_DAYS` to APPROVED |
+| 07:00 daily | `runSilentConsentSweep` | Promotes site-submitted requests whose single approval is older than `APPROVAL_SILENT_CONSENT_DAYS` to APPROVED |
 | 08:00 daily | certificate checks | Expiry mails for site and admin certificates, removal of certificates 30 days after expiry, expiry of stale admin certificate requests |
 | 09:00 daily | `runMembershipCleanup` | Hard-deletes soft-deleted memberships older than the retention window (90 days) |
 | every minute | backup tick | Runs a backup when the configured schedule is due |
