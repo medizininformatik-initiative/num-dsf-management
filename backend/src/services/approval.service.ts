@@ -356,6 +356,27 @@ export async function countingSignatures<T extends Pick<ApprovalSig, 'admin_emai
 }
 
 /**
+ * A request turning APPROVED keeps only the APPROVEs that counted: the login sync later derives
+ * four eyes from the stored rows. Call in the transaction that sets the status.
+ */
+export async function dropUncountedApprovals(
+  trx: Knex.Transaction,
+  requestId: string,
+  stored: ApprovalSig[],
+  counting: ApprovalSig[],
+): Promise<void> {
+  const stale = stored.filter((s) => s.decision === 'APPROVE' && !counting.includes(s));
+  if (stale.length === 0) return;
+  await trx('approval_signatures')
+    .where({ approval_request_id: requestId, decision: 'APPROVE' })
+    .whereIn(
+      'admin_email',
+      stale.map((s) => s.admin_email),
+    )
+    .del();
+}
+
+/**
  * Latest request of an instance plus its four-eyes progress, so the site sees
  * how many of the two approvals it has and when silent consent would approve
  * it. Signer identities stay hidden; only counts and dates are exposed.
@@ -546,6 +567,7 @@ export async function approveRequest(
         resolved_at: new Date(),
         resolved_by: resolvedBy,
       });
+      await dropUncountedApprovals(trx, requestId, stored, sigs);
       return { status: 'APPROVED' as const, instanceId: request.instance_id as string };
     }
 

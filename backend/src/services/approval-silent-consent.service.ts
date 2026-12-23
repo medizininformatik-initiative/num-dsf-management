@@ -4,7 +4,8 @@
  * window (default 7 days, configurable via APPROVAL_SILENT_CONSENT_DAYS) to
  * APPROVED. Implements "Schweigen als Zustimmung". A request submitted by an admin
  * is never promoted by silence. Only signatures of active admins count; a request
- * with counting approvals from two different sites is promoted as well.
+ * with counting approvals from two different sites is promoted as well. A promotion deletes the
+ * stored APPROVE signatures that did not count.
  *
  * Dependencies: db/connection, audit.service, approval-reminder.service,
  * approval.service, bundle-versions.service (dynamic), login-certificate-sync.service,
@@ -13,7 +14,7 @@
 import { db } from '../db/connection';
 import { writeAuditLog } from './audit.service';
 import { notifySiteOnApproval } from './approval-reminder.service';
-import { countingSignatures } from './approval.service';
+import { countingSignatures, dropUncountedApprovals } from './approval.service';
 import { syncLoginCertificatesAfterApproval } from './login-certificate-sync.service';
 import { deriveStatus, ApprovalSig } from '../lib/approvalState';
 import { logger } from '../lib/logger';
@@ -59,6 +60,7 @@ async function promote(requestId: string, now: Date): Promise<Promotion | null> 
     await trx('approval_requests')
       .where({ id: requestId })
       .update({ status: 'APPROVED', resolved_at: now, resolved_by: resolvedBy });
+    await dropUncountedApprovals(trx, requestId, stored, sigs);
     return {
       resolvedBy,
       silentConsent,
