@@ -168,6 +168,8 @@ export const en = {
   adminStatsIncidentsOpen: 'Open incidents',
   adminApprovals: '{n}/2 approvals',
   adminAutoApproves: 'Auto-approves on {date} unless rejected',
+  adminSecondApprovalByAdmin: 'Second approval required (submitted by an admin)',
+  adminSubmittedByAdmin: 'Submitted by admin {email}',
   adminApproveBtn: 'Approve',
   adminApprovingBtn: 'Approving…',
   adminRejectBtn: 'Reject',
@@ -1597,6 +1599,8 @@ export const en = {
   adminApproveConfirmTitle: 'Approve this request?',
   adminApproveConfirmFirst:
     'This is the first of two approvals. Unless an admin from another site rejects it, the request is approved automatically on {date}.',
+  adminApproveConfirmFirstByAdmin:
+    'This is the first of two approvals. The request was submitted by an admin, so an admin from another site has to approve it too; it is never approved automatically.',
   adminApproveConfirmSecond:
     'This is the second approval: the request is approved at once and enters the allow-list bundle.',
   adminApproveConfirmFinal: 'Your decision is final: you cannot change or withdraw it afterwards.',

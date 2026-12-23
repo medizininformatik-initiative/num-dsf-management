@@ -171,6 +171,8 @@ export const de: Record<TranslationKey, string> = {
   adminStatsIncidentsOpen: 'Offene Vorfälle',
   adminApprovals: '{n}/2 Genehmigungen',
   adminAutoApproves: 'Automatische Genehmigung am {date}, falls keine Ablehnung erfolgt',
+  adminSecondApprovalByAdmin: 'Zweite Genehmigung nötig (von einem Admin eingereicht)',
+  adminSubmittedByAdmin: 'Eingereicht von Admin {email}',
   adminApproveBtn: 'Genehmigen',
   adminApprovingBtn: 'Wird genehmigt…',
   adminRejectBtn: 'Ablehnen',
@@ -1629,6 +1631,8 @@ export const de: Record<TranslationKey, string> = {
   adminApproveConfirmTitle: 'Diesen Antrag genehmigen?',
   adminApproveConfirmFirst:
     'Dies ist die erste von zwei Genehmigungen. Lehnt kein Admin eines anderen Standorts ab, wird der Antrag am {date} automatisch genehmigt.',
+  adminApproveConfirmFirstByAdmin:
+    'Dies ist die erste von zwei Genehmigungen. Der Antrag wurde von einem Admin eingereicht, deshalb muss auch ein Admin eines anderen Standorts zustimmen; er wird nie automatisch genehmigt.',
   adminApproveConfirmSecond:
     'Dies ist die zweite Genehmigung: Der Antrag wird sofort genehmigt und in das Allow-List-Bundle übernommen.',
   adminApproveConfirmFinal:

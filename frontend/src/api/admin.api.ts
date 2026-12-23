@@ -63,6 +63,10 @@ export interface PendingRequest {
   status: string;
   created_at?: string;
   submitted_at?: string;
+  /** Who submitted the request; absent from an older backend. */
+  submitted_by?: string | null;
+  /** Submitted from an admin session: two approvals needed, no silent consent. */
+  submitted_by_admin?: boolean;
   snapshot_json: string | object | null;
   signatures: ApprovalSignature[];
   risk?: RiskAssessment | null;

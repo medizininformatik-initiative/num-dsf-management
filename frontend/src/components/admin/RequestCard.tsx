@@ -6,6 +6,7 @@
  * Approve first asks for confirmation with a summary of what is approved.
  * Why Approve is unavailable is shown as text next to the buttons. Live contact
  * e-mails (request.contactEmails) are passed through to the snapshot viewer.
+ * A request an admin submitted names that admin and gets no automatic approval.
  *
  * Dependencies: useAdmin (approve/reject mutations), useConfirm, useI18n,
  * Button, StatusPill, Icon, TotpCodeField, RiskBanner, fieldClasses, sonner toast.
@@ -39,6 +40,8 @@ interface RequestCardProps {
     status: string;
     created_at?: string;
     submitted_at?: string;
+    submitted_by?: string | null;
+    submitted_by_admin?: boolean;
     snapshot_json: string | object | null;
     signatures: ApprovalSignature[];
     risk?: RiskAssessment | null;
@@ -78,9 +81,12 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
   const busy = approveMut.isPending || rejectMut.isPending;
   const approveDisabled =
     approvals.length >= 2 || alreadyDecidedByMe || sameSiteApprovalExists || busy;
-  const silentConsentDate = approvals[0]
-    ? new Date(new Date(approvals[0].signed_at).getTime() + SILENT_CONSENT_MS)
-    : null;
+  const byAdmin = request.submitted_by_admin === true;
+  // Silent consent applies only to requests the site submitted itself.
+  const silentConsentDate =
+    !byAdmin && approvals[0]
+      ? new Date(new Date(approvals[0].signed_at).getTime() + SILENT_CONSENT_MS)
+      : null;
   // Why Approve is unavailable, shown as text (a title tooltip alone is not
   // reachable by keyboard or touch).
   const approveBlockedReason =
@@ -103,7 +109,13 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
     if (!needsTotpStepUp()) {
       const ok = await confirm({
         title: t('adminApproveConfirmTitle'),
-        message: <ApproveSummary snapshot={snapshot} firstApproval={approvals.length === 0} />,
+        message: (
+          <ApproveSummary
+            snapshot={snapshot}
+            firstApproval={approvals.length === 0}
+            byAdmin={byAdmin}
+          />
+        ),
         consequence: t('adminApproveConfirmFinal'),
         confirmLabel: t('adminApproveBtn'),
       });
@@ -184,6 +196,11 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
               <span className="text-xs text-[color:var(--text-muted)]">{relTime(timeStr, t)}</span>
             )}
           </div>
+          {byAdmin && request.submitted_by && (
+            <p className="mt-1.5 break-all text-xs text-[color:var(--text-secondary)]">
+              {t('adminSubmittedByAdmin', { email: request.submitted_by })}
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="text-2xs font-semibold text-[color:var(--text-secondary)]">
               {t('adminApprovals', { n: approvals.length })}
@@ -198,6 +215,11 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
                 {t('adminAutoApproves', {
                   date: formatDate(silentConsentDate.toISOString(), lang),
                 })}
+              </span>
+            )}
+            {byAdmin && approvals.length === 1 && (
+              <span className="text-2xs font-semibold text-warning-fg">
+                {t('adminSecondApprovalByAdmin')}
               </span>
             )}
           </div>
@@ -322,9 +344,11 @@ export function RequestCard({ request, meEmail }: RequestCardProps) {
 function ApproveSummary({
   snapshot,
   firstApproval,
+  byAdmin,
 }: {
   snapshot: SnapshotData;
   firstApproval: boolean;
+  byAdmin: boolean;
 }) {
   const { t, lang } = useI18n();
   const counts = [
@@ -344,9 +368,11 @@ function ApproveSummary({
       </p>
       <p>{counts}</p>
       <p>
-        {firstApproval
-          ? t('adminApproveConfirmFirst', { date: autoApproveDate })
-          : t('adminApproveConfirmSecond')}
+        {!firstApproval
+          ? t('adminApproveConfirmSecond')
+          : byAdmin
+            ? t('adminApproveConfirmFirstByAdmin')
+            : t('adminApproveConfirmFirst', { date: autoApproveDate })}
       </p>
     </div>
   );

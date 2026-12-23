@@ -84,6 +84,8 @@ function makeRequest(
     signatures?: ApprovalSignature[];
     submitted_at?: string;
     created_at?: string;
+    submitted_by?: string | null;
+    submitted_by_admin?: boolean;
   } = {},
 ) {
   return {
@@ -333,6 +335,67 @@ describe('RequestCard', () => {
     });
     fireEvent.click(approveBtn);
     expect(approveMutateAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('RequestCard (submitted by an admin)', () => {
+  const sig: ApprovalSignature = {
+    id: 'sig-1',
+    admin_email: 'peer@other.example.de',
+    admin_site: 'other.example.de',
+    decision: 'APPROVE',
+    signed_at: THREE_DAYS_AGO,
+  };
+  const byAdmin = {
+    signatures: [sig],
+    submitted_by: 'boss@imi-a.example.de',
+    submitted_by_admin: true,
+  };
+
+  it('asks for a second approval instead of showing an auto-approval date', () => {
+    renderWithProviders(<RequestCard request={makeRequest(byAdmin)} meEmail="op@imi.de" />);
+
+    expect(screen.getByText('Submitted by admin boss@imi-a.example.de')).toBeInTheDocument();
+    expect(
+      screen.getByText('Second approval required (submitted by an admin)'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Auto-approves on/)).not.toBeInTheDocument();
+  });
+
+  it('words both lines in German', () => {
+    useI18n.getState().setLang('de');
+    renderWithProviders(<RequestCard request={makeRequest(byAdmin)} meEmail="op@imi.de" />);
+
+    expect(screen.getByText('Eingereicht von Admin boss@imi-a.example.de')).toBeInTheDocument();
+    expect(
+      screen.getByText('Zweite Genehmigung nötig (von einem Admin eingereicht)'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no address for a request the site submitted', () => {
+    renderWithProviders(
+      <RequestCard
+        request={makeRequest({
+          submitted_by: 'owner@site.example.de',
+          submitted_by_admin: false,
+        })}
+        meEmail="op@imi.de"
+      />,
+    );
+    expect(screen.queryByText(/owner@site\.example\.de/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Submitted by admin/)).not.toBeInTheDocument();
+  });
+
+  it('promises no automatic approval in the confirmation of the first approval', async () => {
+    authMode.cert = true;
+    renderWithProviders(
+      <RequestCard request={makeRequest({ submitted_by_admin: true })} meEmail="op@imi.de" />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: t('adminApproveBtn') }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText(/submitted by an admin/)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/approved automatically on/)).not.toBeInTheDocument();
   });
 });
 
