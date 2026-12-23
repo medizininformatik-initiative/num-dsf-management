@@ -12,7 +12,9 @@
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { signGrant } from '../lib/adminGrants';
+import { removeAdmins, seedAdmins } from './helpers/admins';
 import {
+  approvePromotion,
   createPromotionRequest,
   listPendingPromotions,
   PromotionError,
@@ -84,6 +86,20 @@ describe('admin-promotions.service – create + list pending', () => {
     expect(mine).toBeDefined();
     expect(mine!.status).toBe('PENDING');
     expect(mine!.target_email).toBe(target);
+  });
+
+  it('is not approved once the requester is locked (REQUESTER_NOT_ADMIN)', async () => {
+    const { other } = await seedAdmins({ other: `promo-other-${stamp}@uni-b.example.de` });
+    await db('email_whitelist').where({ email: requester }).update({ locked_at: new Date() });
+    await expect(approvePromotion(createdId, other.email)).rejects.toMatchObject({
+      code: 'REQUESTER_NOT_ADMIN',
+      message: 'The requester is no longer an active admin.',
+    });
+    await db('email_whitelist').where({ email: requester }).update({ locked_at: null });
+    expect((await db('admin_promotion_requests').where({ id: createdId }).first()).status).toBe(
+      'PENDING',
+    );
+    await removeAdmins([other]);
   });
 
   it('rejects a second pending request for the same target (ALREADY_PENDING)', async () => {

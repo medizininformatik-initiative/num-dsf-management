@@ -155,6 +155,19 @@ describe('four-eyes restore of a bundle version', () => {
     expect(await statusOf(rid)).toBe('PENDING');
   });
 
+  it('refuses the approval once the requester is no longer an active admin (409)', async () => {
+    const rid = await requestRestore();
+    await db('email_whitelist').where({ email: a.user.email }).update({ locked_at: new Date() });
+    const res = await api(b).post(decide(rid, 'approve'));
+    await db('email_whitelist').where({ email: a.user.email }).update({ locked_at: null });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: 'REQUESTER_NOT_ADMIN',
+      message: 'The requester is no longer an active admin.',
+    });
+    expect(await statusOf(rid)).toBe('PENDING');
+  });
+
   it('refuses an approver from the requesters site (403)', async () => {
     const rid = await requestRestore();
     const domain = b.user.email.split('@')[1];

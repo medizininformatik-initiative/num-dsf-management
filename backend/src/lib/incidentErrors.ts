@@ -3,9 +3,10 @@
  * shared by the user and the admin incident routes. Unknown errors are
  * rethrown to the global error handler. The NIS2 report errors carry a
  * German and English message (the code is the stable part for clients).
- * Dependencies: express (types)
+ * Dependencies: express (types), lib/adminGrants
  */
 import type { Response } from 'express';
+import { REQUESTER_NOT_ADMIN_MESSAGE } from './adminGrants';
 
 const STATUS: Record<string, number> = {
   INCIDENT_NOT_FOUND: 404,
@@ -26,6 +27,7 @@ const STATUS: Record<string, number> = {
   LIFT_NOT_FOUND: 404,
   SELF_CONFIRM: 403,
   SAME_SITE: 403,
+  REQUESTER_NOT_ADMIN: 409,
   NOT_REQUESTER: 403,
   REASON_REQUIRED: 400,
   INTERIM_NOT_REQUESTED: 409,
@@ -35,6 +37,7 @@ const STATUS: Record<string, number> = {
 };
 
 const MESSAGES: Record<string, string> = {
+  REQUESTER_NOT_ADMIN: REQUESTER_NOT_ADMIN_MESSAGE,
   NOT_ARCHIVABLE:
     'Nur ein abgeschlossener Vorfall oder Fehlalarm ohne aktive Sperre kann archiviert werden. / Only a closed incident or false alarm without an active suspension can be archived.',
   ALREADY_ARCHIVED: 'Der Vorfall ist bereits archiviert. / The incident is already archived.',

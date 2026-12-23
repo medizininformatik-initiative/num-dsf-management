@@ -3,12 +3,13 @@
  * cancel, the cross-domain confirm rule, and the effect of an executed
  * removal (logins gone, instance hidden, pending approvals withdrawn, the next
  * allow-list version deletes the organization, its endpoints and affiliations).
- * Dependencies: db, helpers/allowListSites, instance-removal.service, fhir.service,
+ * Dependencies: db, helpers/allowListSites, helpers/admins, instance-removal.service, fhir.service,
  *               instances.service, auth.service, bundle-versions.service
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { removeSites, seedSite, type Site } from './helpers/allowListSites';
+import { removeAdmins, seedAdmins } from './helpers/admins';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import * as svc from '../services/instance-removal.service';
 import { InstanceRemovalError } from '../services/instance-removal.service';
@@ -24,6 +25,10 @@ const adminA2 = `rm-a2-${sfx}@uni-a.example.de`;
 const adminB = `rm-b-${sfx}@uni-b.example.de`;
 const sites: Site[] = [];
 
+beforeAll(async () => {
+  await seedAdmins({ a: adminA, a2: adminA2, b: adminB });
+});
+
 afterAll(async () => {
   const ids = sites.map((s) => s.instanceId);
   if (ids.length) {
@@ -33,6 +38,7 @@ afterAll(async () => {
   }
   await db('audit_logs').whereIn('user_email', [adminA, adminA2, adminB]).del();
   await removeSites(sites);
+  await removeAdmins([adminA, adminA2, adminB].map((email) => ({ email, id: '' })));
 });
 
 /** Store the site's live member as the allowList section of its approved snapshot. */

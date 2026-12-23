@@ -8,6 +8,8 @@
  * four-eyes rule of the approval), confirms; A may cancel while it is PENDING and nobody can
  * confirm their own request. The first decision wins (conditional UPDATE).
  *
+ * A confirm also needs A to still be an active admin (REQUESTER_NOT_ADMIN).
+ *
  * Confirming appends one record per still-blocked thumbprint to the append-only
  * certificate_block_lifts (the block rows themselves stay): incident-blocks.service treats a block
  * as effective only while no lift exists for its (fingerprint, incident), so the allow list, the
@@ -18,7 +20,7 @@
  * (BLOCK_LIFT_REQUESTED, BLOCKS_LIFTED) and are audited.
  * Dependencies: db/connection, incidents.service, incident-events.service,
  *               incident-blocks.service, bundle-versions.service,
- *               login-certificate-sync.service, lib/approvalState, lib/logger
+ *               login-certificate-sync.service, lib/approvalState, lib/adminGrants, lib/logger
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
@@ -34,6 +36,7 @@ import { appendEvent } from './incident-events.service';
 import { suspendedOrganizations } from './incident-blocks.service';
 import { createSnapshot } from './bundle-versions.service';
 import { syncLoginCertificatesAfterApproval } from './login-certificate-sync.service';
+import { isActiveAdminEmail, REQUESTER_NOT_ADMIN } from '../lib/adminGrants';
 
 export type LiftStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 
@@ -250,7 +253,7 @@ async function restoreLogins(row: IncidentRow): Promise<void> {
 /**
  * Second admin confirms: every blocked thumbprint of the incident is lifted.
  * @throws INCIDENT_NOT_FOUND / NOT_FALSE_ALARM / STILL_SUSPENDED / LIFT_NOT_FOUND /
- *   LIFT_NOT_PENDING / SELF_CONFIRM / SAME_SITE / NOTHING_TO_LIFT
+ *   LIFT_NOT_PENDING / SELF_CONFIRM / SAME_SITE / NOTHING_TO_LIFT / REQUESTER_NOT_ADMIN
  */
 export async function confirmLift(
   incidentId: string,
@@ -265,6 +268,7 @@ export async function confirmLift(
   if (!requesterSite || !confirmerSite || requesterSite === confirmerSite) {
     throw new Error('SAME_SITE');
   }
+  if (!(await isActiveAdminEmail(request.requested_by))) throw new Error(REQUESTER_NOT_ADMIN);
   const row = await requireLiftable(incidentId);
 
   const now = new Date();

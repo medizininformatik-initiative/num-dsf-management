@@ -4,7 +4,8 @@
  *
  * Admin A requests a certificate for admin B. It becomes active only when a
  * third admin C approves: C is neither A nor B and belongs to a different site
- * than A (site = e-mail domain, lib/approvalState.siteOfEmail). The first
+ * than A (site = e-mail domain, lib/approvalState.siteOfEmail). A has to still be an active
+ * admin at approval (REQUESTER_NOT_ADMIN). The first
  * decision wins (conditional UPDATE on status = PENDING). The certificate is
  * validated again at approval, so a request that went stale (expired, CA
  * blacklisted, fingerprint taken meanwhile) cannot be activated. Pending
@@ -16,7 +17,12 @@
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
-import { isVerifiedAdminEmail } from '../lib/adminGrants';
+import {
+  isVerifiedAdminEmail,
+  isActiveAdminEmail,
+  REQUESTER_NOT_ADMIN,
+  REQUESTER_NOT_ADMIN_MESSAGE,
+} from '../lib/adminGrants';
 import { siteOfEmail } from '../lib/approvalState';
 import { logger } from '../lib/logger';
 import { canonicalCertificatePem } from '../lib/certFingerprint';
@@ -34,8 +40,11 @@ export const REQUEST_TTL_DAYS = 7;
 const RECENT_DAYS = 14;
 
 export class CertRequestError extends Error {
-  constructor(public code: string) {
-    super(code);
+  constructor(
+    public code: string,
+    message: string = code,
+  ) {
+    super(message);
   }
 }
 
@@ -203,7 +212,8 @@ async function requirePending(id: string): Promise<Row> {
 
 /**
  * Approve: the certificate becomes an active admin certificate of the target.
- * @throws CertRequestError NOT_FOUND / NOT_PENDING / SELF_APPROVE / TARGET_APPROVE / SAME_SITE / NOT_ADMIN
+ * @throws CertRequestError NOT_FOUND / NOT_PENDING / SELF_APPROVE / TARGET_APPROVE / SAME_SITE / NOT_ADMIN /
+ *         REQUESTER_NOT_ADMIN
  * @throws AdminCertError when the certificate no longer passes validation
  */
 export async function approveRequest(id: string, approver: string, ip: string): Promise<void> {
@@ -218,6 +228,9 @@ export async function approveRequest(id: string, approver: string, ip: string): 
     throw new CertRequestError('SAME_SITE');
   }
   if (!(await isVerifiedAdminEmail(row.target_email))) throw new AdminCertError('NOT_AN_ADMIN');
+  if (!(await isActiveAdminEmail(row.requested_by))) {
+    throw new CertRequestError(REQUESTER_NOT_ADMIN, REQUESTER_NOT_ADMIN_MESSAGE);
+  }
   const parsed = parseAdminCert(row.pem);
   await assertAcceptable(parsed, new Date());
 

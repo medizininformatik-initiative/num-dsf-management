@@ -137,6 +137,23 @@ describe('/api/v1/admin/instance-removals', () => {
     expect(sameSite.body.error.code).toBe('SAME_SITE');
   });
 
+  it('refuses the confirm once the requester is no longer an active admin', async () => {
+    const site = await newSite('rmr-locked');
+    const id = (await open(adminA, site.instanceId)).body.data.id as string;
+    await db('email_whitelist').where({ email: adminA.email }).update({ locked_at: new Date() });
+    const res = await request(app).post(`${URL}/${id}/confirm`).set(auth(adminB)).send(TOTP);
+    await db('email_whitelist').where({ email: adminA.email }).update({ locked_at: null });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: 'REQUESTER_NOT_ADMIN',
+      message: 'The requester is no longer an active admin.',
+    });
+    const row = await db('instance_removal_requests').where({ id }).first();
+    expect(row.status).toBe('PENDING');
+    const instance = await db('instances').where({ id: site.instanceId }).first();
+    expect(instance.removed_at).toBeNull();
+  });
+
   it('answers 404 for an unknown instance or request', async () => {
     const unknownInstance = await open(adminA, uuidv4());
     expect(unknownInstance.status).toBe(404);

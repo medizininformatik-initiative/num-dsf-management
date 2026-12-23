@@ -5,7 +5,8 @@
  * Admin A requests the removal with a reason. Admin B, whose e-mail domain
  * differs from A's (lib/approvalState.siteOfEmail, same rule as the approval
  * of a request), confirms; A may cancel while it is PENDING, and nobody can
- * confirm their own request. The first decision wins (conditional UPDATE).
+ * confirm their own request. The first decision wins (conditional UPDATE). A confirm needs
+ * A to still be an active admin (REQUESTER_NOT_ADMIN).
  *
  * Executing a removal (soft: no row is deleted):
  *  - instances.removed_at is set; the site is then withdrawn from the allow
@@ -32,14 +33,22 @@ import { writeAuditLog } from './audit.service';
 import { loginNoticeRecipients, removeAllForOrganization } from './org-login-certificates.service';
 import { revokeInstanceSessions } from './scope-revocation.service';
 import { createSnapshot } from './bundle-versions.service';
-import { adminsExcept } from '../lib/adminGrants';
+import {
+  adminsExcept,
+  isActiveAdminEmail,
+  REQUESTER_NOT_ADMIN,
+  REQUESTER_NOT_ADMIN_MESSAGE,
+} from '../lib/adminGrants';
 import { sendInstanceRemovalEmail } from './notification.service';
 
 export type RemovalStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 
 export class InstanceRemovalError extends Error {
-  constructor(public code: string) {
-    super(code);
+  constructor(
+    public code: string,
+    message: string = code,
+  ) {
+    super(message);
   }
 }
 
@@ -235,7 +244,8 @@ export interface RemovalResult {
 
 /**
  * Second admin confirms: the removal is executed.
- * @throws InstanceRemovalError NOT_FOUND / NOT_PENDING / SELF_CONFIRM / SAME_SITE
+ * @throws InstanceRemovalError NOT_FOUND / NOT_PENDING / SELF_CONFIRM / SAME_SITE /
+ *   REQUESTER_NOT_ADMIN
  */
 export async function confirmRemoval(
   id: string,
@@ -249,6 +259,10 @@ export async function confirmRemoval(
   const confirmerSite = siteOfEmail(by);
   if (!requesterSite || !confirmerSite || requesterSite === confirmerSite) {
     throw new InstanceRemovalError('SAME_SITE');
+  }
+
+  if (!(await isActiveAdminEmail(row.requested_by))) {
+    throw new InstanceRemovalError(REQUESTER_NOT_ADMIN, REQUESTER_NOT_ADMIN_MESSAGE);
   }
 
   // Captured before the removal: afterwards the site no longer resolves.

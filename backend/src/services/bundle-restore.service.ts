@@ -2,7 +2,8 @@
  * bundle-restore.service.ts – four-eyes restore of an old allow-list version.
  * An admin requests the restore of a version; a second admin from a DIFFERENT
  * site approves (which publishes the new RESTORE version) or rejects it. No
- * self-approval, one pending request at a time, the first decision is final.
+ * self-approval, one pending request at a time, the first decision is final. Approval needs
+ * the requester to still be an active admin (REQUESTER_NOT_ADMIN).
  * Mails (fire-and-forget, never block): request -> other admins, approve -> admins
  * (the sites get the normal new-version mail), reject/cancel -> the requester.
  * Dependencies: db/connection, uuid, lib/approvalState, lib/adminGrants, lib/logger,
@@ -14,7 +15,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { siteOfEmail } from '../lib/approvalState';
 import { writeAuditLog } from './audit.service';
 import { restoreVersion } from './bundle-versions.service';
-import { adminsExcept } from '../lib/adminGrants';
+import {
+  adminsExcept,
+  isActiveAdminEmail,
+  REQUESTER_NOT_ADMIN,
+  REQUESTER_NOT_ADMIN_MESSAGE,
+} from '../lib/adminGrants';
 import { logger } from '../lib/logger';
 import { sendBundleRestoreEmail } from './notification.service';
 import { notifyAllSitesOfVersion } from './site-bundle-notice.service';
@@ -209,6 +215,9 @@ export async function approveRestoreRequest(
       'SAME_SITE',
       'Approver must be from a different site than the requester',
     );
+  }
+  if (!(await isActiveAdminEmail(req.requested_by))) {
+    throw new RestoreRequestError(REQUESTER_NOT_ADMIN, REQUESTER_NOT_ADMIN_MESSAGE);
   }
   // The source may have lost its input or vanished since the request.
   await loadSource(req.source_version_id);

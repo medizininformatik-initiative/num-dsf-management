@@ -39,6 +39,7 @@ const versionIds: string[] = [];
 let target: Site;
 
 async function grant(email: string): Promise<void> {
+  await db('email_whitelist').insert({ id: uuidv4(), email, created_at: new Date() });
   const at = new Date(Math.floor(Date.now() / 1000) * 1000);
   await db('admin_grants').insert({
     email,
@@ -77,6 +78,7 @@ afterAll(async () => {
   await db('bundle_versions').whereIn('id', versionIds).del();
   await db('bundle_versions').whereIn('triggered_by_email', [A, B, C]).del();
   await db('admin_grants').whereIn('email', [A, B, C]).del();
+  await db('email_whitelist').whereIn('email', [A, B, C]).del();
   await db('audit_logs').whereIn('user_email', [A, B, C]).del();
   await removeSites(sites);
 });

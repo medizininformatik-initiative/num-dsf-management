@@ -7,7 +7,8 @@
  * (site = e-mail domain, lib/approvalState.siteOfEmail). The first decision
  * wins (conditional UPDATE on status = PENDING, checked by affected rows), so
  * the reset and the session revocation run exactly once. T has to be a verified
- * admin with TOTP at request and at approval time. Pending requests expire
+ * admin with TOTP at request and at approval time, and A has to still be an active admin at
+ * approval (REQUESTER_NOT_ADMIN). Pending requests expire
  * after 7 days; A can cancel. The CLI `admin-cert.sh totp-reset` stays the last
  * resort.
  *
@@ -16,7 +17,13 @@
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
-import { adminsExcept, isVerifiedAdminEmail } from '../lib/adminGrants';
+import {
+  adminsExcept,
+  isVerifiedAdminEmail,
+  isActiveAdminEmail,
+  REQUESTER_NOT_ADMIN,
+  REQUESTER_NOT_ADMIN_MESSAGE,
+} from '../lib/adminGrants';
 import { siteOfEmail } from '../lib/approvalState';
 import { logger } from '../lib/logger';
 import { revokeAllSessions } from './auth.service';
@@ -30,8 +37,11 @@ export const REQUEST_TTL_DAYS = 7;
 const RECENT_DAYS = 14;
 
 export class TotpResetRequestError extends Error {
-  constructor(public code: string) {
-    super(code);
+  constructor(
+    public code: string,
+    message: string = code,
+  ) {
+    super(message);
   }
 }
 
@@ -183,7 +193,7 @@ async function requirePending(id: string): Promise<Row> {
 /**
  * Approve: the target's TOTP is reset and all of their sessions end.
  * @throws TotpResetRequestError NOT_FOUND / NOT_PENDING / NOT_ADMIN / SELF_APPROVE /
- *         TARGET_APPROVE / SAME_SITE / NOT_AN_ADMIN
+ *         TARGET_APPROVE / SAME_SITE / NOT_AN_ADMIN / REQUESTER_NOT_ADMIN
  */
 export async function approveRequest(id: string, approver: string, ip: string): Promise<void> {
   const by = lower(approver);
@@ -198,6 +208,9 @@ export async function approveRequest(id: string, approver: string, ip: string): 
   }
   if (!(await isVerifiedAdminEmail(row.target_email))) {
     throw new TotpResetRequestError('NOT_AN_ADMIN');
+  }
+  if (!(await isActiveAdminEmail(row.requested_by))) {
+    throw new TotpResetRequestError(REQUESTER_NOT_ADMIN, REQUESTER_NOT_ADMIN_MESSAGE);
   }
   const user = await db('users')
     .where({ email: lower(row.target_email) })

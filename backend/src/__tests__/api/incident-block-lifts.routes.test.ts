@@ -199,6 +199,22 @@ describe('requesting', () => {
     expect(await isFingerprintBlocked(s.fp)).toBe(true);
   });
 
+  it('is not confirmed once the requester is no longer an active admin', async () => {
+    const s = await falseAlarm('lift-locked');
+    const rid = (await requestLift('a', s.incidentId)).body.data.id as string;
+    await db('email_whitelist').where({ email: admins.a.email }).update({ locked_at: new Date() });
+    const res = await decide('b', s.incidentId, rid, 'confirm');
+    await db('email_whitelist').where({ email: admins.a.email }).update({ locked_at: null });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({
+      code: 'REQUESTER_NOT_ADMIN',
+      message: 'The requester is no longer an active admin.',
+    });
+    const row = await db('certificate_block_lift_requests').where({ id: rid }).first();
+    expect(row.status).toBe('PENDING');
+    expect(await isFingerprintBlocked(s.fp)).toBe(true);
+  });
+
   it('is refused for an incident that is not a false alarm or still suspends the site', async () => {
     const closed = await falseAlarm('lift-closed', 'CLOSED');
     const res = await requestLift('a', closed.incidentId);

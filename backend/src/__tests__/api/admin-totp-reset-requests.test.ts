@@ -169,6 +169,22 @@ describe('approval', () => {
     expect((await db('totp_reset_requests').where({ id }).first()).status).toBe('APPROVED');
   });
 
+  it('refuses the approval once the requester is no longer an active admin', async () => {
+    const id = await openRequest();
+    reset.mockClear();
+    await db('email_whitelist').where({ email: A.email }).update({ locked_at: new Date() });
+    const res = await post(`${BASE}/${id}/approve`, C);
+    await db('email_whitelist').where({ email: A.email }).update({ locked_at: null });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toEqual({
+      code: 'REQUESTER_NOT_ADMIN',
+      message: 'The requester is no longer an active admin.',
+    });
+    expect(reset).not.toHaveBeenCalled();
+    const row = await db('totp_reset_requests').where({ id }).first();
+    expect(row.status).toBe('PENDING');
+  });
+
   it('still audits and mails when ending the sessions fails', async () => {
     const id = await openRequest();
     mail.mockClear();
