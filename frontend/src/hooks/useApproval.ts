@@ -38,6 +38,8 @@ export interface FourEyes {
   required: number;
   /** When a single approval becomes final by silent consent, unless someone rejects. */
   silentConsentAt: string | null;
+  /** True when an admin submitted the request: no silent consent. */
+  secondApprovalRequired?: boolean;
 }
 
 /** GET /approval/status: the latest request plus its four-eyes progress, or null. */

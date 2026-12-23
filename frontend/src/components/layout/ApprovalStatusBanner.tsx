@@ -2,7 +2,8 @@
  * ApprovalStatusBanner.tsx – The latest approval request at a glance, one look
  * per state (no request, DRAFT, PENDING, APPROVED, REJECTED, WITHDRAWN): a StatusPill,
  * the date that matters (formatDateTime), the reviewer, the rejection reason
- * and, while PENDING, the four-eyes progress with the silent-consent date.
+ * and, while PENDING, the four-eyes progress with the silent-consent date, or
+ * why a second approval is required.
  * Shared by the right panel and the approval modal; with `onResubmit` a
  * REJECTED request offers "Fix the issues and resubmit". A change of state
  * fades the banner in again. ApprovalStatePill is the translated status label
@@ -124,6 +125,11 @@ function FourEyesProgress({ fourEyes }: { fourEyes: FourEyes }) {
           {t('approvalBannerSilentConsent', {
             date: formatDateTime(fourEyes.silentConsentAt, lang),
           })}
+        </p>
+      )}
+      {fourEyes.secondApprovalRequired && (
+        <p className="mt-1 text-xs text-[color:var(--text-secondary)]">
+          {t('approvalBannerSecondApproval')}
         </p>
       )}
     </div>

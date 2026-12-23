@@ -128,6 +128,27 @@ describe('RightPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('says why an admin-submitted request needs a second approval', () => {
+    data.approval = {
+      id: 'r1a',
+      status: 'PENDING',
+      created_at: SUBMITTED,
+      submitted_at: SUBMITTED,
+      fourEyes: {
+        approvals: 1,
+        required: 2,
+        silentConsentAt: null,
+        secondApprovalRequired: true,
+      },
+    };
+    const { container } = renderWithProviders(<RightPanel instanceId="i1" />);
+    const b = banner(container);
+    expect(
+      within(b).getByText('A second approval is required because an admin submitted this request.'),
+    ).toBeInTheDocument();
+    expect(within(b).queryByText(/Approved automatically/)).not.toBeInTheDocument();
+  });
+
   it('shows the reviewer of an approved request', () => {
     data.approval = {
       id: 'r2',
