@@ -1133,6 +1133,8 @@ export const en = {
   approvalBannerSilentConsentReviewer: 'Approved automatically by silent consent',
   approvalBannerFourEyes: '{n} of {total} approvals',
   approvalBannerSilentConsent: 'Approved automatically on {date} unless rejected',
+  approvalBannerSecondApproval:
+    'A second approval is required because an admin submitted this request.',
   approvalBannerReason: 'Reason',
   approvalBannerNoReason: 'No reason given.',
   approvalBannerResubmit: 'Fix the issues and resubmit',

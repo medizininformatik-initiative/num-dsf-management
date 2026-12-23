@@ -1148,6 +1148,8 @@ export const de: Record<TranslationKey, string> = {
   approvalBannerSilentConsentReviewer: 'Automatisch genehmigt (stillschweigende Zustimmung)',
   approvalBannerFourEyes: '{n} von {total} Freigaben',
   approvalBannerSilentConsent: 'Wird am {date} automatisch genehmigt, sofern niemand ablehnt',
+  approvalBannerSecondApproval:
+    'Eine zweite Genehmigung ist nötig, weil ein Admin den Antrag eingereicht hat.',
   approvalBannerReason: 'Begründung',
   approvalBannerNoReason: 'Keine Begründung angegeben.',
   approvalBannerResubmit: 'Mängel beheben und erneut einreichen',
