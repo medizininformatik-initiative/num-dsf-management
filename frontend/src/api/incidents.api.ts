@@ -193,6 +193,8 @@ export interface BlockLiftRequest {
   incidentId: string;
   reason: string;
   requestedBy: string;
+  /** False when the requester is locked or no longer admin; absent means true. */
+  requesterActive?: boolean;
   requestedAt: string;
   status: BlockLiftStatus;
   decidedBy: string | null;

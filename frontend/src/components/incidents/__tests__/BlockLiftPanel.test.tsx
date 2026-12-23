@@ -99,6 +99,23 @@ describe('BlockLiftPanel', () => {
     );
   });
 
+  it('lets any admin cancel, and nobody confirm, when the requester is inactive', async () => {
+    api.blockLifts.mockResolvedValue({
+      data: { data: { ...PENDING, request: { ...PENDING.request, requesterActive: false } } },
+    });
+    api.cancelBlockLift.mockResolvedValue({ data: { data: PENDING.request } });
+    renderWithProviders(<BlockLiftPanel incident={incident} />);
+    expect(await screen.findByRole('button', { name: 'Confirm lifting' })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'The requester is locked or no longer an admin. Cancel this request and request it again.',
+      ),
+    ).toBeInTheDocument();
+    const user = await openDialog('Cancel request');
+    await submitWithCode(user, 'Cancel request');
+    await waitFor(() => expect(api.cancelBlockLift).toHaveBeenCalledWith('i1', 'r1', '123456'));
+  });
+
   it('lists blocked and lifted thumbprints', async () => {
     renderWithProviders(<BlockLiftPanel incident={incident} />);
     const list = await screen.findByTestId('block-lift-list');

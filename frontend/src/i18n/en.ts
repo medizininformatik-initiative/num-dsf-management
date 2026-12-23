@@ -59,6 +59,8 @@ export const en = {
   certStepUpFailedToast: 'Certificate re-verification failed. Reload the page and try again.',
   requesterNotAdmin:
     'The requester is locked or no longer an admin, so this request cannot be confirmed.',
+  requesterInactiveHint:
+    'The requester is locked or no longer an admin. Cancel this request and request it again.',
   instances: 'Instances',
   newInstance: 'New instance',
   searchInstances: 'Search instances',

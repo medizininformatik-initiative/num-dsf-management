@@ -27,6 +27,8 @@ export interface InstanceRemoval {
   organizationId: string | null;
   reason: string;
   requestedBy: string;
+  /** False when the requester is locked or no longer admin; absent means true. */
+  requesterActive?: boolean;
   requestedAt: string;
   status: InstanceRemovalStatus;
   decidedBy: string | null;
