@@ -121,6 +121,23 @@ describe('pending restore card', () => {
     await waitFor(() => expect(api.listRestores.mock.calls.length).toBeGreaterThan(1));
   });
 
+  it('explains a confirmation refused because of the requester', async () => {
+    api.approveRestore.mockRejectedValue({
+      response: { data: { error: { code: 'REQUESTER_NOT_ADMIN', message: 'raw' } } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<AdminBundleVersionsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Approve restore' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('TOTP Code'), '123456');
+    await user.click(within(dialog).getByRole('button', { name: 'Approve restore' }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'The requester is locked or no longer an admin, so this request cannot be confirmed.',
+      ),
+    );
+  });
+
   it('approves without a code in cert mode', async () => {
     certMode.value = true;
     api.approveRestore.mockResolvedValue({

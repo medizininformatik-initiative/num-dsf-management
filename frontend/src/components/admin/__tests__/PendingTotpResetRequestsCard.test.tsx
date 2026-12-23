@@ -22,6 +22,9 @@ vi.mock('../../../api/adminTotpResetRequests.api', async (importOriginal) => ({
   adminTotpResetRequestsApi: api,
 }));
 
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('sonner', () => ({ toast }));
+
 import { PendingTotpResetRequestsCard } from '../PendingTotpResetRequestsCard';
 
 const req = (over: Record<string, unknown>) => ({
@@ -84,6 +87,27 @@ describe('PendingTotpResetRequestsCard', () => {
     fireEvent.change(within(dialog).getByLabelText('Reason'), { target: { value: 'not ok' } });
     await user.click(within(dialog).getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(api.reject).toHaveBeenCalledWith('ok', 'not ok', '654321'));
+  });
+
+  it('explains a confirmation refused because of the requester', async () => {
+    api.list.mockResolvedValue([req({ id: 'gone' })]);
+    api.approve.mockRejectedValue({
+      response: { data: { error: { code: 'REQUESTER_NOT_ADMIN', message: 'raw' } } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<PendingTotpResetRequestsCard meEmail={ME} />);
+    const card = await screen.findByTestId('pending-totp-reset-requests');
+    await user.click(within(card).getByRole('button', { name: 'Approve' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByPlaceholderText('000000'), {
+      target: { value: '123456' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'The requester is locked or no longer an admin, so this request cannot be confirmed.',
+      ),
+    );
   });
 
   it('lets the requester only cancel and explains why', async () => {

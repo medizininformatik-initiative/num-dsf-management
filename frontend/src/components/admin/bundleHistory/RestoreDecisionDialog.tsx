@@ -67,7 +67,13 @@ export function RestoreDecisionDialog({ kind, request, onClose }: Props) {
         return;
       }
       toast.error(
-        getErrorMessageForStepUp(err, t('bundleRestoreActionFailed'), t('certStepUpFailedToast')),
+        code === 'REQUESTER_NOT_ADMIN'
+          ? t('requesterNotAdmin')
+          : getErrorMessageForStepUp(
+              err,
+              t('bundleRestoreActionFailed'),
+              t('certStepUpFailedToast'),
+            ),
       );
       setTotpCode('');
     },

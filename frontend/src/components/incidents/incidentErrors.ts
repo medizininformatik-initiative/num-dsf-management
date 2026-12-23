@@ -31,6 +31,7 @@ const CODE_KEY: Record<string, TranslationKey> = {
   SAME_SITE: 'incidentErrorSAME_SITE',
   NOT_REQUESTER: 'incidentErrorNOT_REQUESTER',
   REASON_REQUIRED: 'incidentErrorREASON_REQUIRED',
+  REQUESTER_NOT_ADMIN: 'requesterNotAdmin',
 };
 
 export function incidentErrorMessage(err: unknown, fallback: string, t: T): string {

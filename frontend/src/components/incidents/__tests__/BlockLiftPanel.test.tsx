@@ -84,6 +84,21 @@ beforeEach(() => {
 });
 
 describe('BlockLiftPanel', () => {
+  it('explains a confirmation refused because of the requester', async () => {
+    api.blockLifts.mockResolvedValue({ data: { data: PENDING } });
+    api.confirmBlockLift.mockRejectedValue({
+      response: { data: { error: { code: 'REQUESTER_NOT_ADMIN', message: 'raw' } } },
+    });
+    renderWithProviders(<BlockLiftPanel incident={incident} />);
+    const user = await openDialog('Confirm lifting');
+    await submitWithCode(user, 'Confirm lifting');
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'The requester is locked or no longer an admin, so this request cannot be confirmed.',
+      ),
+    );
+  });
+
   it('lists blocked and lifted thumbprints', async () => {
     renderWithProviders(<BlockLiftPanel incident={incident} />);
     const list = await screen.findByTestId('block-lift-list');

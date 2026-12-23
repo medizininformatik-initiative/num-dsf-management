@@ -59,6 +59,7 @@ export function PendingCertRequestsCard({ meEmail }: { meEmail: string | null })
     successMessage: t('adminCertReqApprovedToast'),
     onSuccess: done,
     errorFallback,
+    errorMessages: { REQUESTER_NOT_ADMIN: t('requesterNotAdmin') },
   });
   const reject = useToastMutation({
     mutationFn: (v: { id: string; comment: string; totpCode?: string }) =>

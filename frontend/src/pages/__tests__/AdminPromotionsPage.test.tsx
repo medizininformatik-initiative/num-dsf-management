@@ -34,6 +34,9 @@ vi.mock('../../api/admin.api', () => ({
   },
 }));
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn() } }));
+
 import { AdminPromotionsPage } from '../AdminPromotionsPage';
 
 function request(over: Partial<PromotionRequest> = {}): PromotionRequest {
@@ -96,6 +99,25 @@ describe('AdminPromotionsPage', () => {
     await waitFor(() => expect(approveMock).toHaveBeenCalledWith('req-1', '246810'), {
       timeout: 4000,
     });
+  });
+
+  it('explains a confirmation refused because of the requester', async () => {
+    approveMock.mockRejectedValueOnce({
+      response: { data: { error: { code: 'REQUESTER_NOT_ADMIN', message: 'raw' } } },
+    });
+    const user = userEvent.setup();
+    renderWithProviders(<AdminPromotionsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Approve' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByPlaceholderText('000000'), {
+      target: { value: '246810' },
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        'The requester is locked or no longer an admin, so this request cannot be confirmed.',
+      ),
+    );
   });
 
   it('rejects only with a reason', async () => {

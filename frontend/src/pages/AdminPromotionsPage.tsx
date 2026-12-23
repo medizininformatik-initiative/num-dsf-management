@@ -16,7 +16,7 @@ import { adminPromotionsApi, type PromotionRequest } from '../api/admin.api';
 import { useI18n } from '../stores/i18n.store';
 import type { TranslationKey } from '../i18n/en';
 import { useMe } from '../hooks/useMe';
-import { getErrorMessageForStepUp } from '../lib/getErrorMessage';
+import { getErrorCode, getErrorMessageForStepUp } from '../lib/getErrorMessage';
 import { relTime } from '../lib/dateUtils';
 import { useToastMutation } from '../hooks/useToastMutation';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
@@ -80,11 +80,10 @@ export function AdminPromotionsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'users'] });
     },
     onError: (err: unknown) => {
-      const msg = getErrorMessageForStepUp(
-        err,
-        t('genericActionFailed'),
-        t('certStepUpFailedToast'),
-      );
+      const msg =
+        getErrorCode(err) === 'REQUESTER_NOT_ADMIN'
+          ? t('requesterNotAdmin')
+          : getErrorMessageForStepUp(err, t('genericActionFailed'), t('certStepUpFailedToast'));
       toast.error(msg);
     },
   });
