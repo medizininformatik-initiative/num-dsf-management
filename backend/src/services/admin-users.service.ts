@@ -7,6 +7,8 @@
  * - Demotion and removal of a whitelist row also delete the e-mail's admin
  *   certificates (admin_cert_fingerprints), under the certificate floor guard
  *   (admin-certificates.service: another admin must keep a valid certificate).
+ * - Locking, demoting and removing withdraw the person's approvals of PENDING approval
+ *   requests in the same transaction, so a later unlock does not bring them back.
  * - Lock, unlock and removal mail the person; for a verified admin also the
  *   other admins (quorum change), fire-and-forget.
  * Dependencies: db/connection, audit.service, lib/approvalState, lib/adminGrants,
@@ -117,30 +119,67 @@ async function assertQuorumWithout(
 }
 
 /**
+ * Deletes the e-mail's APPROVE signatures of PENDING approval requests and returns the affected
+ * request ids. All pending rows are locked first (ordered by id, primary key only), so this
+ * serialises with approve and the silent-consent sweep, including a signature being written
+ * right now. Lock order: admin_grants / whitelist row, then approval_requests.
+ */
+async function withdrawPendingApprovals(trx: Knex.Transaction, email: string): Promise<string[]> {
+  const pending: string[] = await trx('approval_requests').where({ status: 'PENDING' }).pluck('id');
+  if (pending.length === 0) return [];
+  const stillPending: string[] = (
+    await trx('approval_requests')
+      .whereIn('id', pending)
+      .orderBy('id')
+      .forUpdate()
+      .select('id', 'status')
+  )
+    .filter((r: { status: string }) => r.status === 'PENDING')
+    .map((r: { id: string }) => r.id);
+  if (stillPending.length === 0) return [];
+  const sigs: Array<{ id: string; approval_request_id: string; admin_email: string }> = (
+    await trx('approval_signatures')
+      .whereIn('approval_request_id', stillPending)
+      .where({ admin_email: email, decision: 'APPROVE' })
+      .forUpdate()
+      .select('id', 'approval_request_id', 'admin_email')
+  ).filter((s: { admin_email: string }) => lower(s.admin_email) === email);
+  if (sigs.length === 0) return [];
+  await trx('approval_signatures')
+    .whereIn(
+      'id',
+      sigs.map((s) => s.id),
+    )
+    .del();
+  return sigs.map((s) => s.approval_request_id).sort();
+}
+
+/**
  * Deletes an admin grant only if the quorum floor holds afterwards, together
  * with the e-mail's admin certificates (same transaction, under the
  * certificate floor guard: some admin other than `actor` must keep a valid
- * certificate). Mails the certificate removal after commit.
- * @returns the number of admin certificates removed
+ * certificate). The person's pending approvals are withdrawn in the same transaction.
+ * Mails the certificate removal after commit.
+ * @returns the number of admin certificates removed and the requests whose approval was withdrawn
  * @throws AdminUsersError MIN_ADMINS_REACHED / LAST_OTHER_ADMIN_CERT
  */
 async function deleteGrantWithQuorumGuard(
   email: string,
   action: 'demote' | 'remove',
   actor: string,
-): Promise<number> {
-  const removed = await db.transaction(async (trx) => {
+): Promise<{ certificates: number; withdrawnApprovals: string[] }> {
+  const { removed, withdrawnApprovals } = await db.transaction(async (trx) => {
     await assertQuorumWithout(trx, email, action);
     const certs = await deleteCertsGuarded(trx, email, actor);
     await trx('admin_grants').where({ email }).del();
-    return certs;
+    return { removed: certs, withdrawnApprovals: await withdrawPendingApprovals(trx, email) };
   });
   await notifyAdminCertRemoved(
     email,
     actor,
     removed.map((c) => c.fingerprint),
   );
-  return removed.length;
+  return { certificates: removed.length, withdrawnApprovals };
 }
 
 /** deleteAdminCertificates with its error mapped to an AdminUsersError. */
@@ -243,7 +282,7 @@ export async function lockWhitelistEntry(
   const existing = await db('email_whitelist').where({ email }).first();
   if (!existing) throw new AdminUsersError('NOT_FOUND', 'Email not in whitelist');
   const wasAdmin = await isVerifiedAdminEmail(email);
-  await db.transaction(async (trx) => {
+  const withdrawnApprovals = await db.transaction(async (trx) => {
     // Locking an admin takes it out of the quorum like a demotion does.
     if (wasAdmin) await assertQuorumWithout(trx, email, 'lock');
     await trx('email_whitelist')
@@ -253,6 +292,7 @@ export async function lockWhitelistEntry(
         locked_by: lockedBy,
         locked_reason: reason || null,
       });
+    return withdrawPendingApprovals(trx, email);
   });
   await revokeAllSessions(email).catch(() => {});
   await writeAuditLog({
@@ -260,7 +300,7 @@ export async function lockWhitelistEntry(
     resourceType: 'AUTH',
     resourceId: email,
     operation: 'UPDATE',
-    diffJson: { whitelist_action: 'LOCK', email, reason },
+    diffJson: { whitelist_action: 'LOCK', email, reason, withdrawnApprovals },
     ipAddress,
   }).catch(() => {});
   notifyAccountChange('locked', email, lockedBy, wasAdmin);
@@ -314,7 +354,7 @@ export async function demoteAdmin(
   }
   // The admin certificates go with the grant: without them the e-mail can no
   // longer present an admin certificate at all.
-  const removedCerts = await deleteGrantWithQuorumGuard(email, 'demote', demotedBy);
+  const removed = await deleteGrantWithQuorumGuard(email, 'demote', demotedBy);
   // A demoted admin can no longer manage the address, so it must stop receiving mail.
   await cleanupSecondaryEmail(email);
   await revokeAllSessions(email).catch(() => {});
@@ -323,7 +363,12 @@ export async function demoteAdmin(
     resourceType: 'AUTH',
     resourceId: email,
     operation: 'DELETE',
-    diffJson: { admin_action: 'DEMOTE', email, admin_certificates_removed: removedCerts },
+    diffJson: {
+      admin_action: 'DEMOTE',
+      email,
+      admin_certificates_removed: removed.certificates,
+      withdrawnApprovals: removed.withdrawnApprovals,
+    },
     ipAddress,
   }).catch(() => {});
 }
@@ -341,15 +386,20 @@ export async function removeFromWhitelist(
   if (!existing) throw new AdminUsersError('NOT_FOUND', 'Email not in whitelist');
 
   const adminFlag = await isVerifiedAdminEmail(email);
-  let removedCerts: number;
+  let removed: { certificates: number; withdrawnApprovals: string[] };
   if (adminFlag) {
     // Removing an admin counts as demotion + removal — apply min-admins guard;
     // its admin certificates go in the same step (certificate floor guard).
-    removedCerts = await deleteGrantWithQuorumGuard(email, 'remove', removedBy);
+    removed = await deleteGrantWithQuorumGuard(email, 'remove', removedBy);
   } else {
     // Leftover certificates of a non-admin go too (never restricted).
-    const certs = await db.transaction((trx) => deleteCertsGuarded(trx, email, removedBy));
-    removedCerts = certs.length;
+    removed = await db.transaction(async (trx) => {
+      const certs = await deleteCertsGuarded(trx, email, removedBy);
+      return {
+        certificates: certs.length,
+        withdrawnApprovals: await withdrawPendingApprovals(trx, email),
+      };
+    });
   }
   await db('email_whitelist').where({ email }).del();
   await deleteMailPreferences(email);
@@ -364,7 +414,8 @@ export async function removeFromWhitelist(
       whitelist_action: 'REMOVE',
       email,
       was_admin: adminFlag,
-      admin_certificates_removed: removedCerts,
+      admin_certificates_removed: removed.certificates,
+      withdrawnApprovals: removed.withdrawnApprovals,
     },
     ipAddress,
   }).catch(() => {});
