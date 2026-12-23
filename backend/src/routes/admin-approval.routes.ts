@@ -36,7 +36,9 @@ adminApprovalRouter.get(
   async (_req, res, next: NextFunction) => {
     try {
       const requests = await svc.getPendingApprovals();
-      const sigsByRequest = await svc.getSignaturesForRequests(requests.map((r: any) => r.id));
+      const sigsByRequest = await svc.getCountingSignaturesForRequests(
+        requests.map((r: any) => r.id),
+      );
       // The risk hint is advisory: if it cannot be computed the list still loads (risk: null).
       const risks = await assessPendingRequests(requests).catch((err) => {
         logger.error({ err }, '[ApprovalRisk] assessment failed');
@@ -98,6 +100,10 @@ adminApprovalRouter.post(
         return res.status(409).json({ error: { code, message: 'Request was already approved.' } });
       if (code === 'REQUEST_FINALIZED')
         return res.status(409).json({ error: { code, message: 'Request is no longer pending.' } });
+      if (code === 'APPROVER_NOT_ADMIN')
+        return res
+          .status(403)
+          .json({ error: { code, message: 'Your account is not an active admin.' } });
       if (code === 'INSTANCE_REMOVED')
         return res.status(409).json({ error: { code, message: 'The site was removed.' } });
       if (code === 'APPROVAL_WITHOUT_THUMBPRINT')

@@ -6,7 +6,7 @@
  * than letting the raw driver error escape; rejecting an already-finalized
  * request throws REQUEST_FINALIZED. notifySiteOnApproval is mocked.
  *
- * Dependencies: db/connection, approval.service, approval-reminder.service
+ * Dependencies: db/connection, approval.service, approval-reminder.service, helpers/admins
  */
 import { v4 as uuidv4 } from 'uuid';
 
@@ -18,6 +18,7 @@ jest.mock('../services/approval-reminder.service', () => ({
 
 import { db } from '../db/connection';
 import { rejectRequest, approveRequest } from '../services/approval.service';
+import { removeAdmins, seedAdmins } from './helpers/admins';
 
 describe('approval.service – rejectRequest', () => {
   const instanceId = uuidv4();
@@ -25,6 +26,7 @@ describe('approval.service – rejectRequest', () => {
   const ids: string[] = [];
 
   beforeAll(async () => {
+    await seedAdmins({ a: 'a@site-one.de' });
     await db('users').insert({
       id: userId,
       email: `${userId}@x.de`,
@@ -46,6 +48,7 @@ describe('approval.service – rejectRequest', () => {
     await db('approval_requests').whereIn('id', ids).del();
     await db('instances').where({ id: instanceId }).del();
     await db('users').where({ id: userId }).del();
+    await removeAdmins([{ email: 'a@site-one.de', id: '' }]);
   });
 
   async function newPending(): Promise<string> {

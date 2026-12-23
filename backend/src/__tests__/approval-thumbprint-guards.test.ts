@@ -3,12 +3,13 @@
  * thumbprints but no certificate rows. They must upload a certificate before submitting
  * (NO_CERTIFICATE; nothing is carried over from the approved snapshot), and approving a
  * snapshot without a thumbprint for an active site is refused (APPROVAL_WITHOUT_THUMBPRINT).
- * Dependencies: db, approval.service, helpers/allowListSites
+ * Dependencies: db, approval.service, helpers/allowListSites, helpers/admins
  */
 import { v4 as uuidv4 } from 'uuid';
 import { db } from '../db/connection';
 import { approveRequest, getApprovalStatus, submitApproval } from '../services/approval.service';
 import { makeCertPem, removeSites, seedSite, type Site } from './helpers/allowListSites';
+import { removeAdmins, seedAdmins } from './helpers/admins';
 
 const ip = '127.0.0.1';
 const sites: Site[] = [];
@@ -121,6 +122,14 @@ describe('submitting without a certificate', () => {
 });
 
 describe('approving a snapshot without a thumbprint', () => {
+  const approver = 'thumbprint-approver@imi.example.de';
+  beforeAll(async () => {
+    await seedAdmins({ approver });
+  });
+  afterAll(async () => {
+    await removeAdmins([{ email: approver, id: '' }]);
+  });
+
   async function pendingWith(site: Site, allowList: unknown) {
     const id = uuidv4();
     await db('approval_requests').insert({
@@ -149,9 +158,7 @@ describe('approving a snapshot without a thumbprint', () => {
     const site = await seedSite({ label: 'appr-empty', approval: null });
     sites.push(site);
     const id = await pendingWith(site, member(site, []));
-    await expect(approveRequest(id, 'admin@imi.example.de', ip)).rejects.toThrow(
-      'APPROVAL_WITHOUT_THUMBPRINT',
-    );
+    await expect(approveRequest(id, approver, ip)).rejects.toThrow('APPROVAL_WITHOUT_THUMBPRINT');
     const row = await db('approval_requests').where({ id }).first('status');
     expect(row.status).toBe('PENDING');
     expect(
@@ -163,7 +170,7 @@ describe('approving a snapshot without a thumbprint', () => {
     const site = await seedSite({ label: 'appr-legacy', approval: null });
     sites.push(site);
     const id = await pendingWith(site, undefined);
-    await expect(approveRequest(id, 'admin@imi.example.de', ip)).resolves.toMatchObject({
+    await expect(approveRequest(id, approver, ip)).resolves.toMatchObject({
       status: 'PENDING',
     });
   });
@@ -172,7 +179,7 @@ describe('approving a snapshot without a thumbprint', () => {
     const site = await seedSite({ label: 'appr-inactive', approval: null, active: false });
     sites.push(site);
     const id = await pendingWith(site, { ...member(site, []), active: false });
-    await expect(approveRequest(id, 'admin@imi.example.de', ip)).resolves.toMatchObject({
+    await expect(approveRequest(id, approver, ip)).resolves.toMatchObject({
       status: 'PENDING',
     });
   });
@@ -181,7 +188,7 @@ describe('approving a snapshot without a thumbprint', () => {
     const site = await seedSite({ label: 'appr-ok', approval: null });
     sites.push(site);
     const id = await pendingWith(site, member(site, [sha512Like()]));
-    await expect(approveRequest(id, 'admin@imi.example.de', ip)).resolves.toMatchObject({
+    await expect(approveRequest(id, approver, ip)).resolves.toMatchObject({
       status: 'PENDING',
     });
   });

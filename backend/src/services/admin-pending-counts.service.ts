@@ -4,10 +4,13 @@
  * requested by the admin, does not concern them, and was not requested from
  * their own site; approvals also drop what the admin signed or what their site
  * already approved. An admin without a site (system identity) sees zeros.
- * Dependencies: db/connection, lib/approvalState (siteOfEmail)
+ * A signature of an account that is no active admin does not count.
+ * Dependencies: db/connection, lib/approvalState (siteOfEmail), approval.service
+ *               (countingSignatures)
  */
 import { db } from '../db/connection';
 import { siteOfEmail } from '../lib/approvalState';
+import { countingSignatures } from './approval.service';
 
 export interface PendingCounts {
   approvals: number;
@@ -41,17 +44,18 @@ async function openApprovals(me: string, mySite: string): Promise<string[]> {
     .select('ar.id as id', 'u.email as owner');
   const open = rows.filter((r) => !r.owner || lower(r.owner) !== me);
   if (open.length === 0) return [];
-  const sigs: Array<{
+  const stored: Array<{
     approval_request_id: string;
     admin_email: string;
     admin_site: string;
-    decision: string;
+    decision: 'APPROVE' | 'REJECT';
   }> = await db('approval_signatures')
     .whereIn(
       'approval_request_id',
       open.map((r) => r.id),
     )
     .select('approval_request_id', 'admin_email', 'admin_site', 'decision');
+  const sigs = await countingSignatures(stored);
   const blocked = new Set<string>();
   for (const s of sigs) {
     const mine = lower(s.admin_email) === me;

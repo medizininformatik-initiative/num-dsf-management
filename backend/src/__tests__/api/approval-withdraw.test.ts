@@ -51,6 +51,8 @@ describe('Approval withdraw', () => {
     await cleanTestData();
     const { email } = await seedTestUser();
     await seedAdminUser();
+    await seedAdminUser('admin-a@imi-test.example.de');
+    await seedAdminUser('admin-c@charite-test.example.de');
     await seedOrganization();
     await seedCertificate();
     userToken = getTestToken(email);
