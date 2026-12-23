@@ -4,8 +4,8 @@
  *
  * Admin A requests the removal with a reason. Admin B, whose e-mail domain
  * differs from A's (lib/approvalState.siteOfEmail, same rule as the approval
- * of a request), confirms; A may cancel while it is PENDING, and nobody can
- * confirm their own request. The first decision wins (conditional UPDATE). A confirm needs
+ * of a request), confirms; A may cancel while it is PENDING (any other active
+ * admin may, once A is no longer one), and nobody can confirm their own request. The first decision wins (conditional UPDATE). A confirm needs
  * A to still be an active admin (REQUESTER_NOT_ADMIN).
  *
  * Executing a removal (soft: no row is deleted):
@@ -34,6 +34,7 @@ import { loginNoticeRecipients, removeAllForOrganization } from './org-login-cer
 import { revokeInstanceSessions } from './scope-revocation.service';
 import { createSnapshot } from './bundle-versions.service';
 import {
+  activeAdminEmails,
   adminsExcept,
   isActiveAdminEmail,
   REQUESTER_NOT_ADMIN,
@@ -63,6 +64,8 @@ export interface InstanceRemoval {
   decidedBy: string | null;
   decidedAt: Date | null;
   versionNumber: number | null;
+  /** False only for a PENDING request whose requester is no longer an active admin. */
+  requesterActive: boolean;
 }
 
 interface Row {
@@ -81,8 +84,9 @@ interface Row {
 const RECENT_DAYS = 30;
 const lower = (e: string): string => e.toLowerCase().trim();
 
-function toApi(r: Row): InstanceRemoval {
+function toApi(r: Row, requesterActive = true): InstanceRemoval {
   return {
+    requesterActive,
     id: r.id,
     instanceId: r.instance_id,
     organizationId: r.organization_id,
@@ -94,6 +98,14 @@ function toApi(r: Row): InstanceRemoval {
     decidedAt: r.decided_at,
     versionNumber: r.version_number,
   };
+}
+
+/** The API rows with requesterActive; the pending requesters are looked up in one batch. */
+async function withRequesterState(rows: Row[]): Promise<InstanceRemoval[]> {
+  const active = await activeAdminEmails(
+    rows.filter((r) => r.status === 'PENDING').map((r) => r.requested_by),
+  );
+  return rows.map((r) => toApi(r, r.status !== 'PENDING' || active.has(lower(r.requested_by))));
 }
 
 /** Fire a mail without ever failing or delaying the operation. */
@@ -191,7 +203,7 @@ export async function requestRemoval(
     requestedBy: lower(requestedBy),
     reason: clean,
   });
-  return toApi(row);
+  return (await withRequesterState([row]))[0];
 }
 
 /** Every pending request plus the ones decided in the last 30 days, newest first. */
@@ -201,7 +213,7 @@ export async function listRemovals(now: Date = new Date()): Promise<InstanceRemo
     .where('status', 'PENDING')
     .orWhere('requested_at', '>=', since)
     .orderBy('requested_at', 'desc');
-  return rows.map(toApi);
+  return withRequesterState(rows);
 }
 
 async function requirePending(id: string): Promise<Row> {
@@ -212,12 +224,16 @@ async function requirePending(id: string): Promise<Row> {
 }
 
 /**
- * The requester withdraws a pending request.
+ * The requester withdraws a pending request; once the requester is no longer an
+ * active admin, any other active admin may.
  * @throws InstanceRemovalError NOT_FOUND / NOT_PENDING / NOT_REQUESTER
  */
 export async function cancelRemoval(id: string, requester: string, ip: string): Promise<void> {
   const row = await requirePending(id);
-  if (lower(requester) !== lower(row.requested_by)) {
+  if (
+    lower(requester) !== lower(row.requested_by) &&
+    ((await isActiveAdminEmail(row.requested_by)) || !(await isActiveAdminEmail(requester)))
+  ) {
     throw new InstanceRemovalError('NOT_REQUESTER');
   }
   const won = await db('instance_removal_requests')

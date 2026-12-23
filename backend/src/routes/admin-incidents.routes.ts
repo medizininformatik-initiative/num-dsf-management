@@ -134,7 +134,8 @@ adminIncidentsRouter.post(
 );
 
 // Certificate blocks of a false alarm and their four-eyes lift: admin A requests (reason), admin B
-// of another e-mail domain confirms, the requester may cancel. All writes need the step-up.
+// of another e-mail domain confirms, the requester may cancel (any
+// other admin once the requester is no longer an active one). All writes need the step-up.
 adminIncidentsRouter.get(
   '/:id/block-lifts',
   asyncHandler(async (req, res) => {

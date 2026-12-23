@@ -103,6 +103,41 @@ describe('requesting and cancelling', () => {
   });
 });
 
+describe('cancelling for a requester who is no longer an active admin', () => {
+  const lock = (locked_at: Date | null) =>
+    db('email_whitelist').where({ email: adminA }).update({ locked_at });
+  const listed = async (id: string) => (await svc.listRemovals()).find((r) => r.id === id);
+
+  afterEach(async () => {
+    await lock(null);
+  });
+
+  it('lets any other active admin cancel, and says so in the list', async () => {
+    const site = await seed('rm-orphan');
+    const req = await svc.requestRemoval(site.instanceId, 'Closing', adminA, 'ip');
+    expect((await listed(req.id))?.requesterActive).toBe(true);
+
+    await lock(new Date());
+    expect((await listed(req.id))?.requesterActive).toBe(false);
+    expect(await code(svc.cancelRemoval(req.id, `nobody-${sfx}@uni-b.example.de`, 'ip'))).toBe(
+      'NOT_REQUESTER',
+    );
+    await svc.cancelRemoval(req.id, adminB, 'ip');
+
+    expect(await listed(req.id)).toMatchObject({
+      status: 'CANCELLED',
+      decidedBy: adminB,
+      requesterActive: true,
+    });
+  });
+
+  it('refuses the other admin while the requester is active', async () => {
+    const site = await seed('rm-held');
+    const req = await svc.requestRemoval(site.instanceId, 'Closing', adminA, 'ip');
+    expect(await code(svc.cancelRemoval(req.id, adminB, 'ip'))).toBe('NOT_REQUESTER');
+  });
+});
+
 describe('confirming', () => {
   it('refuses the requester and a second admin of the same e-mail domain', async () => {
     const site = await seed('rm-rule');
