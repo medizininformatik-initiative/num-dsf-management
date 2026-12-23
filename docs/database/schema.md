@@ -495,6 +495,17 @@ Which client certificates may log in as an organization (029). A login through a
 | created_at | DATETIME(3) | no | — | |
 | valid_until | DATETIME | yes | NULL | Expiry of the linked certificate, kept after a renewal unlinks it (033) |
 
+## org_login_certificate_removals
+
+Login certificates an admin removed (051). Removing one also sets `certificates.use_for_login = 0` on the organization's certificate(s) with that thumbprint. The approval sync (also the re-sync after a lifted incident block) skips a removed thumbprint unless the request was submitted after the removal; `submitted_at` has whole seconds, so it must be more than one second after the removal's second. An admin enabling the certificate deletes the row.
+
+| Column | Type | Null | Default | Notes |
+|--------|------|------|---------|-------|
+| organization_id | VARCHAR(255) | no | — | PK; FK → organizations.identifier ON DELETE CASCADE |
+| fingerprint | CHAR(128) | no | — | PK; SHA-512 of the certificate DER, lower-case hex |
+| removed_at | DATETIME(3) | no | — | Latest removal |
+| removed_by | VARCHAR(255) | yes | NULL | Admin who removed it |
+
 ## certificate_thumbprint_locks
 
 Serializes registrations of the same certificate (034). Uploading or renewing a certificate upserts the row of its SHA-256 thumbprint (`INSERT ... ON DUPLICATE KEY UPDATE`, an exclusive row lock held until commit) and only then checks that no other organization holds the certificate. A concurrent registration of the same thumbprint waits and then sees the first one's row (`CERT_REGISTERED_ELSEWHERE`). The row carries no ownership and is never deleted. No personal data.

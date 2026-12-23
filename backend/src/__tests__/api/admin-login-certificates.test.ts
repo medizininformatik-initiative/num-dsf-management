@@ -139,6 +139,11 @@ afterAll(async () => {
   await db('email_whitelist').whereIn('email', [adminEmail, siteEmail]).del();
 });
 
+/** A removal switched the flag off; the site switches it on before the admin can enable again. */
+async function siteSwitchesLoginOn(): Promise<void> {
+  await db('certificates').where({ id: certIdA }).update({ use_for_login: 1 });
+}
+
 describe('admin login-certificates API', () => {
   it('refuses a non-admin (403) and an unauthenticated caller (401)', async () => {
     const r = await request(app).get(base(orgA)).set('Authorization', `Bearer ${siteToken()}`);
@@ -273,6 +278,7 @@ describe('admin login-certificates API', () => {
   });
 
   it('flags uploadedByClinic per login entry', async () => {
+    await siteSwitchesLoginOn();
     await request(app)
       .post(base(orgA))
       .set('Authorization', `Bearer ${adminToken()}`)
@@ -304,6 +310,7 @@ describe('admin login-certificates API', () => {
   it('mails the DSF_ADMIN contact on enable and removal, the organization e-mail as fallback', async () => {
     const mail = sendOrgLoginCertificateChangedEmail as jest.Mock;
     mail.mockClear();
+    await siteSwitchesLoginOn();
     await request(app)
       .post(base(orgA))
       .set('Authorization', `Bearer ${adminToken()}`)
