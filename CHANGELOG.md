@@ -5,6 +5,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.5.0...v1.6.0) (2026-12-23)
+
+
+### Features
+
+* **admin:** explain a confirmation refused because of the requester ([b8feccf](https://github.com/medizininformatik-initiative/num-dsf-management/commit/b8feccf1114a2e034e5e869427714cec002f5ab6))
+* **admin:** let any admin cancel a request whose requester is no longer active ([aa9e191](https://github.com/medizininformatik-initiative/num-dsf-management/commit/aa9e1913912458cbc024f3286d20057c5aea3e8c))
+* **admin:** require two approvals on the card of admin-submitted requests ([8786bbb](https://github.com/medizininformatik-initiative/num-dsf-management/commit/8786bbb90392d97b480bb215a46ab486784cf4e0))
+* **approval:** tell the site why a second approval is required ([cde0455](https://github.com/medizininformatik-initiative/num-dsf-management/commit/cde0455cd93223eb19748afc842b77617554492b))
+* **db:** record the submitter of an approval request ([88fc1e8](https://github.com/medizininformatik-initiative/num-dsf-management/commit/88fc1e8722ff178d4bb7ff00b772c0611ab60320))
+
+
+### Bug Fixes
+
+* **admin:** approve four-eyes requests only while the requester is an active admin ([c32c03d](https://github.com/medizininformatik-initiative/num-dsf-management/commit/c32c03d1ee2c4ee542a1a3bb09b62f11a40e9ff2))
+* **admin:** compare admin addresses exactly and add an active-admin lookup ([9e37916](https://github.com/medizininformatik-initiative/num-dsf-management/commit/9e37916ddb31c312ae7c3fde91a05edb761ea23a))
+* **admin:** let another admin cancel a removal or block lift whose requester is inactive ([a0fa2d7](https://github.com/medizininformatik-initiative/num-dsf-management/commit/a0fa2d7079367cf7089b079786aa919c88fbf15a))
+* **admin:** withdraw pending approvals when an account is locked, demoted or removed ([772d8b4](https://github.com/medizininformatik-initiative/num-dsf-management/commit/772d8b42ad035d7a0826defafe0ea7dbd4404688))
+* **approval:** count only the approvals of active admins ([3da3c7f](https://github.com/medizininformatik-initiative/num-dsf-management/commit/3da3c7f4755d7928f8049ac3df05fd7b94c5baf1))
+* **approval:** keep only counting approvals on an approved request ([40adc8a](https://github.com/medizininformatik-initiative/num-dsf-management/commit/40adc8ab41c8c8fbaa8e9bd7710854c49d45a78a))
+* **approval:** require two approvals for requests submitted by an admin ([fbb012e](https://github.com/medizininformatik-initiative/num-dsf-management/commit/fbb012e8da3da5b32c0560198cac1c656dadacb6))
+* **approval:** return submitted_by_admin as a boolean in the status ([3d52dd2](https://github.com/medizininformatik-initiative/num-dsf-management/commit/3d52dd23e1e966ad728026dd1d43ba46c66ef74f))
+* **audit:** write one rate-limit entry per throttled key and window ([0b12c61](https://github.com/medizininformatik-initiative/num-dsf-management/commit/0b12c61bd3cfe444bd73a7f78b8572d2b3595439))
+* **auth:** issue and accept login codes only for the exact stored address ([69ab2f2](https://github.com/medizininformatik-initiative/num-dsf-management/commit/69ab2f2ca2f0f178189ae65aa25d4f9c7fb265c9))
+* **auth:** refuse access tokens of a locked account in OTP mode ([0211ae6](https://github.com/medizininformatik-initiative/num-dsf-management/commit/0211ae6e4cfa545262f5d8dc0f29fa1120328d64))
+* **certificates:** say what withdrawing the login permission does to the site's mark ([b7d4d33](https://github.com/medizininformatik-initiative/num-dsf-management/commit/b7d4d33d8f5456e4f7aa32eb2b79b17e84ce7a62))
+* **e2e:** submit the seeded request as the site ([9f329fa](https://github.com/medizininformatik-initiative/num-dsf-management/commit/9f329fa278d09d925ad9dc565d742d22ba65dd8b))
+* **i18n:** limit the 7-day rule to requests the site submitted ([1968aa0](https://github.com/medizininformatik-initiative/num-dsf-management/commit/1968aa0a25b14324627c28e83d1f5e521bde10b7))
+* **i18n:** name both reasons a certificate is excluded from login ([f88983e](https://github.com/medizininformatik-initiative/num-dsf-management/commit/f88983ed54cea49d7b6b2afdcd286e62db43d0b2))
+* **login-certificates:** keep a removed login certificate removed ([bd85afd](https://github.com/medizininformatik-initiative/num-dsf-management/commit/bd85afd5e9f4350f216925b37739230d6ad1c091))
+* **login-certificates:** record every removal of a login certificate ([1353295](https://github.com/medizininformatik-initiative/num-dsf-management/commit/13532953d3a4dd605b6bb7f437f8fc426fd56788))
+* **login-certificates:** retry the sync after an approval once on a deadlock ([2d6d7e1](https://github.com/medizininformatik-initiative/num-dsf-management/commit/2d6d7e1c838c02db4026d5609edb4dbe20c4163c))
+
 ## [1.5.0](https://github.com/medizininformatik-initiative/num-dsf-management/compare/v1.4.0...v1.5.0) (2026-12-21)
 
 
