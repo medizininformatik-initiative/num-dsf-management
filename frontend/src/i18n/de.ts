@@ -3091,7 +3091,7 @@ export const de: Record<TranslationKey, string> = {
   certNoLoginWarning:
     'Kein Zertifikat ist für den Login freigegeben. Sie können sich danach nicht mehr per Zertifikat anmelden.',
   loginCertErrNotForLogin:
-    'Der Standort hat dieses Zertifikat vom Login ausgeschlossen (Für Login verwenden ist aus).',
+    '„Für Login verwenden“ ist für dieses Zertifikat ausgeschaltet – vom Standort selbst oder weil ein Admin die Login-Freigabe entzogen hat.',
 
   // Purge link: delete the whole allow list locally
   purgeTitle: 'Gefahrenbereich: Allow List vom DSF-Server löschen',

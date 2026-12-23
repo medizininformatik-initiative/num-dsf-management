@@ -3017,7 +3017,8 @@ export const en = {
     '{n} thumbprint(s) published so far would disappear from the allow list ({prefixes})',
   certNoLoginWarning:
     'No certificate is marked for login. You will no longer be able to sign in with a certificate after this request is approved.',
-  loginCertErrNotForLogin: 'The site excluded this certificate from login (Use for login is off).',
+  loginCertErrNotForLogin:
+    '“Use for login” is off for this certificate: the site switched it off, or an admin withdrew the login permission.',
 
   // Purge link: delete the whole allow list locally
   purgeTitle: 'Danger zone: delete the allow list from your DSF server',
