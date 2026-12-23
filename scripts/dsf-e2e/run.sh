@@ -172,7 +172,7 @@ approve_change() { # approve_change <org>: submit the org's current data as a re
   portal_js "
     const { submitApproval } = require('./src/services/approval.service');
     const org = await db('organizations').where({ identifier: '$1' }).first();
-    const request = await submitApproval(org.instance_id, 'dsf-admin@$1', '127.0.0.1');
+    const request = await submitApproval(org.instance_id, 'dsf-admin@$1', '127.0.0.1', false);
     await db('approval_requests').where({ id: request.id })
       .update({ status: 'APPROVED', resolved_at: new Date() });"
 }
