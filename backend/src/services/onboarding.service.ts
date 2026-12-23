@@ -27,7 +27,11 @@ import { db } from '../db/connection';
 import { writeAuditLog } from './audit.service';
 import { errCode, errMessage } from '../lib/errMessage';
 import { isAdminEmail } from '../lib/isAdmin';
-import { recordSystemLoginChange, loginNoticeRecipients } from './org-login-certificates.service';
+import {
+  loginNoticeRecipients,
+  recordRemoval,
+  recordSystemLoginChange,
+} from './org-login-certificates.service';
 import { certificateOwnersOfFingerprint, lockFingerprint } from './certificate.service';
 import { isFingerprintBlocked } from './incident-blocks.service';
 
@@ -516,6 +520,11 @@ export async function importSites(
           await trx('org_login_certificates')
             .where({ organization_id: identifier, source: 'ONBOARDING' })
             .whereNot({ fingerprint: row.clientCertFingerprint })
+            .del();
+          // The replaced logins stay removed; the one set here is no longer.
+          for (const fp of replaced) await recordRemoval(trx, identifier, fp, actorEmail);
+          await trx('org_login_certificate_removals')
+            .where({ organization_id: identifier, fingerprint: row.clientCertFingerprint })
             .del();
           await trx('org_login_certificates')
             .insert({
