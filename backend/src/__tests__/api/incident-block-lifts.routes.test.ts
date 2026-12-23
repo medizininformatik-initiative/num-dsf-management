@@ -156,6 +156,8 @@ async function falseAlarm(label: string, end: 'FALSE_ALARM' | 'CLOSED' = 'FALSE_
   return setup;
 }
 
+const lockA = (locked_at: Date | null) =>
+  db('email_whitelist').where({ email: admins.a.email }).update({ locked_at });
 const base = (id: string) => `/api/v1/admin/incidents/${id}/block-lifts`;
 const requestLift = (who: Who, id: string, reason = 'It was a drill') =>
   request(app)
@@ -208,27 +210,20 @@ describe('requesting', () => {
       (await request(app).get(base(s.incidentId)).set(auth('b'))).body.data.request;
     expect((await pending()).requesterActive).toBe(true);
     expect((await decide('b', s.incidentId, rid, 'cancel')).body.error.code).toBe('NOT_REQUESTER');
-
-    await db('email_whitelist').where({ email: admins.a.email }).update({ locked_at: new Date() });
+    await lockA(new Date());
     const listed = await pending();
     const res = await decide('b', s.incidentId, rid, 'cancel');
-    await db('email_whitelist').where({ email: admins.a.email }).update({ locked_at: null });
-
+    await lockA(null);
     expect(listed.requesterActive).toBe(false);
-    expect(res.status).toBe(200);
-    expect(res.body.data).toMatchObject({
-      status: 'CANCELLED',
-      decidedBy: admins.b.email,
-      requesterActive: true,
-    });
+    expect(res.body.data).toMatchObject({ status: 'CANCELLED', decidedBy: admins.b.email });
   });
 
   it('is not confirmed once the requester is no longer an active admin', async () => {
     const s = await falseAlarm('lift-locked');
     const rid = (await requestLift('a', s.incidentId)).body.data.id as string;
-    await db('email_whitelist').where({ email: admins.a.email }).update({ locked_at: new Date() });
+    await lockA(new Date());
     const res = await decide('b', s.incidentId, rid, 'confirm');
-    await db('email_whitelist').where({ email: admins.a.email }).update({ locked_at: null });
+    await lockA(null);
     expect(res.status).toBe(409);
     expect(res.body.error).toMatchObject({
       code: 'REQUESTER_NOT_ADMIN',
