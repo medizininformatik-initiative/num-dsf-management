@@ -4,7 +4,8 @@
  * and no re-sync after an incident block lift, brings it back. The site switching
  * login on again and submitting afterwards, or an admin enabling it, does.
  * Dependencies: db, org-login-certificates.service, login-certificate-sync,
- *               approval.service, notification.service (mocked), helpers/allowListSites
+ *               approval.service, notification.service (mocked), helpers/allowListSites,
+ *               helpers/admins
  */
 import { v4 as uuidv4 } from 'uuid';
 
@@ -19,10 +20,22 @@ import { enable, remove } from '../services/org-login-certificates.service';
 import { syncLoginCertificatesFromApproval } from '../services/login-certificate-sync.service';
 import { sha512FingerprintFromPem } from '../lib/certFingerprint';
 import { makeCertPem } from './helpers/allowListSites';
+import { removeAdmins, seedAdmins, type TestAdmin } from './helpers/admins';
 
 const sfx = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 const actor = `remover-${sfx}@imi-test.example.de`;
 const ip = '127.0.0.1';
+const adminOne = `a-${sfx}@site-one.example.de`;
+const adminTwo = `b-${sfx}@site-two.example.de`;
+let admins: TestAdmin[] = [];
+
+beforeAll(async () => {
+  admins = Object.values(await seedAdmins({ one: adminOne, two: adminTwo }));
+});
+
+afterAll(async () => {
+  await removeAdmins(admins);
+});
 
 interface Site {
   instanceId: string;
@@ -153,8 +166,8 @@ describe('approval after a removal', () => {
     const id = await request(site, past(), 'PENDING');
     await remove(site.org, site.fp, actor, ip);
 
-    await approveRequest(id, `a-${sfx}@site-one.example.de`, ip);
-    await approveRequest(id, `b-${sfx}@site-two.example.de`, ip);
+    await approveRequest(id, adminOne, ip);
+    await approveRequest(id, adminTwo, ip);
 
     expect((await db('approval_requests').where({ id }).first()).status).toBe('APPROVED');
     expect(await entry(site.fp)).toBeUndefined();
@@ -183,8 +196,8 @@ describe('approval after a removal', () => {
     await db('certificates').where({ id: site.certId }).update({ use_for_login: 1 });
 
     const id = await request(site, later(), 'PENDING');
-    await approveRequest(id, `a-${sfx}@site-one.example.de`, ip);
-    await approveRequest(id, `b-${sfx}@site-two.example.de`, ip);
+    await approveRequest(id, adminOne, ip);
+    await approveRequest(id, adminTwo, ip);
 
     expect(await entry(site.fp)).toMatchObject({ organization_id: site.org, source: 'APPROVAL' });
   });
