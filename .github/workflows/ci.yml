@@ -178,6 +178,10 @@ jobs:
           cp certs/server.crt certs/client-ca.crt
       - name: Disable nginx rate limits for CI
         run: sed -i '/limit_req/d' nginx/nginx.conf
+      - name: Do not publish port 443 in CI
+        # The suites only use http://localhost; on some runners port 443 is
+        # already taken and nginx could not start.
+        run: sed -i "/'443:443'/d" docker-compose.yml
       - name: Start docker stack
         run: |
           # The ts-node-dev backend can occasionally exceed its healthcheck
@@ -187,6 +191,7 @@ jobs:
             if docker compose up -d --wait; then exit 0; fi
             echo "::warning::stack not healthy on attempt ${attempt}; backend logs:"
             docker compose logs --tail=150 backend || true
+            sudo ss -ltnp || true
             docker compose down -v || true
           done
           echo "::error::docker stack failed to become healthy after 2 attempts"
@@ -260,6 +265,10 @@ jobs:
           cp certs/server.crt certs/client-ca.crt
       - name: Disable nginx rate limits for CI
         run: sed -i '/limit_req/d' nginx/nginx.conf
+      - name: Do not publish port 443 in CI
+        # The suites only use http://localhost; on some runners port 443 is
+        # already taken and nginx could not start.
+        run: sed -i "/'443:443'/d" docker-compose.yml
       - name: Start docker stack
         run: |
           # The ts-node-dev backend can occasionally exceed its healthcheck
@@ -269,6 +278,7 @@ jobs:
             if docker compose up -d --wait; then exit 0; fi
             echo "::warning::stack not healthy on attempt ${attempt}; backend logs:"
             docker compose logs --tail=150 backend || true
+            sudo ss -ltnp || true
             docker compose down -v || true
           done
           echo "::error::docker stack failed to become healthy after 2 attempts"
