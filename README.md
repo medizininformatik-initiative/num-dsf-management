@@ -25,7 +25,7 @@ Around the allow list it covers certificate lifecycle and CA policy, security in
 ### Allow list and approvals
 
 - **Site data on one page.** Organization, contacts, endpoints, certificates and memberships of a DSF instance, with their relations.
-- **Four-eyes approval.** A change reaches the allow list only after two administrators from different sites approve it, or one approves and nobody objects for seven days.
+- **Four-eyes approval.** A change reaches the allow list only after two administrators from different sites approve it. For a request the site submitted itself, one approval is enough if nobody objects for seven days.
 - **Request review.** Each pending request carries a risk assessment (certificate, CA, endpoint, contact and network changes) summarised for the reviewing admins.
 - **Versioned allow list.** Every published version is kept, with diff, signed download and a four-eyes restore.
 - **FHIR bundle for the DSF.** The BPE process `downloadAllowList` fetches the RS256-signed bundle over mTLS.
