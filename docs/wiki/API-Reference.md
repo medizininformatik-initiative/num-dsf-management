@@ -148,7 +148,7 @@ Mounted at `/api/v1/instances/:instanceId/approval`. All endpoints `requireOwner
 |--------|------|------|---------|
 | POST | /api/v1/instances/:instanceId/approval/submit | requireOwner | Submit the instance for approval. |
 | POST | /api/v1/instances/:instanceId/approval/withdraw | requireOwner | Withdraw the PENDING request (status `WITHDRAWN`, audit `WITHDRAW`). `409 NOT_PENDING` when no request is pending or an admin decision won the race. Partial four-eyes approvals on it never count later. |
-| GET | /api/v1/instances/:instanceId/approval/status | requireOwner | Current approval status, including `submitted_by`, `submitted_by_admin` and `fourEyes: { approvals, required, silentConsentAt, secondApprovalRequired? }` (`silentConsentAt` is null when a second approval is required). |
+| GET | /api/v1/instances/:instanceId/approval/status | requireOwner | Current approval status, including `submitted_by`, `submitted_by_admin` and `fourEyes: { approvals, required, silentConsentAt, secondApprovalRequired }` (`silentConsentAt` is null when a second approval is required). |
 | GET | /api/v1/instances/:instanceId/approval/history | requireOwner | Approval-request history (last 20) with `decisions: [{ admin_email, decision, signed_at }]` per request, i.e. the deciding admins. |
 
 ### Allow-list freshness
@@ -270,10 +270,10 @@ Mounted at `/api/v1/admin/instance-removals`. All `requireAdmin`; writes need th
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| GET | /api/v1/admin/instance-removals | requireAdmin | Pending requests plus those decided in the last 30 days: `[{ id, instanceId, organizationId, reason, requestedBy, requestedAt, status, decidedBy, decidedAt, versionNumber }]`. |
+| GET | /api/v1/admin/instance-removals | requireAdmin | Pending requests plus those decided in the last 30 days: `[{ id, instanceId, organizationId, reason, requestedBy, requestedAt, status, decidedBy, decidedAt, versionNumber, requesterActive }]` (`requesterActive` is false when the requester is locked or no longer admin). |
 | POST | /api/v1/admin/instance-removals | requireAdmin + step-up | Request the removal. Body `{ instanceId, reason, totpCode? }` → 201. `404 INSTANCE_NOT_FOUND`, `409 ALREADY_REMOVED` / `REQUEST_ALREADY_PENDING`. |
 | POST | /api/v1/admin/instance-removals/:id/confirm | requireAdmin + step-up | A second admin of another e-mail domain executes it → `{ removal, versionNumber, published }` (`published` false when the new allow-list version could not be created; create one by hand). `403 SELF_CONFIRM` / `SAME_SITE`, `409 NOT_PENDING` (first decision wins), `409 REQUESTER_NOT_ADMIN`. |
-| POST | /api/v1/admin/instance-removals/:id/cancel | requireAdmin + step-up | The requester withdraws the pending request (`403 NOT_REQUESTER`). |
+| POST | /api/v1/admin/instance-removals/:id/cancel | requireAdmin + step-up | The requester withdraws the pending request (`403 NOT_REQUESTER`). When `requesterActive` is false, any admin may cancel it. |
 
 `GET /api/v1/admin/instances` now carries `removed_at`. A removed instance answers `403` on every `/api/v1/instances/:id/...` route for non-admins and is left out of their instance list.
 
@@ -283,10 +283,10 @@ Mounted under `/api/v1/admin/incidents`. All `requireAdmin`; writes need the ste
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| GET | /api/v1/admin/incidents/:id/block-lifts | requireAdmin | `{ blocks: [{ fingerprint, blockedAt, blockedBy, lifted, liftedAt, liftedBy }], request }` (`request` is the pending lift request or null). |
+| GET | /api/v1/admin/incidents/:id/block-lifts | requireAdmin | `{ blocks: [{ fingerprint, blockedAt, blockedBy, lifted, liftedAt, liftedBy }], request }` (`request` is the pending lift request or null; it carries `requesterActive`, false when the requester is locked or no longer admin). |
 | POST | /api/v1/admin/incidents/:id/block-lifts | requireAdmin + step-up | Request lifting all blocks of the incident. Body `{ reason, totpCode? }` → 201. `409 NOT_FALSE_ALARM` / `STILL_SUSPENDED` / `NOTHING_TO_LIFT` / `LIFT_ALREADY_PENDING`. |
 | POST | /api/v1/admin/incidents/:id/block-lifts/:rid/confirm | requireAdmin + step-up | An admin of another e-mail domain than the requester confirms → `{ request, lifted, versionNumber, published }` (`published` false when the new allow-list version could not be created). `403 SELF_CONFIRM` / `SAME_SITE`, `409 LIFT_NOT_PENDING` (first decision wins), `409 REQUESTER_NOT_ADMIN`. |
-| POST | /api/v1/admin/incidents/:id/block-lifts/:rid/cancel | requireAdmin + step-up | The requester withdraws the pending request (`403 NOT_REQUESTER`). |
+| POST | /api/v1/admin/incidents/:id/block-lifts/:rid/cancel | requireAdmin + step-up | The requester withdraws the pending request (`403 NOT_REQUESTER`). When `requesterActive` is false, any admin may cancel it. |
 
 A lift appends the events `BLOCK_LIFT_REQUESTED` and `BLOCKS_LIFTED` to the incident timeline and is audited (`INCIDENT`, `diff_json.action` `incident_block_lift_*`).
 

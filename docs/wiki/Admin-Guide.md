@@ -69,7 +69,8 @@ Only approvals of current, unlocked admins count and are listed. Locking an admi
 approvals from open requests, and unlocking does not bring them back. Other four-eyes requests
 (bundle restore, site removal, block lift, admin certificate, TOTP reset, promotion) cannot be
 confirmed once the person who requested them is locked or no longer admin
-(`REQUESTER_NOT_ADMIN`).
+(`REQUESTER_NOT_ADMIN`). A pending site removal or block lift of such a requester can be cancelled
+by any admin and then requested again.
 
 The site's approval history (`GET .../approval/history`) lists each request with the admins who
 decided it (e-mail, decision, time), so a site can see who approved or rejected.
